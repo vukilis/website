@@ -1,0 +1,458 @@
+---
+title: "My DWM and Picom Setup"
+url: /my-dwm-and-picom-setup
+pubDate: 2026-11-26T20:00:00+02:00
+lastmod: 2026-11-26T20:00:00+02:00
+draft: false
+license: "MIT"
+description: "A technical breakdown of my dwm window manager and Picom compositor setup on Linux, including keybindings, blur rules, autostart, and X11 integration."
+tags: [dwm, picom, linux, x11, compositing, polybar, tiling, config]
+categories: [Linux]
+share:
+  enable: true
+  link: true
+  twitter: true
+  reddit: true
+  bluesky: true
+  hackernews: true
+---
+
+import { Image } from 'astro:assets';
+import coverImg from '../../../assets/images/2026/my-dwm-and-picom-setup/dwm.avif';
+
+<Image
+  src={coverImg}
+  alt="DWM and Picom on Linux"
+  widths={[640, 960, 1280, 1600]}
+  sizes="(max-width: 768px) 100vw, 900px"
+  formats={['avif', 'webp']}
+  quality={80}
+  loading="lazy"
+/>
+
+## The Context
+
+My desktop runs **DWM** as the tiling window manager and **Picom** as the compositor on Linux. **DWM** is a minimal C-based manager that you configure and recompile, and **Picom** provides transparency, blur, shadows, and fading. Combined, they keep the desktop lightweight and responsive.
+
+I compile **DWM** from a local copy of the source in `~/.local/share/dwm-vukilis/`, which makes rebuilding and editing `config.h` fast and predictable. **Picom** lives at `~/.config/picom/picom.conf` and is launched directly from `config.h`.
+
+## DWM Configuration
+
+My `config.h` is where everything happens. I keep the standard **DWM** boilerplate minimal and push most personalization into `autostart[]`, a ruleset, and the keymap.
+
+### Appearance
+
+The most important settings control how windows and the bar behave:
+
+- `refresh_rate = 120` - matches **DWM**'s mouse event processing to a 120 Hz monitor for smoother interactions
+- `borderpx = 1` and `snap = 26` - thin borders with a generous snap margin
+- `usealtbar = 1` with `altbarcmd = "$HOME/.config/polybar/launch.sh"` - Polybar replaces **DWM**'s default bar
+- `showsystray = 0` - no native systray since Polybar already has a tray instance named `tray`
+- Fonts: MesloLGS Nerd Font Mono at size 14 plus NotoColorEmoji at 16px
+
+```c frame="terminal" title="Appearance settings in config.h"
+static const int refresh_rate     = 120;   /* match monitor refresh rate */
+static const int borderpx         = 1;     /* border pixel of windows */
+static const int snap             = 26;    /* snap pixel */
+static const int usealtbar        = 1;     /* use Polybar instead of DWM bar */
+static const int showsystray      = 0;     /* disable DWM systray */
+static const char *altbarcmd      = "$HOME/.config/polybar/launch.sh";
+static const char *altbarclass    = "Polybar";
+static const char *alttrayname    = "tray";
+
+static const char *fonts[] = {
+    "MesloLGS Nerd Font Mono:size=14:antialias=true:autohint=true:hintstyle=hintfull",
+    "NotoColorEmoji:pixelsize=16:antialias=true:autohint=true"
+};
+
+static const char normbgcolor[] = "#434C5E";   /* lighter background for icon contrast */
+static const char normfgcolor[] = "#D8DEE9";
+static const char normbordercolor[] = "#3B4252";
+static const char selbgcolor[]  = "#434C5E";
+static const char selfgcolor[]  = "#ECEFF4";
+```
+
+### Autostart
+
+The `autostart[]` array launches my session tools: Polkit authentication agent, Flameshot, Dunst, **Picom**, a random wallpaper via `feh`, the desktop execution helper `dex`, and `musicpresence`.
+
+```c frame="terminal" title="autostart[] array in config.h"
+static const char *const autostart[] = {
+    "dbus-update-activation-environment", "--systemd", "--all", NULL,
+    "/usr/lib/mate-polkit/polkit-mate-authentication-agent-1", NULL,
+    "flameshot", NULL,
+    "dunst", NULL,
+    "picom", "-b", NULL,
+    "sh", "-c", "feh --randomize --bg-fill ~/Pictures/backgrounds/*", NULL,
+    "sh", "-c", "/usr/bin/dex -a", NULL,
+    "sh", "-c", "musicpresence", NULL,
+    NULL /* terminate */
+};
+```
+
+### Tagging, Rules, and Layouts
+
+Nine numeric tags with a label format of `[%s %s]` and `[%s]` for empty tags. `Rule[]` handles special windows: terminals are flagged as terminals, `steam_app_*` windows are forced onto tag 3 with `noswallow` enabled, and Thunar is allowed to float.
+
+```c frame="terminal" title="rules[] array in config.h"
+static const Rule rules[] = {
+    /* class            instance  title           tags mask  floating  terminal  noswallow  monitor */
+    { "St",             NULL,     NULL,           0,         0,         1,         0,         -1 },
+    { "kitty",          NULL,     NULL,           0,         0,         1,         0,         -1 },
+    { "alacritty",      NULL,     NULL,           0,         0,         1,         0,         -1 },
+    { "ghostty",        NULL,     NULL,           0,         0,         1,         0,         -1 },
+    { "warp-terminal",  NULL,     NULL,           0,         0,         1,         0,         -1 },
+    { "terminator",     NULL,     NULL,           0,         0,         1,         0,         -1 },
+    { "thunar",         NULL,     NULL,           0,         0,         0,         0,         -1 },
+    { "steam_app_",     NULL,     NULL,           1 << 2,    0,         0,         1,         -1 }, /* Steam on desktop tag 3 */
+    { NULL,             NULL,     "Event Tester", 0,         0,         0,         1,         -1 },
+};
+```
+
+Only three layouts are used: `tile` (default), floating, and monocle. Master area `mfact` is 0.6 with one client in the master stack.
+
+### Keybindings
+
+All keys use MODKEY = Mod4 (the Windows key). A full listing is always available at runtime via `Mod+/` (the `dwm-keybinds` helper). Here are the most used ones:
+
+| Modkey | Function |
+|--------|----------|
+| `R` | rofi drun launcher |
+| `X` | kitty terminal |
+| `A` / `Shift+A` | helium-browser for ChatGPT / Gemini |
+| `Shift+X` / `Shift+D` / `Shift+S` | YouTube / Discord / Steam |
+| `F11` | gnome-calculator |
+| `F5` | restart picom + polybar |
+| `F7` | playerctl play/pause |
+| `B` | open a URL in the browser |
+| `P` | flameshot full / gui / clipboard |
+| `E` | thunar file manager |
+| `/` | show **dwm** keybinds reference (`dwm-keybinds`) |
+| `W` / `Shift+W` | looking-glass capture / random wallpaper via feh |
+| `J` / `K` | focus stack down/up |
+| `Shift+J` / `Shift+K` | move stack down/up |
+| `I` / `D` | increase/decrease master count |
+| `H` / `L` | adjust master factor |
+| `Shift+H` / `Shift+L` / `O` | adjust client factor (+0.25, -0.25, reset) |
+| `Enter` | `zoom()` - push client into master |
+| `Tab` | switch between currently focused tags |
+| `Q` | kill client |
+| `T` / `F` / `Space` | tile / floating / toggle layout |
+| `M` / `Shift+M` / `Shift+Y` | fullscreen / toggle floating / toggle fake fullscreen |
+| `0` | view all tags |
+| `,` / `.` | focus monitor left/right |
+| `Shift+,` / `Shift+.` | tag client to monitor left/right |
+| `Control+Shift+X` | rofi power menu |
+| `Control+Shift+L` / `R` / `P` | betterlockscreen blur / reboot / poweroff |
+| (no mod) | brightness up/down, volume up/down/mute via `xbacklight` and `amixer` |
+
+## Picom Configuration
+
+**Picom** provides the visual polish: dual-kawase blur, shadows, opacity, and window animations. My config lives at `~/.config/picom/picom.conf`.
+
+### Blur
+
+```ini frame="terminal" title="picom.conf - blur"
+# Enable Blur
+blur: {
+  method = "dual_kawase";
+  strength = 7;
+  background = true;
+  background-fixed = false;
+};
+```
+
+The blur method is defined once here. Which windows actually get blurred, and which are excluded (notifications, Dunst, Flameshot, Steam, Discord, and native extended-decoration windows), is now handled entirely inside the unified `rules` block below.
+
+### Performance
+
+```ini frame="terminal" title="picom.conf - performance"
+backend = "glx";
+vsync = true;
+use-damage = false;
+unredir-if-possible = false;
+```
+
+Both `use-damage = false` and `unredir-if-possible = false` keep picom compositing every frame. I disable unredirection so fullscreen windows never bypass the compositor - the window animations and consistent blur depend on picom always drawing, so the small performance trade-off is worth it on my hardware.
+
+### Unified Window Rules
+
+Instead of separate `opacity-rule`, `blur-background-exclude`, `shadow-exclude`, and `wintypes` arrays, everything lives in a single `rules` list. Each entry pairs a match expression with the properties to apply:
+
+```ini frame="terminal" title="picom.conf - unified rules"
+rules = (
+  # Opacity Rules
+  { match = "class_g = 'virt-manager' || class_g = 'kitty'";
+    opacity = 1.0; },
+  { match = "class_g = 'st-256color' || class_g = 'Thunar' || class_g = 'Polybar'";
+    opacity = 0.90; },
+  { match = "class_g = 'dwm'";
+    opacity = 0.95; },
+
+  # Blur Exclusions
+  { match = "window_type = 'notification' || class_g = 'Dunst' || class_g = 'flameshot' || class_g = 'steam' || class_g = 'discord' || _GTK_FRAME_EXTENTS@";
+    blur-background = false; },
+
+  # Shadow Exclusions
+  { match = "name = 'Notification' || class_g = 'Conky' || class_g ?= 'Notify-osd' || class_g = 'Cairo-clock' || class_g = 'discord' || class_g = 'flameshot' || _GTK_FRAME_EXTENTS@";
+    shadow = false; },
+
+  # Window Types
+  { match = "window_type = 'tooltip'";
+    fade = true;
+    shadow = true;
+    opacity = 0.75;
+    focus = true;
+    full-shadow = false; },
+  { match = "window_type = 'dock'";
+    shadow = false;
+    blur-background = true; },
+  { match = "window_type = 'dnd'";
+    shadow = false; },
+  { match = "window_type = 'popup_menu' || window_type = 'dropdown_menu'";
+    opacity = 0.90; }
+);
+```
+
+Shadows remain global (`shadow = true`, radius 12, offset -12/-12, opacity 0.4) and are only excluded per-rule above:
+
+```ini frame="terminal" title="picom.conf - shadows"
+shadow = true;
+shadow-radius = 12;
+shadow-offset-x = -12;
+shadow-offset-y = -12;
+shadow-opacity = 0.4;
+```
+
+### Animations
+
+Fading is replaced by real window animations. Each block has triggers, a cubic-bezier easing curve, a duration, and start/end values for opacity and scale. Windows open by fading in and scaling up from 92%, close by reversing that, and geometry changes get a quick 96% → 100% bounce:
+
+```ini frame="terminal" title="picom.conf - animations"
+animations = (
+  {
+    triggers = ["open", "show"];
+    opacity = {
+      curve = "cubic-bezier(0.1, 0.9, 0.2, 1.0)";
+      duration = 0.40;
+      start = 0;
+      end = "window-raw-opacity";
+    };
+    scale-x = {
+      curve = "cubic-bezier(0.1, 0.9, 0.2, 1.0)";
+      duration = 0.40;
+      start = 0.92;
+      end = 1.0;
+    };
+    scale-y = {
+      curve = "cubic-bezier(0.1, 0.9, 0.2, 1.0)";
+      duration = 0.40;
+      start = 0.92;
+      end = 1.0;
+    };
+    offset-x = "(1 - scale-x) / 2 * window-width";
+    offset-y = "(1 - scale-y) / 2 * window-height";
+    shadow-scale-x = "scale-x";
+    shadow-scale-y = "scale-y";
+    shadow-offset-x = "offset-x";
+    shadow-offset-y = "offset-y";
+  },
+  {
+    triggers = ["close", "hide"];
+    opacity = {
+      curve = "cubic-bezier(0.4, 0.0, 1.0, 1.0)";
+      duration = 0.12;
+      start = "window-raw-opacity-before";
+      end = 0;
+    };
+    scale-x = {
+      curve = "cubic-bezier(0.4, 0.0, 1.0, 1.0)";
+      duration = 0.12;
+      start = 1.0;
+      end = 0.92;
+    };
+    scale-y = {
+      curve = "cubic-bezier(0.4, 0.0, 1.0, 1.0)";
+      duration = 0.12;
+      start = 1.0;
+      end = 0.92;
+    };
+    offset-x = "(1 - scale-x) / 2 * window-width";
+    offset-y = "(1 - scale-y) / 2 * window-height";
+    shadow-scale-x = "scale-x";
+    shadow-scale-y = "scale-y";
+    shadow-offset-x = "offset-x";
+    shadow-offset-y = "offset-y";
+  },
+  {
+    triggers = ["geometry"];
+    scale-x = {
+      curve = "cubic-bezier(0.25, 1, 0.5, 1)";
+      duration = 0.22;
+      start = 0.96;
+      end = 1.0;
+    };
+    scale-y = {
+      curve = "cubic-bezier(0.25, 1, 0.5, 1)";
+      duration = 0.22;
+      start = 0.96;
+      end = 1.0;
+    };
+    offset-x = "(1 - scale-x) / 2 * window-width";
+    offset-y = "(1 - scale-y) / 2 * window-height";
+    shadow-scale-x = "scale-x";
+    shadow-scale-y = "scale-y";
+    shadow-offset-x = "offset-x";
+    shadow-offset-y = "offset-y";
+  }
+);
+```
+
+> **Note:** The `animations` block requires a picom build with animation support (for example `picom-ibhagwan` or a `picom-git` animations branch); stock `picom` silently ignores it.
+
+## X11 Session and Polybar Integration
+
+The session starts from `~/.xinitrc`:
+
+```bash frame="terminal" title="~/.xinitrc"
+#!/bin/bash
+
+dbus-run-session -- sh -c '~/.config/polybar/launch.sh --shapes &'
+flatpak run me.timschneeberger.jdsp4linux -t &
+```
+
+Polybar is launched with the `--shapes` argument, which enables custom window-drawing modules. The launch script auto-detects single or multi-monitor setups, puts the tray and EWMH support only on the primary monitor, and selects the appropriate theme config (a laptop profile with battery module is used when a battery is detected).
+
+The X11 layer lives in `/etc/X11/xorg.conf.d/`:
+
+- `00-keyboard.conf` - keymap `us,rs,rs,es` with the latin variant
+
+```ini frame="terminal" title="/etc/X11/xorg.conf.d/00-keyboard.conf"
+Section "InputClass"
+        Identifier "system-keyboard"
+        MatchIsKeyboard "on"
+        Option "XkbLayout" "us,rs,rs,es"
+        Option "XkbVariant" ",latin"
+EndSection
+```
+
+- `20-nvidia.conf` - NVIDIA driver path with `TripleBuffer` and `ForceFullCompositionPipeline` for G-Sync/FFCP
+```ini frame="terminal" title="/etc/X11/xorg.conf.d/20-nvidia.conf"
+Section "Files"
+    ModulePath "/usr/lib/nvidia/xorg"
+    ModulePath "/usr/lib/xorg/modules"
+EndSection
+
+Section "Device"
+    Identifier "Nvidia Card"
+    Driver "nvidia"
+    Option "TripleBuffer" "True"
+EndSection
+
+Section "Screen"
+    Identifier "Screen 0"
+    Device "Nvidia Card"
+    Option "ForceFullCompositionPipeline" "True"
+EndSection
+```
+
+- `xlibre.conf` - `IgnoreABI "true"` for the XLibre server, which prevents ABI mismatch errors when older X clients run under XLibre
+
+```ini frame="terminal" title="/etc/X11/xorg.conf.d/xlibre.conf"
+Section "ServerFlags"
+    Option "IgnoreABI" "true"
+EndSection
+```
+
+## Starting DWM From the Dotfiles Repo
+
+All of my dwm and picom configuration is version-controlled in my dotfiles repo: [vukilis/vukilis-dotfiles](https://github.com/vukilis/vukilis-dotfiles). The `dwm/` directory holds the full dwm source with my `config.h`, and the sibling `picom/` directory holds `picom.conf`.
+
+### Clone the Repository
+
+Clone the dotfiles to a working location on your machine:
+
+```bash frame="terminal" title="Clone the dotfiles repo"
+git clone https://github.com/vukilis/vukilis-dotfiles ~/vukilis-dotfiles
+```
+
+### Copy Configs to Their Locations
+
+Once the repo is on disk, copy each configuration into the location the runtime expects. dwm is configured entirely at compile time through `config.h`, while picom, Polybar, and the X11 layer are read at runtime from their standard paths.
+
+**picom** - copy the config to the picom config directory:
+
+```bash frame="terminal" title="Install picom config"
+mkdir -p ~/.config/picom
+cp ~/vukilis-dotfiles/picom/picom.conf ~/.config/picom/picom.conf
+```
+
+**Polybar** - launch script and themes live under `~/.config/polybar/`:
+
+```bash frame="terminal" title="Install Polybar config"
+cp -r ~/vukilis-dotfiles/dwm/polybar ~/.config/polybar
+```
+
+**X11 xorg.conf.d** - the keyboard, NVIDIA, and XLibre fragments go into `/etc/X11/xorg.conf.d/` (requires root):
+
+```bash frame="terminal" title="Install X11 config"
+sudo cp ~/vukilis-dotfiles/X11/00-keyboard.conf /etc/X11/xorg.conf.d/
+sudo cp ~/vukilis-dotfiles/X11/20-nvidia.conf /etc/X11/xorg.conf.d/
+sudo cp ~/vukilis-dotfiles/X11/xlibre.conf /etc/X11/xorg.conf.d/
+```
+
+**xinitrc** - the session entry point (the Makefile also copies this for you):
+
+```bash frame="terminal" title="Install ~/.xinitrc"
+cp ~/vukilis-dotfiles/dwm/.xinitrc ~/.xinitrc
+chmod +x ~/.xinitrc
+```
+
+> **Note:** The `20-nvidia.conf` and `xlibre.conf` files are specific to my hardware and to running the XLibre X server. Only copy them if your setup matches.
+
+### Compile and Install dwm
+
+Copy the `dwm` to `~/.local/share/dwm-vukilis/` and build it from source. The `config.h` file is compiled into the binary, so any changes to it require a rebuild. The `install` target copies the binary to `/usr/local/bin`, installs the man page, and sets up the session entry for display managers.
+
+```bash frame="terminal" title="Compile dwm from source"
+cp ~/vukilis-dotfiles/dwm ~/.local/share/dwm-vukilis/
+```
+
+```bash frame="terminal" title="Build and install dwm"
+cd ~/.local/share/dwm-vukilis/
+sudo make clean install
+```
+
+The Makefile copies `dwm.desktop` to `/usr/share/xsessions/` so a display manager can launch dwm, and installs `.xinitrc` to your home directory if it is missing. After installing, log out and pick dwm from your display manager, or start it manually with `startx`.
+
+> **Warning:** `make install` runs as root and writes to `/usr/local/bin`, `/usr/share/xsessions/`, and `/etc/X11/xorg.conf.d/`. Back up any existing X11 fragments before overwriting them.
+
+### Rebuild After Editing config.h
+
+Because dwm is configured at compile time, any change to `config.h` requires a rebuild. After editing the file, rerun the install target to pick up the new binary:
+
+```bash frame="terminal" title="Rebuild dwm after config changes"
+cd ~/vukilis-dotfiles/dwm && sudo make clean install
+```
+
+## Troubleshooting
+
+| Problem | Likely cause | Solution |
+|---------|--------------|----------|
+| Blur looks broken or ghosted | Damage extension reporting false positives | Set `use-damage = false` (already default in my config) |
+| Windows bypass the compositor / animations stutter | Fullscreen unredirection | Keep `unredir-if-possible = false` so picom always composites |
+| Polybar not showing window titles | Bar WM_NAME mismatch | Ensure `usealtbar = 1` and `altbarclass = "Polybar"` match the bar's WM_NAME |
+| Games stuck on wrong tag | Steam rules without noswallow | Use `steam_app_*` with `noswallow = 1` and `1 << 2` tag mask |
+| X client refuses to start under XLibre | ABI mismatch | Add `Option "IgnoreABI" "true"` to ServerFlags |
+
+To apply changes without a reboot, restart the compositor and bar together using `Mod+F5` (or run the command manually):
+
+```bash frame="terminal" title="Restart picom and Polybar (Mod+F5)"
+killall picom && picom -b && ~/.config/polybar/launch.sh
+```
+
+## Conclusion
+
+This stack - a hand-edited `config.h`, a tuned **Picom** config, Polybar for status, and a couple of custom scripts for screenshots and Steam management - stays fast for daily work and gaming alike. Compiling **DWM** from a local source copy and keeping every setting in version control makes iteration trivial, and the result is a desktop that behaves exactly the way I expect.
+
+**Happy Ricing!**
