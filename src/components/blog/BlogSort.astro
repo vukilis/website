@@ -9,32 +9,62 @@ interface Props {
   currentPage?: number;
   pageSize?: number;
   activeTag?: string | undefined;
+  activeYear?: string | undefined;
 }
 
-const { allPosts, pageSize = 12, activeTag } = Astro.props;
+const { allPosts, pageSize = 12, activeTag, activeYear } = Astro.props;
 
 type BlogPost = CollectionEntry<'blog'>;
+
+const years = [...new Set(allPosts.map((post) => post.data.pubDate.getFullYear()))]
+  .sort((a, b) => b - a)
+  .map(String);
+
+const yearCounts = new Map(
+  years.map((year) => [
+    year,
+    allPosts.filter((post) => post.data.pubDate.getFullYear().toString() === year).length,
+  ])
+);
+
+function isActiveYear(year: string) {
+  return activeYear ? activeYear === year : false;
+}
 ---
 
 <div class="blog-sort" id="blog-sort">
   <div class="sort-controls">
-    <span class="sort-label">Sort by</span>
-    <div class="sort-buttons">
-      {[
-        { key: 'alpha-asc', label: 'A/Z', title: 'A to Z', aria: 'Sort alphabetically ascending' },
-        { key: 'date-asc', label: 'Date', title: 'Oldest first', aria: 'Sort by date ascending' },
-        { key: 'time-asc', label: 'Read time', title: 'Shortest read first', aria: 'Sort by reading time ascending' },
-      ].map(btn => (
-        <button class="sort-btn" data-sort={btn.key} data-sort-desc={btn.key.replace('-asc', '-desc')} aria-label={btn.aria} title={btn.title} type="button">
-          <span class="sort-text">{btn.label}</span>
-          <svg class="sort-icon sort-icon--up" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
-          <svg class="sort-icon sort-icon--down" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    <div class="sort-group">
+      <span class="sort-label">Sort by</span>
+      <div class="sort-buttons">
+        {[
+          { key: 'alpha-asc', label: 'A/Z', title: 'A to Z', aria: 'Sort alphabetically ascending' },
+          { key: 'date-asc', label: 'Date', title: 'Oldest first', aria: 'Sort by date ascending' },
+          { key: 'time-asc', label: 'Read time', title: 'Shortest read first', aria: 'Sort by reading time ascending' },
+        ].map(btn => (
+          <button class="sort-btn" data-sort={btn.key} data-sort-desc={btn.key.replace('-asc', '-desc')} aria-label={btn.aria} title={btn.title} type="button">
+            <span class="sort-text">{btn.label}</span>
+            <svg class="sort-icon sort-icon--up" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+            <svg class="sort-icon sort-icon--down" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+        ))}
+        <button class="clear-sort-btn" type="button" aria-label="Clear sort" title="Clear sort" hidden>
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          Clear
         </button>
-      ))}
-      <button class="clear-sort-btn" type="button" aria-label="Clear sort" title="Clear sort" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        Clear
-      </button>
+      </div>
+    </div>
+
+    <div class="sort-group">
+      <span class="sort-label">Select year</span>
+      <div class="sort-buttons">
+        <select class="year-select" aria-label="Filter posts by year" name="year" id="year-select">
+          <option value="all" selected={!activeYear}>All</option>
+          {years.map((year) => (
+            <option value={year} selected={isActiveYear(year)}>{year} ({yearCounts.get(year)})</option>
+          ))}
+        </select>
+      </div>
     </div>
   </div>
 
@@ -58,10 +88,13 @@ type BlogPost = CollectionEntry<'blog'>;
 <script is:inline>
   (function() {
     var currentSort = null;
+    var currentYear = null;
     var allElements = [];
     var sortedElements = [];
     var buttons = [];
     var clearBtn = null;
+    var yearSelect = null;
+    var yearOptions = [];
 
     function readingTime(el) {
       var rt = parseInt(el.getAttribute('data-reading-time') || '0', 10);
@@ -75,11 +108,70 @@ type BlogPost = CollectionEntry<'blog'>;
       return m ? Math.max(1, parseInt(m[1], 10)) : 1;
     }
 
+    function blogBasePath() {
+      return window.location.pathname.replace(/\/\d+\/?$/, '/');
+    }
+
+    function urlQuery() {
+      var params = new URLSearchParams();
+      var url = new URL(window.location);
+      var sort = url.searchParams.get('sort');
+      var year = url.searchParams.get('year');
+      if (sort) params.set('sort', sort);
+      if (year) params.set('year', year);
+      var q = params.toString();
+      return q ? '?' + q : '';
+    }
+
+    function pageHref(page) {
+      var base = blogBasePath();
+      var path = page === 1 ? base : base + page + '/';
+      return path + urlQuery();
+    }
+
     function showPage() {
       var grid = document.getElementById('blog-grid');
+      if (!grid) return;
       var size = grid ? parseInt(grid.getAttribute('data-page-size') || '12', 10) : 12;
-      var page = currentPage(), start = (page - 1) * size;
+      var totalPages = Math.max(1, Math.ceil(sortedElements.length / size));
+      var page = Math.min(currentPage(), totalPages), start = (page - 1) * size;
       sortedElements.forEach(function(el, i) { el.classList.toggle('hidden', i < start || i >= start + size); });
+      updatePagination(totalPages);
+    }
+
+    function updatePagination(totalPages) {
+      var nav = document.querySelector('.pagination-nav');
+      if (!nav) return;
+      nav.style.display = totalPages > 1 ? '' : 'none';
+      var current = Math.min(currentPage(), totalPages);
+
+      var pagesWrap = nav.querySelector('.pagination-pages');
+      if (pagesWrap) {
+        Array.prototype.forEach.call(pagesWrap.children, function(node) {
+          var num = parseInt((node.textContent || '').trim(), 10);
+          if (!isNaN(num)) {
+            node.style.display = num > totalPages ? 'none' : '';
+            if (node.tagName === 'A') node.setAttribute('href', pageHref(num));
+          } else {
+            node.style.display = totalPages > 7 ? '' : 'none';
+          }
+        });
+      }
+
+      var icons = Array.prototype.filter.call(nav.children, function(child) {
+        return child.classList && child.classList.contains('pagination-icon');
+      });
+      var roles = icons.length === 4 ? ['first', 'prev', 'next', 'last'] : (icons.length === 2 ? ['prev', 'next'] : []);
+      icons.forEach(function(icon, i) {
+        var role = roles[i];
+        if (!role) return;
+        var disabled = (role === 'first' || role === 'prev') ? current <= 1 : current >= totalPages;
+        if (icon.tagName !== 'A') { icon.style.display = ''; return; }
+        if (disabled) { icon.style.display = 'none'; return; }
+        icon.style.display = '';
+        var target = role === 'first' ? 1 : role === 'last' ? totalPages : role === 'prev' ? current - 1 : current + 1;
+        icon.setAttribute('href', pageHref(target));
+      });
     }
 
     var sorters = {
@@ -92,11 +184,16 @@ type BlogPost = CollectionEntry<'blog'>;
       var grid = document.getElementById('blog-grid');
       if (!grid) return;
       var type = currentSort ? currentSort.replace(/-(asc|desc)$/, '') : null;
-      sortedElements = type ? allElements.slice().sort(sorters[type]) : allElements.slice();
+      var base = allElements.filter(function(el) {
+        return currentYear === null || el.getAttribute('data-year') === currentYear;
+      });
+      sortedElements = type ? base.slice().sort(sorters[type]) : base.slice();
+      allElements.forEach(function(el) { el.classList.add('hidden'); });
       sortedElements.forEach(function(el) { grid.appendChild(el); });
       showPage();
       updateClear();
       updateButtons();
+      updateYearSelect();
     }
 
     function updateClear() {
@@ -113,10 +210,16 @@ type BlogPost = CollectionEntry<'blog'>;
       });
     }
 
-    function syncUrl(key) {
+    function updateYearSelect() {
+      if (!yearSelect) return;
+      yearSelect.value = currentYear === null ? 'all' : currentYear;
+    }
+
+    function syncUrl(key, year) {
       var url = new URL(window.location);
       key ? url.searchParams.set('sort', key) : url.searchParams.delete('sort');
-      history.replaceState({ sort: key }, '', url);
+      year && year !== 'all' ? url.searchParams.set('year', year) : url.searchParams.delete('year');
+      history.replaceState({ sort: key, year: year }, '', url);
       var filter = document.querySelector('.blog-filter');
       if (filter) {
         filter.querySelectorAll('.filter-pill[href]').forEach(function(link) {
@@ -124,29 +227,73 @@ type BlogPost = CollectionEntry<'blog'>;
           var base = href.split('?')[0];
           var params = new URLSearchParams(href.split('?')[1] || '');
           key ? params.set('sort', key) : params.delete('sort');
+          year && year !== 'all' ? params.set('year', year) : params.delete('year');
           link.setAttribute('href', base + (params.toString() ? '?' + params.toString() : ''));
         });
       }
       key ? sessionStorage.setItem('blogSort', key) : sessionStorage.removeItem('blogSort');
+      year && year !== 'all' ? sessionStorage.setItem('blogYear', year) : sessionStorage.removeItem('blogYear');
     }
 
     function init() {
       var grid = document.getElementById('blog-grid');
       if (!grid) return;
       allElements = Array.from(grid.querySelectorAll('.blog-card'));
+      allElements.forEach(function(el) {
+        var pub = el.getAttribute('data-pub-date');
+        if (pub) el.setAttribute('data-year', new Date(pub).getFullYear().toString());
+      });
       sortedElements = allElements.slice();
       var container = document.getElementById('blog-sort');
       if (container) {
         buttons = Array.from(container.querySelectorAll('.sort-btn'));
         clearBtn = container.querySelector('.clear-sort-btn');
+        yearSelect = container.querySelector('.year-select');
+        yearOptions = Array.from(yearSelect ? yearSelect.querySelectorAll('option') : []);
       }
       var params = new URLSearchParams(window.location.search);
       var fromUrl = params.get('sort');
+      var yearFromUrl = params.get('year');
       var valid = { 'alpha-asc':1, 'alpha-desc':1, 'date-asc':1, 'date-desc':1, 'time-asc':1, 'time-desc':1 };
       var stored = sessionStorage.getItem('blogSort');
+      var storedYear = sessionStorage.getItem('blogYear');
+      var yearSet = new Set(yearOptions.map(function(o) { return o.value; }).filter(function(v) { return v !== 'all'; }));
       currentSort = valid[fromUrl] ? fromUrl : (!fromUrl && valid[stored] ? stored : null);
-      if (currentSort) { applySort(); syncUrl(currentSort); } else { showPage(); updateClear(); }
+      currentYear = (yearFromUrl && yearSet.has(yearFromUrl)) ? yearFromUrl : (storedYear && yearSet.has(storedYear) ? storedYear : null);
+      if (yearSelect) yearSelect.value = currentYear === null ? 'all' : currentYear;
+
+      if (currentYear && currentPage() > 1) {
+        var pageSizeAttr = parseInt(grid.getAttribute('data-page-size') || '12', 10);
+        var filteredCount = allElements.filter(function(el) { return el.getAttribute('data-year') === currentYear; }).length;
+        var maxPage = Math.max(1, Math.ceil(filteredCount / pageSizeAttr));
+        if (currentPage() > maxPage) {
+          var redirectParams = new URLSearchParams();
+          if (currentSort) redirectParams.set('sort', currentSort);
+          redirectParams.set('year', currentYear);
+          window.location.replace(blogBasePath() + '?' + redirectParams.toString());
+          return;
+        }
+      }
+
+      if (currentSort || currentYear) { syncUrl(currentSort, currentYear); applySort(); } else { showPage(); updateClear(); }
       updateButtons();
+
+      if (yearSelect) {
+        yearSelect.addEventListener('change', function() {
+          var val = yearSelect.value;
+          var nextYear = val === 'all' ? null : val;
+          if (nextYear && currentPage() > 1) {
+            var params = new URLSearchParams();
+            if (currentSort) params.set('sort', currentSort);
+            params.set('year', nextYear);
+            window.location.href = blogBasePath() + '?' + params.toString();
+            return;
+          }
+          currentYear = nextYear;
+          syncUrl(currentSort, currentYear);
+          applySort();
+        });
+      }
     }
 
     document.addEventListener('click', function(e) {
@@ -158,15 +305,15 @@ type BlogPost = CollectionEntry<'blog'>;
         var desc = sortBtn.dataset.sortDesc;
         if (!next || !desc) return;
         currentSort = currentSort === next ? desc : next;
+        syncUrl(currentSort, currentYear);
         applySort();
-        syncUrl(currentSort);
         return;
       }
       var clear = sortContainer.querySelector('.clear-sort-btn');
       if (clear && clear.contains(e.target)) {
         currentSort = null;
+        syncUrl(null, currentYear);
         applySort();
-        syncUrl(null);
         sessionStorage.removeItem('blogSort');
       }
     });
@@ -174,8 +321,10 @@ type BlogPost = CollectionEntry<'blog'>;
     window.addEventListener('popstate', function() {
       var params = new URLSearchParams(window.location.search);
       currentSort = params.get('sort') || null;
+      currentYear = params.get('year') || null;
       applySort();
-      showPage();
+      updateButtons();
+      updateYearSelect();
     });
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -183,179 +332,3 @@ type BlogPost = CollectionEntry<'blog'>;
     document.addEventListener('astro:page-load', init);
   })();
 </script>
-
-<style>
-  .blog-sort {
-    margin-bottom: 2.5rem;
-  }
-
-  .sort-controls {
-    display: flex;
-    gap: .75rem;
-    margin-bottom: 1.5rem;
-    flex-wrap: wrap;
-    flex-direction: column;
-    width: fit-content;
-  }
-
-  .sort-label {
-    font-family: var(--font-heading, 'Space Grotesk', sans-serif);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--color-text-dim, #b8a88a);
-  }
-
-  .sort-buttons {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    background: var(--color-bg-card);
-    border: 1px solid var(--color-border, #334155);
-    border-radius: 0.5rem;
-    padding: 0.25rem;
-  }
-
-  .sort-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.75rem;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 0.375rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    font-family: var(--font-body, 'DM Sans', sans-serif);
-    letter-spacing: 0.02em;
-    color: var(--color-text-dim, #b8a88a);
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    outline: none;
-    white-space: nowrap;
-    position: relative;
-  }
-
-  .sort-btn:hover {
-    color: var(--color-accent-purple);
-    background: var(--sort-btn-hover-bg, rgba(255, 255, 255, 0.06));
-  }
-
-  .sort-btn.active {
-    background: rgba(241, 196, 15, 0.15);
-    color: var(--color-accent-purple);
-    border: 1px solid rgba(241, 196, 15, 0.5);
-  }
-
-  .sort-text {
-    font-size: 0.8rem;
-    letter-spacing: 0.02em;
-  }
-
-  .sort-icon {
-    flex-shrink: 0;
-    transition: transform 0.2s ease, opacity 0.2s ease;
-  }
-
-  .sort-icon--up {
-    display: none;
-  }
-
-  .sort-btn.active .sort-icon--up,
-  .sort-btn.active .sort-icon--down {
-    display: block;
-  }
-
-  .sort-btn:not(.active) .sort-icon--up {
-    display: block;
-    opacity: 0.6;
-  }
-
-  .sort-btn:not(.active) .sort-icon--down {
-    display: none;
-  }
-
-  .clear-sort-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.75rem;
-    margin-left: 0.25rem;
-    background: var(--clear-sort-bg, rgba(239, 68, 68, 0.12));
-    border: 1px solid var(--clear-sort-border, rgba(239, 68, 68, 0.35));
-    border-radius: 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    font-family: var(--font-body, 'DM Sans', sans-serif);
-    letter-spacing: 0.03em;
-    color: var(--clear-sort-color, #fca5a5);
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    outline: none;
-    white-space: nowrap;
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    animation: fadeIn 0.2s ease;
-  }
-
-  .clear-sort-btn:hover {
-    background: var(--clear-sort-hover-bg, rgba(239, 68, 68, 0.2));
-    border-color: var(--clear-sort-hover-border, rgba(239, 68, 68, 0.6));
-    color: var(--clear-sort-hover-color, #fecaca);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
-  }
-
-  .clear-sort-btn:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.15);
-  }
-
-  .clear-sort-btn:focus-visible {
-    outline: 2px solid var(--clear-sort-border, #f87171);
-    outline-offset: 2px;
-  }
-
-  .clear-sort-btn[hidden] {
-    display: none !important;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
-  }
-
-  .blog-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 1.5rem;
-  }
-
-  :global(.blog-card.hidden) {
-    display: none !important;
-  }
-
-  @media (max-width: 768px) {
-    .sort-controls { gap: 0.35rem; }
-    .sort-buttons { gap: 0.2rem; flex-wrap: wrap; }
-    .sort-btn { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
-    .sort-text { font-size: 0.75rem; }
-    .sort-icon { width: 14px; height: 14px; }
-    .clear-sort-btn { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
-    .clear-sort-btn svg { width: 14px; height: 14px; }
-  }
-
-  @media (max-width: 480px) {
-    .sort-buttons { gap: 0.15rem; padding: 0.15rem; }
-    .sort-btn { padding: 0.2rem 0.4rem; font-size: 0.75rem; }
-    .sort-text { font-size: 0.75rem; }
-    .sort-icon { width: 12px; height: 12px; }
-    .clear-sort-btn { padding: 0.2rem 0.4rem; font-size: 0.75rem; margin-left: 0.15rem; }
-    .clear-sort-btn svg { width: 12px; height: 12px; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .sort-btn, .clear-sort-btn, .sort-icon { transition: none; }
-  }
-</style>

@@ -25,7 +25,11 @@ const sortedAllPosts = allPostsForSearch.sort((a, b) => b.data.pubDate.valueOf()
 
 const url = new URL(Astro.url);
 const sortParam = url.searchParams.get('sort');
-const queryString = sortParam ? `sort=${encodeURIComponent(sortParam)}` : '';
+const yearParam = url.searchParams.get('year');
+const queryString = [
+  sortParam ? `sort=${encodeURIComponent(sortParam)}` : '',
+  yearParam ? `year=${encodeURIComponent(yearParam)}` : '',
+].filter(Boolean).join('&');
 ---
 
 <BaseLayout
@@ -68,7 +72,7 @@ const queryString = sortParam ? `sort=${encodeURIComponent(sortParam)}` : '';
 
       <BlogSearch allPosts={sortedAllPosts as any} />
       <BlogFilter allPosts={sortedAllPosts as any} />
-      <BlogSort allPosts={sortedAllPosts as any} currentPage={page.currentPage} />
+      <BlogSort allPosts={sortedAllPosts as any} currentPage={page.currentPage} activeYear={yearParam} />
 
       <Pagination page={page} baseUrl="/blog" showFirstLast={true} maxVisible={5} queryString={queryString} />
     </div>

@@ -39,6 +39,7 @@ const categoriesJson = JSON.stringify(categories ?? []);
   class="blog-card"
   data-href={postUrl}
   data-pub-date={pubDate.toISOString()}
+  data-year={pubDate.getFullYear().toString()}
   data-lastmod={lastmod?.toISOString() ?? ''}
   data-reading-time={readingTime ?? ''}
   data-title={title}

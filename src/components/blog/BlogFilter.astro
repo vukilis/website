@@ -73,12 +73,14 @@ const allPostsCount = allPosts.length;
 
       var params = new URLSearchParams(window.location.search);
       var sort = params.get('sort');
-      if (!sort) return;
+      var year = params.get('year');
+      if (!sort && !year) return;
 
       var base = href.split('?')[0];
       var linkParams = new URLSearchParams(href.split('?')[1] || '');
-      linkParams.set('sort', sort);
-      var newHref = base + '?' + linkParams.toString();
+      if (sort) linkParams.set('sort', sort);
+      if (year) linkParams.set('year', year);
+      var newHref = base + (linkParams.toString() ? '?' + linkParams.toString() : '');
       link.setAttribute('href', newHref);
     }
 
@@ -88,6 +90,7 @@ const allPostsCount = allPosts.length;
 
       var params = new URLSearchParams(window.location.search);
       var sort = params.get('sort');
+      var year = params.get('year');
       var links = filter.querySelectorAll('.filter-pill[href]');
       links.forEach(function(link) {
         var href = link.getAttribute('href');
@@ -98,6 +101,11 @@ const allPostsCount = allPosts.length;
           linkParams.set('sort', sort);
         } else {
           linkParams.delete('sort');
+        }
+        if (year) {
+          linkParams.set('year', year);
+        } else {
+          linkParams.delete('year');
         }
         var newHref = base + (linkParams.toString() ? '?' + linkParams.toString() : '');
         link.setAttribute('href', newHref);
