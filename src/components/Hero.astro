@@ -150,7 +150,10 @@ const accentFrom = quoteWords.lastIndexOf('ideas'); // "ideas are bulletproof." 
   .orbit { --oz: -16deg; --ox: 72deg; --dur: 16s; position: absolute; inset: -26%; transform-style: preserve-3d; transform: rotateZ(var(--oz)) rotateX(var(--ox)); pointer-events: none; }
   .orbit--b { --oz: 22deg; --ox: 76deg; --dur: 26s; inset: -40%; }
   .orbit-path { position: absolute; inset: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--color-primary) 45%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--color-primary) 25%, transparent), inset 0 0 14px color-mix(in srgb, var(--color-primary) 18%, transparent); }
-  .orbit--b .orbit-path { border-style: dashed; border-color: color-mix(in srgb, var(--color-accent-purple) 35%, transparent); box-shadow: none; }
+  /* Ring B depth cues, all static paint (no per-frame cost): a Saturn-style band
+     gives the plane volume, and a mask fades the far half (local top = far side
+     after rotateX) so the near half reads as closer */
+  .orbit--b .orbit-path { border-style: dashed; border-color: color-mix(in srgb, var(--color-accent-purple) 60%, transparent); box-shadow: none; background: radial-gradient(closest-side, transparent 74%, color-mix(in srgb, var(--color-accent-purple) 7%, transparent) 79%, color-mix(in srgb, var(--color-primary) 16%, transparent) 86%, transparent 88.5%, color-mix(in srgb, var(--color-accent-purple) 12%, transparent) 91%, color-mix(in srgb, var(--color-accent-purple) 4%, transparent) 97%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.18) 8%, rgba(0, 0, 0, 0.55) 46%, #000 72%); mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.18) 8%, rgba(0, 0, 0, 0.55) 46%, #000 72%); }
   .orbit-spin { position: absolute; inset: 0; transform-style: preserve-3d; animation: orbitSpin var(--dur) linear infinite; }
   .orbit--b .orbit-spin, .orbit--b .sat-face { animation-direction: reverse; }
   .sat { position: absolute; left: 50%; top: 0; width: 1.7rem; height: 1.7rem; margin: -0.85rem 0 0 -0.85rem; transform-style: preserve-3d; }
