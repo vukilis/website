@@ -1,0 +1,288 @@
+/* ============================================
+   PROJECTS CONTROLS
+   Back link, category pills / chips and sort control for the IT, design and
+   music pages. Mirrors the blog listing + post styles (blog-filter.css,
+   blog-sort.css, post.css) so the sections share one button language.
+   ============================================ */
+
+:is(.projects-page, .design-page) {
+  --pc-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --pc-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+/* ---------- Back link: pill, as on blog posts ---------- */
+:is(.projects-page, .design-page) .header-top-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+:is(.projects-page, .design-page) .back-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.95rem 0.45rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-card) 55%, transparent);
+  color: var(--color-accent-purple);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+:is(.projects-page, .design-page) .back-link-icon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  transition: translate 0.4s var(--pc-spring);
+}
+
+:is(.projects-page, .design-page) .back-link:hover {
+  color: var(--color-text);
+  border-color: rgba(241, 196, 15, 0.4);
+  background: rgba(241, 196, 15, 0.08);
+}
+
+:is(.projects-page, .design-page) .back-link:hover .back-link-icon { translate: -3px 0; }
+
+:is(.projects-page, .design-page) .back-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+/* ---------- Labels ---------- */
+:is(.projects-page, .design-page) .filter-label {
+  font-family: var(--font-heading, 'Space Grotesk', sans-serif);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-dim, #b8a88a);
+}
+
+:is(.projects-page, .design-page) .filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ---------- Pills (IT links) and chips (design / music buttons) ---------- */
+:is(.filter-pill, .filter-chip) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.875rem;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border, #334155);
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  letter-spacing: 0.04em;
+  color: var(--color-text-dim, #b8a88a);
+  text-decoration: none;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.3s ease,
+    transform 0.35s var(--pc-spring);
+  outline: none;
+  cursor: pointer;
+}
+
+/* Light sheen that crosses the pill on hover (transform only). */
+:is(.filter-pill, .filter-chip)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent 30%, rgba(241, 196, 15, 0.22) 50%, transparent 70%);
+  transform: translateX(-110%);
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+  pointer-events: none;
+}
+
+:is(.filter-pill, .filter-chip):hover {
+  background: rgba(241, 196, 15, 0.12);
+  border-color: rgba(241, 196, 15, 0.4);
+  color: var(--color-accent-purple);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -10px var(--color-shadow);
+}
+
+:is(.filter-pill, .filter-chip):hover::before { transform: translateX(110%); }
+:is(.filter-pill, .filter-chip):active { transform: translateY(0) scale(0.96); }
+
+:is(.filter-pill, .filter-chip).active {
+  background: linear-gradient(135deg, rgba(241, 196, 15, 0.26), rgba(241, 196, 15, 0.12));
+  border-color: rgba(241, 196, 15, 0.55);
+  color: var(--color-accent-purple);
+  box-shadow: 0 0 0 1px rgba(241, 196, 15, 0.12), 0 6px 22px -10px var(--color-shadow);
+}
+
+:is(.filter-pill-count, .filter-chip-count) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  padding: 0.1rem 0.4rem;
+  margin-left: 0.4rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  line-height: 1;
+  font-weight: 600;
+  color: inherit;
+  background: var(--color-bg-count, rgba(15, 23, 42, 0.06));
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+:is(.filter-pill, .filter-chip):is(.active, :hover) :is(.filter-pill-count, .filter-chip-count) {
+  color: var(--color-accent-purple);
+  background: rgba(241, 196, 15, 0.16);
+}
+
+:is(.filter-pill, .filter-chip):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Sort: segmented container, as on the blog ---------- */
+.design-page .sort-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.design-page .sort-buttons {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border, #2d3038);
+  border-radius: 0.75rem;
+  padding: 0.25rem;
+  box-shadow: inset 0 1px 0 var(--color-border), 0 6px 20px -12px rgba(0, 0, 0, 0.6);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.design-page .sort-buttons:hover,
+.design-page .sort-buttons:focus-within {
+  border-color: rgba(241, 196, 15, 0.3);
+  box-shadow: inset 0 1px 0 var(--color-border), 0 10px 28px -14px var(--color-shadow);
+}
+
+.design-page .sort-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  letter-spacing: 0.02em;
+  color: var(--color-text-dim, #b8a88a);
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+  transition: color 0.2s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.3s ease, transform 0.2s ease;
+}
+
+.design-page .sort-btn:hover {
+  color: var(--color-text, #faf7f0);
+  background: var(--sort-btn-hover-bg, rgba(255, 255, 255, 0.06));
+}
+
+.design-page .sort-btn:active { transform: scale(0.95); }
+
+/* Single-button segment: the active fill matches the blog's sliding indicator. */
+.design-page .sort-btn.active,
+.design-page .sort-btn.active:hover {
+  background: linear-gradient(135deg, rgba(241, 196, 15, 0.24), rgba(241, 196, 15, 0.1));
+  border-color: rgba(241, 196, 15, 0.45);
+  box-shadow: 0 0 18px -4px var(--color-shadow), inset 0 1px 0 rgba(255, 236, 160, 0.25);
+  color: var(--color-accent-blue, #f1c40f);
+}
+
+[data-theme="light"] .design-page .sort-btn.active { color: var(--color-accent-purple); }
+
+.design-page .sort-btn.active .sort-icon {
+  animation: pcSortFlip 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.design-page .sort-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.design-page .clear-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--clear-sort-bg, rgba(239, 68, 68, 0.12));
+  border: 1px solid var(--clear-sort-border, rgba(239, 68, 68, 0.35));
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  letter-spacing: 0.03em;
+  color: var(--clear-sort-color, #fca5a5);
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  animation: pcFadeIn 0.2s ease;
+}
+
+.design-page .clear-sort-btn:hover {
+  background: var(--clear-sort-hover-bg, rgba(239, 68, 68, 0.2));
+  border-color: var(--clear-sort-hover-border, rgba(239, 68, 68, 0.6));
+  color: var(--clear-sort-hover-color, #fecaca);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+}
+
+.design-page .clear-sort-btn:focus-visible {
+  outline: 2px solid var(--clear-sort-border, #f87171);
+  outline-offset: 2px;
+}
+
+.design-page .clear-sort-btn[hidden] { display: none !important; }
+
+@keyframes pcSortFlip {
+  from { transform: translateY(-4px) scale(0.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes pcFadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.filter-pill, .filter-chip),
+  :is(.filter-pill, .filter-chip)::before,
+  .design-page .sort-btn,
+  .design-page .clear-sort-btn,
+  :is(.projects-page, .design-page) .back-link-icon {
+    transition: none;
+    animation: none;
+  }
+  :is(.filter-pill, .filter-chip):hover { transform: none; }
+}
