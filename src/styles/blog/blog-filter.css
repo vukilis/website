@@ -3,19 +3,34 @@
    ============================================ */
 
 .blog-filter {
-  margin-bottom: 2.5rem;
+  margin-bottom: 1rem;
 }
 
+/* Glass strip around the category pills (matches the yerbamate filter bar). */
 .filter-sections {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1.1rem;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg-card) 70%, transparent);
+  box-shadow: inset 0 1px 0 var(--color-border), 0 10px 30px -20px rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: border-color 0.3s ease;
+}
+
+.filter-sections:focus-within {
+  border-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
 }
 
 .filter-section {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.85rem;
+  min-width: 0;
 }
 
 .filter-label {
@@ -33,92 +48,162 @@
   gap: 0.5rem;
 }
 
-.filter-pill {
+/* Scoped to .blog-filter: other sections reuse the .filter-pill class name. */
+.blog-filter .filter-pill {
+  --pill-gold: var(--color-primary);
   position: relative;
   overflow: hidden;
   isolation: isolate;
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0.875rem;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border, #334155);
-  border-radius: .5rem;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.85rem;
+  background: color-mix(in srgb, var(--color-bg-card) 78%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 var(--color-border);
+  font-family: var(--font-body);
   font-size: 0.8rem;
   font-weight: 600;
-  font-family: var(--font-body, 'DM Sans', sans-serif);
-  letter-spacing: .04em;
-  color: var(--color-text-dim, #b8a88a);
+  letter-spacing: 0.03em;
+  color: var(--color-text-dim);
   text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    background-color .25s ease,
-    border-color .25s ease,
-    color .25s ease,
-    box-shadow .3s ease,
-    transform .35s cubic-bezier(.34, 1.45, .64, 1);
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.3s ease,
+    transform 0.35s cubic-bezier(0.34, 1.45, 0.64, 1);
   outline: none;
   cursor: pointer;
 }
 
 /* Light sheen that crosses the pill on hover (transform only). */
-.filter-pill::before {
+.blog-filter .filter-pill::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(100deg, transparent 30%, rgba(241, 196, 15, 0.22) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--pill-gold) 22%, transparent) 50%, transparent 70%);
   transform: translateX(-110%);
-  transition: transform .6s cubic-bezier(.65, 0, .35, 1);
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
   pointer-events: none;
 }
 
-.filter-pill:hover {
-  background: rgba(241, 196, 15, 0.12);
-  border-color: rgba(241, 196, 15, 0.4);
-  color: var(--color-accent-purple);
+/* Status dot, placed before the label via flex order. */
+.blog-filter .filter-pill::after {
+  content: '';
+  order: -1;
+  flex-shrink: 0;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: -0.1rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.45, 0.64, 1), box-shadow 0.3s ease;
+}
+
+.blog-filter .filter-pill:hover {
+  background: color-mix(in srgb, var(--pill-gold) 10%, var(--color-bg-card));
+  border-color: color-mix(in srgb, var(--pill-gold) 45%, transparent);
+  color: var(--color-text);
   transform: translateY(-2px);
-  box-shadow: 0 8px 18px -10px var(--color-shadow);
+  box-shadow: inset 0 1px 0 var(--color-border), 0 10px 22px -12px var(--color-shadow);
 }
 
-.filter-pill:hover::before { transform: translateX(110%); }
-.filter-pill:active { transform: translateY(0) scale(.96); }
+.blog-filter .filter-pill:hover::before { transform: translateX(110%); }
+.blog-filter .filter-pill:hover::after {
+  opacity: 1;
+  background: var(--pill-gold);
+  transform: scale(1.2);
+}
+.blog-filter .filter-pill:active { transform: translateY(0) scale(0.96); }
 
-.filter-pill.active {
-  background: linear-gradient(135deg, rgba(241, 196, 15, 0.26), rgba(241, 196, 15, 0.12));
-  border-color: rgba(241, 196, 15, 0.55);
-  color: var(--color-accent-purple);
-  box-shadow: 0 0 0 1px rgba(241, 196, 15, 0.12), 0 6px 22px -10px var(--color-shadow);
+.blog-filter .filter-pill.active {
+  background: linear-gradient(135deg, var(--color-primary-hover), var(--pill-gold));
+  border-color: transparent;
+  color: #1a1505;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 214, 0.55),
+    0 8px 22px -10px color-mix(in srgb, var(--pill-gold) 75%, transparent);
 }
 
-.filter-pill-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.25rem;
-  padding: 0.1rem 0.4rem;
-  margin-left: 0.4rem;
-  border-radius: 9999px;
+.blog-filter .filter-pill.active::before {
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.4) 50%, transparent 70%);
+}
+
+.blog-filter .filter-pill.active::after {
+  opacity: 1;
+  background: #1a1505;
+  box-shadow: 0 0 0 3px rgba(26, 21, 5, 0.15);
+}
+
+.blog-filter .filter-pill-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-count);
   font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
-  font-weight: 600;
-  background: var(--color-bg-count, rgba(15, 23, 42, 0.06));
+  color: var(--color-text-muted);
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
 
-.filter-pill-count { transition: background-color .25s ease, color .25s ease; }
-
-.filter-pill.active .filter-pill-count,
-.filter-pill:hover .filter-pill-count {
+.blog-filter .filter-pill:hover .filter-pill-count {
   color: var(--color-accent-purple);
-  background: rgba(241, 196, 15, 0.16);
+  border-color: color-mix(in srgb, var(--pill-gold) 30%, transparent);
+  background: color-mix(in srgb, var(--pill-gold) 14%, transparent);
+}
+
+.blog-filter .filter-pill.active .filter-pill-count {
+  color: #1a1505;
+  border-color: transparent;
+  background: rgba(26, 21, 5, 0.14);
+}
+
+.blog-filter .filter-pill:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .filter-section {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .filter-sections { padding: 0.75rem; }
+  .filter-pills { gap: 0.4rem; }
+
+  .blog-filter .filter-pill {
+    min-height: 2rem;
+    padding: 0.25rem 0.3rem 0.25rem 0.7rem;
+    font-size: 0.75rem;
+  }
+
+  .blog-filter .filter-pill-count {
+    min-width: 1.4rem;
+    height: 1.4rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .filter-pill,
-  .filter-pill::before { transition: none; }
-  .filter-pill:hover { transform: none; }
+  .blog-filter .filter-pill,
+  .blog-filter .filter-pill::before,
+  .blog-filter .filter-pill::after,
+  .blog-filter .filter-pill-count { transition: none; }
+  .blog-filter .filter-pill:hover,
+  .blog-filter .filter-pill:active { transform: none; }
 }
-
-.filter-pill:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
