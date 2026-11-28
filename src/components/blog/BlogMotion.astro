@@ -9,8 +9,11 @@ import '../../styles/blog/motion.css';
 <div class="blog-progress" aria-hidden="true"></div>
 <!-- Render this as the first child of <main class="blog-page">: it arms the
      motion state synchronously, before the cards are parsed, so they never
-     flash visible and then hide. -->
-<script is:inline>
+     flash visible and then hide.
+     data-astro-rerun: the ClientRouter skips inline scripts it already ran
+     once this session, so without it a client-side visit (nav link, same
+     page or back) never re-arms the motion and the cards never reveal. -->
+<script is:inline data-astro-rerun>
   (function () {
     var s = document.currentScript;
     var page = s && s.closest('.blog-page');
@@ -19,11 +22,27 @@ import '../../styles/blog/motion.css';
     page.classList.add('blog-motion');
     // Intro clock: the header / controls cascade in motion.css starts now.
     page.setAttribute('data-motion-start', String(performance.now()));
+    // First visit: the site loader covers the page for ~2s. Hold the intro
+    // (paused at its first frame) until it lifts, so it is not played unseen.
+    // Same check as ProjectsMotion: only while the loader is actually up.
+    var loader = document.getElementById('app-loader');
+    if (loader && !loader.classList.contains('loaded') && !document.documentElement.classList.contains('app-ready')) {
+      page.classList.add('bm-hold');
+      var release = function () {
+        if (!page.classList.contains('bm-hold')) return;
+        page.classList.remove('bm-hold');
+        page.setAttribute('data-motion-start', String(performance.now()));
+        document.dispatchEvent(new CustomEvent('blog:release'));
+      };
+      document.addEventListener('app:ready', release, { once: true });
+      // Fallback in case app:ready never arrives (loader is ~2s).
+      setTimeout(release, 2800);
+    }
     // Watchdog: if the motion controller below never runs (script blocked or
     // failed), drop the hidden entrance state instead of leaving cards invisible.
     setTimeout(function () {
-      if (!page.hasAttribute('data-motion-live')) page.classList.remove('blog-motion');
-    }, 3000);
+      if (!page.hasAttribute('data-motion-live')) page.classList.remove('blog-motion', 'bm-hold');
+    }, 5000);
   })();
 </script>
 
@@ -89,7 +108,8 @@ import '../../styles/blog/motion.css';
   // Re-run the entrance for the current visible set (after sort / filter).
   const replayCards = () => {
     const page = document.querySelector('.blog-page.blog-motion');
-    if (!page) return;
+    // While held behind the loader, start() observes the cards on release.
+    if (!page || page.classList.contains('bm-hold')) return;
     const cards = visibleCards();
     cards.forEach((card) => {
       card.classList.remove('is-in');
@@ -114,21 +134,31 @@ import '../../styles/blog/motion.css';
 
     page.classList.add('blog-motion');
     page.setAttribute('data-motion-live', '');
-    const armedAt = Number(page.getAttribute('data-motion-start'));
-    introStart = Number.isFinite(armedAt) && armedAt > 0 ? armedAt : performance.now();
-    observeCards();
 
-    countObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          animateCount(entry.target as HTMLElement);
-          countObserver?.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.6 }
-    );
-    page.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => countObserver?.observe(el));
+    const start = () => {
+      const armedAt = Number(page.getAttribute('data-motion-start'));
+      introStart = Number.isFinite(armedAt) && armedAt > 0 ? armedAt : performance.now();
+      observeCards();
+
+      countObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            animateCount(entry.target as HTMLElement);
+            countObserver?.unobserve(entry.target);
+          });
+        },
+        { threshold: 0.6 }
+      );
+      page.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => countObserver?.observe(el));
+    };
+
+    if (page.classList.contains('bm-hold')) {
+      // The inline arming script lifts the hold on app:ready; start after it.
+      document.addEventListener('blog:release', () => requestAnimationFrame(start), { once: true });
+    } else {
+      start();
+    }
 
     // One-shot reveals for other blocks (pagination dock).
     revealObserver = new IntersectionObserver(

@@ -14,6 +14,13 @@
   --ease-snap: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
+/* Held behind the first-visit loader: every intro keyframe waits on frame 0. */
+.blog-motion.bm-hold *,
+.blog-motion.bm-hold *::before,
+.blog-motion.bm-hold *::after {
+  animation-play-state: paused !important;
+}
+
 /* ---------- Scroll progress (scroll-driven only) ---------- */
 .blog-progress {
   position: fixed;
@@ -155,20 +162,25 @@
 .blog-motion .filter-sections::after { animation-delay: 1.15s; }
 .blog-motion .sort-controls::after { animation-delay: 1.27s; }
 
-/* ---------- Card reveal ---------- */
+/* ---------- Card reveal ----------
+   The transition lives on `.is-in` only, so entering animates but hiding
+   snaps. If the hidden rule carried it, arming `.blog-motion` on cards that
+   were already styled visible (client-side navigation swaps the DOM in
+   before the arming script runs) would start a fade-out that `.is-in` then
+   reverses straight back to visible, and no reveal would ever show. */
 .blog-motion .blog-card:not(.hidden) {
   opacity: 0;
   transform: perspective(1200px) translate3d(0, 64px, 0) rotateX(14deg) scale(0.95);
   transform-origin: 50% 100%;
-  transition:
-    opacity 0.8s var(--ease-expo),
-    transform 1.05s var(--ease-expo);
-  transition-delay: var(--stagger, 0ms);
 }
 
 .blog-motion .blog-card.is-in {
   opacity: 1;
   transform: none;
+  transition:
+    opacity 0.8s var(--ease-expo),
+    transform 1.05s var(--ease-expo);
+  transition-delay: var(--stagger, 0ms);
 }
 
 /* ---------- Header scroll scrub (progressive) ---------- */
@@ -184,11 +196,14 @@
 @media (max-width: 768px), (pointer: coarse) {
   .blog-motion .blog-card:not(.hidden) {
     transform: translate3d(0, 36px, 0) scale(0.97);
+  }
+  .blog-motion .blog-card.is-in {
+    transform: none;
     transition:
       opacity 0.6s var(--ease-expo),
       transform 0.8s var(--ease-expo);
+    transition-delay: var(--stagger, 0ms);
   }
-  .blog-motion .blog-card.is-in { transform: none; }
   .blog-motion .blog-stat-flame { animation: none; }
 }
 
