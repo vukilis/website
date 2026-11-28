@@ -4,6 +4,7 @@
   --btt-accent: var(--color-primary, #f1c40f);
   --btt-accent-2: var(--color-primary-hover, #f9e076);
   --btt-surface: rgba(36, 38, 43, 0.72);
+  --btt-surface-solid: #24262b;
   --btt-surface-hover: rgba(45, 48, 56, 0.88);
   --btt-track: rgba(255, 255, 255, 0.08);
   --btt-text: var(--color-text, #faf7f0);
@@ -15,6 +16,7 @@
   --btt-accent: #d4a80e;
   --btt-accent-2: #6b4f00;
   --btt-surface: rgba(255, 255, 255, 0.78);
+  --btt-surface-solid: #ffffff;
   --btt-surface-hover: rgba(255, 255, 255, 0.95);
   --btt-track: rgba(0, 0, 0, 0.08);
   --btt-text: #24262b;
@@ -53,6 +55,20 @@
     --btt-size: 50px;
     --btt-radius: 16px;
   }
+}
+
+/* Touch / narrow: a fixed backdrop blur re-blurs everything scrolling under
+   it on every frame (worst during the smooth scroll to top), and a blurred
+   glow layer adds another filter pass. Use an opaque surface instead. */
+@media (max-width: 767px), (pointer: coarse) {
+  .btt-button {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--btt-surface-solid);
+  }
+
+  .btt-button:hover { background: var(--btt-surface-solid); }
+  .btt-glow { display: none; }
 }
 
 /* ---------- Button shell ---------- */
