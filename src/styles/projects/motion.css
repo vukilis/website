@@ -205,10 +205,9 @@ main.projects-motion { animation: none; }
 
 /* Filter / sort bars rise like the other header blocks, landing just
    before their pills. */
-.projects-motion :is(.filter-sections, .design-filter-row, .music-filter-row) {
+.projects-motion :is(.filter-sections, .design-filter-row, .music-filter-bar) {
   animation: pmRise 0.9s var(--pm-expo) 0.68s backwards;
 }
-.projects-motion .music-filter-row + .music-filter-row { animation-delay: 0.8s; }
 
 /* Filter controls cascade in after the header */
 .projects-motion .filter-label,
@@ -499,5 +498,5 @@ main.projects-motion { animation: none; }
   .proj-progress { display: none !important; }
   .proj-eq i,
   .proj-caret,
-  .projects-motion :is(.filter-sections, .design-filter-row, .music-filter-row) { animation: none !important; }
+  .projects-motion :is(.filter-sections, .design-filter-row, .music-filter-bar) { animation: none !important; }
 }

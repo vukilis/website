@@ -59,8 +59,8 @@
 
 /* ---------- Glass bars around the filter / sort rows ----------
    Same strip as the blog (.filter-sections / .sort-controls there). Layout
-   of each row lives in projects/filter.css, design/filter.css, music/filter.css. */
-:is(.projects-page .filter-sections, .design-filter-row, .music-filter-row) {
+   lives in projects/filter.css, design/filter.css, music/filter.css. */
+:is(.projects-page .filter-sections, .design-filter-row, .music-filter-bar) {
   padding: 0.9rem 1rem;
   border-radius: 1.1rem;
   border: 1px solid var(--color-border);
@@ -71,7 +71,7 @@
   transition: border-color 0.3s ease;
 }
 
-:is(.projects-page .filter-sections, .design-filter-row, .music-filter-row):focus-within {
+:is(.projects-page .filter-sections, .design-filter-row, .music-filter-bar):focus-within {
   border-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
 }
 
@@ -406,7 +406,7 @@
 }
 
 @media (max-width: 480px) {
-  :is(.projects-page .filter-sections, .design-filter-row, .music-filter-row) { padding: 0.75rem; }
+  :is(.projects-page .filter-sections, .design-filter-row, .music-filter-bar) { padding: 0.75rem; }
 
   :is(.projects-page, .design-page) :is(.filter-pill, .filter-chip) {
     min-height: 2rem;
@@ -434,7 +434,7 @@
   :is(.projects-page, .design-page) :is(.filter-pill, .filter-chip)::before,
   :is(.projects-page, .design-page) :is(.filter-pill, .filter-chip)::after,
   :is(.projects-page, .design-page) :is(.filter-pill-count, .filter-chip-count),
-  :is(.projects-page .filter-sections, .design-filter-row, .music-filter-row),
+  :is(.projects-page .filter-sections, .design-filter-row, .music-filter-bar),
   .design-page .sort-btn,
   .design-page .clear-sort-btn,
   .design-page .clear-sort-btn svg,
