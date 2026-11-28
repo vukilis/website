@@ -1,0 +1,202 @@
+---
+// Shared body for /privacy/ and /terms/: hero, sticky numbered table of
+// contents with scrollspy (a <details> disclosure on small screens), the
+// rendered Markdown in a reading card, and links to the sibling page.
+import type { CollectionEntry } from 'astro:content';
+import { render } from 'astro:content';
+import InfoHero from './InfoHero.astro';
+import '../../styles/info/legal.css';
+
+interface Props {
+  entry: CollectionEntry<'legal'>;
+  kind: 'privacy' | 'terms';
+  kicker: string;
+  titleLines: string[];
+  subtitle: string;
+  sibling: { href: string; label: string; desc: string };
+}
+
+const { entry, kind, kicker, titleLines, subtitle, sibling } = Astro.props;
+const { Content, headings } = await render(entry);
+
+const sections = headings.filter((h) => h.depth === 2);
+const words = (entry.body ?? '').split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(1, Math.round(words / 220));
+const updated = entry.data.lastmod ?? entry.data.pubDate;
+const fmt = (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-US', opts);
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<InfoHero
+  id={`${kind}-title`}
+  kicker={kicker}
+  titleLines={titleLines}
+  subtitle={subtitle}
+  watermark={kind === 'privacy' ? 'PRIVACY' : 'TERMS'}
+  stats={[
+    { label: 'Sections', value: sections.length },
+    { label: 'Reading', value: minutes, suffix: 'min' },
+    { label: 'Updated', value: fmt(updated, { month: 'short', year: 'numeric' }) },
+  ]}
+>
+  <svg slot="art" class="info-art" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle class="spin" cx="100" cy="100" r="92" stroke-dasharray="2 7" opacity="0.5" />
+    {kind === 'privacy' ? (
+      <>
+        <path pathLength="1" style="--p:0" d="M100 30 L154 50 V96 C154 131 131 156 100 170 C69 156 46 131 46 96 V50 Z" />
+        <path pathLength="1" style="--p:1" d="M100 46 L140 61 V96 C140 122 124 141 100 153 C76 141 60 122 60 96 V61 Z" opacity="0.45" />
+        <path pathLength="1" style="--p:2" d="M86 98 V86 A14 14 0 0 1 114 86 V98" />
+        <path pathLength="1" style="--p:3" d="M80 98 H120 V126 H80 Z" />
+        <path pathLength="1" style="--p:4" d="M100 108 V116" stroke-width="3" />
+      </>
+    ) : (
+      <>
+        <path pathLength="1" style="--p:0" d="M62 28 H124 L146 50 V172 H62 Z" />
+        <path pathLength="1" style="--p:1" d="M124 28 V50 H146" />
+        <path pathLength="1" style="--p:2" d="M78 72 H128 M78 88 H130 M78 104 H116" opacity="0.6" />
+        <path pathLength="1" style="--p:3" d="M78 124 L88 134 L106 114" stroke-width="2.4" />
+        <path pathLength="1" style="--p:4" d="M78 152 C88 142 96 160 106 150 C112 144 118 152 128 148" />
+      </>
+    )}
+  </svg>
+</InfoHero>
+
+<div class="legal-layout">
+  <aside class="legal-aside" data-info-reveal data-delay="120">
+    <nav class="legal-toc" aria-label="On this page">
+      <p class="legal-toc__title">On this page</p>
+      <div class="legal-toc__rail" aria-hidden="true"><span class="legal-toc__fill"></span></div>
+      <ol class="legal-toc__list">
+        {sections.map((h, i) => (
+          <li>
+            <a href={`#${h.slug}`} data-toc-link={h.slug}>
+              <span class="legal-toc__num">{pad(i + 1)}</span>
+              <span class="legal-toc__label">{h.text}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  </aside>
+
+  <details class="legal-toc-mobile" data-info-reveal>
+    <summary>
+      <span>On this page</span>
+      <span class="legal-toc-mobile__count">{sections.length} sections</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+    </summary>
+    <nav aria-label="On this page (compact)">
+      <ol class="legal-toc__list">
+        {sections.map((h, i) => (
+          <li>
+            <a href={`#${h.slug}`}>
+              <span class="legal-toc__num">{pad(i + 1)}</span>
+              <span class="legal-toc__label">{h.text}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  </details>
+
+  <div class="legal-body">
+    <div class="legal-meta" data-info-reveal>
+      <span class="legal-meta__chip">
+        <span class="legal-meta__dot" aria-hidden="true"></span>
+        Last updated <time datetime={updated.toISOString()}>{fmt(updated, { year: 'numeric', month: 'long', day: 'numeric' })}</time>
+      </span>
+      <span class="legal-meta__chip">
+        First published <time datetime={entry.data.pubDate.toISOString()}>{fmt(entry.data.pubDate, { year: 'numeric', month: 'long', day: 'numeric' })}</time>
+      </span>
+    </div>
+
+    <article class="legal-content" data-info-reveal-children>
+      <Content />
+    </article>
+
+    <nav class="legal-next" aria-label="Related pages">
+      <a href={sibling.href} class="legal-next__card" data-info-reveal>
+        <span class="legal-next__kicker">Also read</span>
+        <span class="legal-next__title">{sibling.label}</span>
+        <span class="legal-next__desc">{sibling.desc}</span>
+        <svg class="legal-next__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+      </a>
+      <a href="/rss/" class="legal-next__card" data-info-reveal>
+        <span class="legal-next__kicker">Stay in the loop</span>
+        <span class="legal-next__title">RSS Feed</span>
+        <span class="legal-next__desc">Every new post in your reader, with no tracking and no algorithm.</span>
+        <svg class="legal-next__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+      </a>
+    </nav>
+  </div>
+</div>
+
+<script>
+  // Scrollspy for the table of contents plus the rail fill. Progressive: the
+  // links work as plain anchors without it.
+  let spy: IntersectionObserver | null = null;
+  let onScroll: (() => void) | null = null;
+
+  function initToc() {
+    spy?.disconnect();
+    if (onScroll) window.removeEventListener('scroll', onScroll);
+    onScroll = null;
+
+    const article = document.querySelector<HTMLElement>('.legal-content');
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+    if (!article || !links.length) return;
+
+    const byId = new Map(links.map((a) => [a.dataset.tocLink!, a]));
+    const heads = Array.from(article.querySelectorAll<HTMLElement>('h2[id]')).filter((h) => byId.has(h.id));
+    const visible = new Set<string>();
+
+    const setActive = (id: string | undefined) => {
+      links.forEach((a) => {
+        const on = a.dataset.tocLink === id;
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    };
+
+    spy = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => (e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id)));
+        // Topmost heading in the band wins; otherwise the last one passed.
+        const inBand = heads.find((h) => visible.has(h.id));
+        if (inBand) return setActive(inBand.id);
+        const passed = heads.filter((h) => h.getBoundingClientRect().top < window.innerHeight * 0.3);
+        setActive((passed.at(-1) ?? heads[0])?.id);
+      },
+      { rootMargin: '-15% 0px -60% 0px' }
+    );
+    heads.forEach((h) => spy?.observe(h));
+
+    const fill = document.querySelector<HTMLElement>('.legal-toc__fill');
+    if (!fill) return;
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const r = article.getBoundingClientRect();
+      const total = r.height - window.innerHeight * 0.5;
+      const p = Math.min(Math.max((window.innerHeight * 0.3 - r.top) / Math.max(total, 1), 0), 1);
+      fill.style.transform = `scaleY(${p.toFixed(4)})`;
+    };
+    onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    update();
+  }
+
+  // Close the compact contents after picking a section.
+  document.addEventListener('click', (e) => {
+    const link = (e.target as Element | null)?.closest('.legal-toc-mobile a');
+    link?.closest('details')?.removeAttribute('open');
+  });
+
+  document.addEventListener('astro:page-load', initToc);
+</script>

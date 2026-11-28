@@ -1,0 +1,147 @@
+/* ============================================
+   INFO PAGES MOTION (/rss/, /privacy/, /terms/)
+   Scoped to `main.info-motion` (added by InfoMotion.astro), so the pages are
+   fully static without JS or with reduced motion. Entrances are one-shot
+   keyframes on transform / opacity, delayed by `--stagger`.
+   ============================================ */
+
+:root {
+  --info-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --info-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+/* Scroll-scrubbed elements stay out of the hold: a paused scroll-driven
+   animation would resume out of step with the scroll position. */
+.info-motion.im-hold *:not(.info-progress, .info-hero__bg),
+.info-motion.im-hold *::before,
+.info-motion.im-hold *::after {
+  animation-play-state: paused !important;
+}
+
+.info-motion :is([data-info-reveal], [data-info-reveal-children] > *):not(.is-in) {
+  opacity: 0;
+}
+
+.info-motion [data-info-reveal].is-in {
+  animation: infoRise 0.95s var(--info-ease) var(--stagger, 0ms) backwards;
+}
+
+/* Long copy: smaller, quicker rise so reading never waits on it */
+.info-motion [data-info-reveal-children] > .is-in {
+  animation: infoRiseSoft 0.7s var(--info-ease) var(--stagger, 0ms) backwards;
+}
+
+/* Hero: the shell only fades, its parts carry the movement */
+.info-motion .info-hero.is-in { animation-name: infoFade; }
+
+.info-motion .info-hero.is-in .title-line > span {
+  animation: infoLine 1s var(--info-ease) calc(var(--stagger, 0ms) + var(--l, 0) * 120ms + 180ms) backwards;
+}
+
+.info-motion .info-hero.is-in :is(.info-back, .info-hero__panel, .info-kicker, .info-subtitle, .info-stats, .info-hero__extra) {
+  animation: infoRise 0.9s var(--info-ease) calc(var(--stagger, 0ms) + var(--d, 0ms)) backwards;
+}
+
+.info-motion .info-hero.is-in .info-stat {
+  animation: infoRise 0.8s var(--info-ease) calc(var(--stagger, 0ms) + 520ms + var(--i, 0) * 90ms) backwards;
+}
+
+.info-motion .info-hero.is-in .info-hero__art {
+  animation: infoArt 1.2s var(--info-ease) calc(var(--stagger, 0ms) + 220ms) backwards;
+}
+
+/* Line art draws itself once the hero lands */
+.info-motion .info-hero.is-in .info-art [pathLength] {
+  stroke-dasharray: 1;
+  animation: infoDraw 1.6s var(--info-ease) calc(var(--stagger, 0ms) + 380ms + var(--p, 0) * 110ms) backwards;
+}
+
+/* Legal headings: the accent rule sweeps in under the number */
+.info-motion [data-info-reveal-children] > h2.is-in::after {
+  animation: infoSweep 0.9s var(--info-ease) calc(var(--stagger, 0ms) + 200ms) backwards;
+}
+
+/* Steps / reader links pop their icon after the card lands */
+.info-motion .is-in :is(.rss-step__num, .rss-reader__icon) {
+  animation: infoPop 0.6s var(--info-spring) calc(var(--stagger, 0ms) + 280ms) backwards;
+}
+
+@keyframes infoFade { from { opacity: 0; } }
+
+@keyframes infoRise {
+  from { opacity: 0; transform: translateY(26px); }
+}
+
+@keyframes infoRiseSoft {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes infoLine {
+  from { transform: translateY(105%); }
+}
+
+@keyframes infoArt {
+  from { opacity: 0; transform: translateY(24px) scale(0.9) rotate(-6deg); }
+}
+
+@keyframes infoDraw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes infoSweep {
+  from { transform: scaleX(0); }
+}
+
+@keyframes infoPop {
+  0% { opacity: 0; transform: scale(0.3) rotate(-20deg); }
+  70% { opacity: 1; transform: scale(1.12) rotate(3deg); }
+}
+
+/* ============================================
+   SCROLL SCRUBS (progressive: browsers with scroll-driven animations)
+   Longhands on purpose: the build minifier folds an `animation` shorthand
+   plus `animation-timeline` into one shorthand, which browsers reject.
+   ============================================ */
+
+.info-progress {
+  position: fixed;
+  top: var(--nav-height);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: 2px;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, transparent, var(--color-primary-hover) 30%, var(--color-primary));
+  box-shadow: 0 0 12px var(--color-shadow);
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .info-motion .info-progress {
+    display: block;
+    animation-name: infoProgress;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  /* Hero backdrop (aura, grid, watermark) parallaxes as the hero scrolls away */
+  .info-motion .info-hero__bg {
+    animation-name: infoBgScrub;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+}
+
+@keyframes infoProgress { to { transform: scaleX(1); } }
+
+@keyframes infoBgScrub {
+  to { opacity: 0.2; translate: 0 60px; }
+}

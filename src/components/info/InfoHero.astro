@@ -1,0 +1,97 @@
+---
+// Framed hero panel shared by the info pages (/rss/, /privacy/, /terms/):
+// aura, faint grid and an outlined watermark behind a kicker, a masked
+// multi-line title, subtitle and optional stats. Line art goes in the `art`
+// slot (mark paths with pathLength="1" and --p to have them draw in), extra
+// actions in the `extra` slot.
+import '../../styles/info/hero.css';
+
+interface Stat {
+  label: string;
+  value: number | string;
+  suffix?: string;
+}
+
+interface Props {
+  id: string;
+  kicker: string;
+  titleLines: string[];
+  subtitle: string;
+  watermark: string;
+  stats?: Stat[];
+  back?: { href: string; label: string };
+}
+
+const {
+  id,
+  kicker,
+  titleLines,
+  subtitle,
+  watermark,
+  stats = [],
+  back = { href: '/', label: 'Back to Home' },
+} = Astro.props;
+---
+
+<header class="info-hero" data-info-reveal>
+  <a href={back.href} class="info-back" style="--d:0ms">
+    <svg class="info-back__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    {back.label}
+  </a>
+
+  <section class="info-hero__panel" aria-labelledby={id} style="--d:80ms">
+    <div class="info-hero__bg" aria-hidden="true">
+      <span class="info-hero__aura"></span>
+      <span class="info-hero__grid"></span>
+      <span class="info-hero__watermark">{watermark}</span>
+    </div>
+
+    <div class="info-hero__main">
+      <div class="info-hero__text">
+        <p class="info-kicker" style="--d:160ms">
+          <span class="info-kicker__glyph" aria-hidden="true">◆</span>
+          {kicker}
+        </p>
+        <h1 class="info-title" id={id}>
+          {titleLines.map((line, i) => (
+            <span class="title-line" style={`--l:${i}`}>
+              <span>
+                {line}
+                {i === titleLines.length - 1 && <span class="title-dot" aria-hidden="true">.</span>}
+              </span>
+            </span>
+          ))}
+        </h1>
+        <p class="info-subtitle" style="--d:420ms">{subtitle}</p>
+
+        {stats.length > 0 && (
+          <dl class="info-stats">
+            {stats.map((s, i) => (
+              <div class="info-stat" style={`--i:${i}`}>
+                <dt>{s.label}</dt>
+                <dd>
+                  {typeof s.value === 'number'
+                    ? <span data-count={s.value}>{s.value}</span>
+                    : <span>{s.value}</span>}
+                  {s.suffix && <span class="info-stat__suffix">{s.suffix}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        {Astro.slots.has('extra') && (
+          <div class="info-hero__extra" style="--d:640ms">
+            <slot name="extra" />
+          </div>
+        )}
+      </div>
+
+      {Astro.slots.has('art') && (
+        <div class="info-hero__art" aria-hidden="true">
+          <slot name="art" />
+        </div>
+      )}
+    </div>
+  </section>
+</header>

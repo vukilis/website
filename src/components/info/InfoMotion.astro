@@ -1,0 +1,111 @@
+---
+// Entrance and scroll motion for the info pages (/rss/, /privacy/, /terms/).
+// Render as the first child of the page <main>. Progressive: without JS,
+// without IntersectionObserver or with reduced motion nothing is hidden and
+// the page is static.
+// - [data-info-reveal] blocks play a one-shot entrance once `.is-in` lands,
+//   staggered via `--stagger` (optional base delay: data-delay in ms).
+// - Direct children of [data-info-reveal-children] reveal one by one as they
+//   scroll in (used for long legal copy).
+// - [data-count] numbers count up when their block is revealed.
+import '../../styles/info/motion.css';
+---
+
+<div class="info-progress" aria-hidden="true"></div>
+
+<!-- Arms the hidden state synchronously, before the content below is parsed,
+     so nothing flashes visible and then hides. data-astro-rerun: the
+     ClientRouter skips inline scripts it already ran this session. -->
+<script is:inline data-astro-rerun>
+  (function () {
+    var s = document.currentScript;
+    var page = s && s.closest('main');
+    if (!page) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    page.classList.add('info-motion');
+    // First visit: hold the intro behind the site loader so it is not played unseen.
+    var loader = document.getElementById('app-loader');
+    if (loader && !loader.classList.contains('loaded') && !document.documentElement.classList.contains('app-ready')) {
+      page.classList.add('im-hold');
+      var release = function () {
+        if (!page.classList.contains('im-hold')) return;
+        page.classList.remove('im-hold');
+        document.dispatchEvent(new CustomEvent('info:release'));
+      };
+      document.addEventListener('app:ready', release, { once: true });
+      setTimeout(release, 2800);
+    }
+    // Watchdog: if the controller never runs, show everything.
+    setTimeout(function () {
+      if (!page.hasAttribute('data-motion-live')) page.classList.remove('info-motion', 'im-hold');
+    }, 5000);
+  })();
+</script>
+
+<script>
+  const STAGGER_MS = 90;
+  const MAX_STEPS = 6;
+  const COUNT_MS = 1400;
+  const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
+  let observer: IntersectionObserver | null = null;
+
+  const countUp = (el: HTMLElement) => {
+    const target = Number(el.dataset.count);
+    if (!Number.isFinite(target)) return;
+    const begin = performance.now();
+    const step = (now: number) => {
+      const t = Math.min((now - begin) / COUNT_MS, 1);
+      el.textContent = String(Math.round(target * easeOut(t)));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+
+  const reveal = (el: HTMLElement, delay: number) => {
+    el.style.setProperty('--stagger', `${Math.round(delay)}ms`);
+    el.classList.add('is-in');
+    el.querySelectorAll<HTMLElement>('[data-count]').forEach((n) =>
+      window.setTimeout(() => countUp(n), delay + 300)
+    );
+  };
+
+  function init() {
+    observer?.disconnect();
+    const page = document.querySelector<HTMLElement>('main.info-motion');
+    if (!page) return;
+    page.setAttribute('data-motion-live', '');
+
+    const run = () => {
+      const targets = page.querySelectorAll<HTMLElement>(
+        '[data-info-reveal], [data-info-reveal-children] > *'
+      );
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) =>
+              a.boundingClientRect.top - b.boundingClientRect.top ||
+              a.boundingClientRect.left - b.boundingClientRect.left)
+            .forEach((entry, i) => {
+              const el = entry.target as HTMLElement;
+              const base = Number(el.dataset.delay || 0);
+              reveal(el, base + Math.min(i, MAX_STEPS) * STAGGER_MS);
+              observer?.unobserve(el);
+            });
+        },
+        // threshold 0: some legal lists are taller than the viewport.
+        { threshold: 0, rootMargin: '0px 0px -8% 0px' }
+      );
+      targets.forEach((t) => observer?.observe(t));
+    };
+
+    if (page.classList.contains('im-hold')) {
+      document.addEventListener('info:release', run, { once: true });
+    } else {
+      run();
+    }
+  }
+
+  document.addEventListener('astro:page-load', init);
+</script>

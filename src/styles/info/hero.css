@@ -1,0 +1,348 @@
+/* ============================================
+   INFO HERO (InfoHero.astro) — /rss/, /privacy/, /terms/
+   Same composition as the projects / homelab headers (framed panel with
+   aura, faint grid, outlined watermark and a line-art ornament, then stats)
+   in the site gold. Decorative layers animate transform / opacity only.
+   ============================================ */
+
+/* ---------- Page shell ---------- */
+.info-page {
+  position: relative;
+  min-height: 100vh;
+  padding: calc(var(--nav-height) + 2rem) 2rem 6rem;
+}
+
+@media (max-width: 768px) {
+  .info-page { padding: calc(var(--nav-height) + 1.25rem) 1rem 4rem; }
+}
+
+.info-hero {
+  --ih-accent: var(--color-primary);
+  --ih-accent-text: var(--color-primary);
+  --ih-rgb: 241, 196, 15;
+  --ih-line: rgba(241, 196, 15, 0.18);
+  --ih-text: var(--color-text);
+  --ih-dim: var(--color-text-dim);
+  --ih-panel: linear-gradient(160deg, rgba(34, 29, 12, 0.78) 0%, rgba(10, 10, 10, 0.92) 100%);
+  --ih-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto 2.5rem;
+}
+
+[data-theme="light"] .info-hero {
+  --ih-accent: #b8860b;
+  --ih-accent-text: #6b4f00;
+  --ih-rgb: 184, 134, 11;
+  --ih-line: rgba(184, 134, 11, 0.3);
+  --ih-panel: linear-gradient(160deg, #fffdf6 0%, #f6eedb 100%);
+  --ih-shadow: 0 24px 60px -36px rgba(107, 79, 0, 0.35);
+}
+
+/* ---------- Back link: pill ---------- */
+.info-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.95rem 0.45rem 0.75rem;
+  border: 1px solid var(--ih-line);
+  border-radius: 999px;
+  background: rgba(var(--ih-rgb), 0.05);
+  color: var(--ih-accent-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.info-back__icon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  transition: translate 0.4s var(--info-spring, ease);
+}
+
+.info-back:hover {
+  color: var(--ih-text);
+  border-color: rgba(var(--ih-rgb), 0.5);
+  background: rgba(var(--ih-rgb), 0.1);
+}
+
+.info-back:hover .info-back__icon { translate: -3px 0; }
+
+.info-back:focus-visible {
+  outline: 2px solid var(--ih-accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Panel ---------- */
+.info-hero__panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  padding: clamp(1.75rem, 4.5vw, 3.5rem);
+  border: 1px solid var(--ih-line);
+  border-radius: 24px;
+  background: var(--ih-panel);
+  box-shadow: var(--ih-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Gold hairline along the top edge */
+.info-hero__panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--ih-rgb), 0.7), transparent);
+  z-index: 1;
+}
+
+.info-hero__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.info-hero__aura {
+  position: absolute;
+  width: 70%;
+  aspect-ratio: 1;
+  top: -45%;
+  right: -18%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--ih-rgb), 0.2) 0%, rgba(var(--ih-rgb), 0.06) 40%, transparent 70%);
+  animation: infoAura 16s ease-in-out infinite alternate;
+}
+
+.info-hero__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(var(--ih-rgb), 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--ih-rgb), 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 70% at 70% 30%, #000 10%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 70% 30%, #000 10%, transparent 75%);
+}
+
+.info-hero__watermark {
+  position: absolute;
+  right: -0.04em;
+  bottom: -0.2em;
+  font-family: var(--font-heading);
+  font-size: clamp(4.5rem, 15vw, 11.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(var(--ih-rgb), 0.16);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.info-hero__main {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+
+.info-hero__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/* ---------- Kicker ---------- */
+.info-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1.1rem;
+  font-family: var(--font-heading);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ih-accent-text);
+}
+
+.info-kicker__glyph {
+  display: inline-block;
+  font-size: 0.7rem;
+  color: var(--ih-accent);
+  animation: infoGlyph 7s linear infinite;
+}
+
+/* ---------- Title ---------- */
+.info-title {
+  font-family: var(--font-heading);
+  font-size: clamp(2.4rem, 6.4vw, 4.4rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: var(--ih-text);
+  margin-bottom: 1.1rem;
+}
+
+.info-title .title-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.info-title .title-line > span { display: inline-block; }
+
+.info-title .title-line:nth-child(2) > span { color: var(--ih-accent-text); }
+
+.info-title .title-dot { color: var(--ih-accent); }
+
+.info-subtitle {
+  max-width: 34rem;
+  font-size: clamp(1rem, 1.6vw, 1.1rem);
+  line-height: 1.65;
+  color: var(--ih-dim);
+}
+
+/* ---------- Stats ---------- */
+.info-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.25rem;
+  margin-top: 1.9rem;
+}
+
+.info-stat {
+  position: relative;
+  padding-left: 0.9rem;
+}
+
+.info-stat::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.2rem;
+  bottom: 0.2rem;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--ih-accent), rgba(var(--ih-rgb), 0.15));
+}
+
+.info-stat dt {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ih-dim);
+}
+
+.info-stat dd {
+  margin-top: 0.2rem;
+  font-family: var(--font-heading);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ih-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.info-stat__suffix {
+  margin-left: 0.15em;
+  font-size: 0.6em;
+  font-weight: 600;
+  color: var(--ih-accent-text);
+}
+
+.info-hero__extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.9rem;
+}
+
+/* ---------- Line-art ornament ---------- */
+.info-hero__art {
+  position: relative;
+  width: clamp(170px, 22vw, 260px);
+  aspect-ratio: 1;
+  color: var(--ih-accent);
+}
+
+.info-hero__art::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--ih-rgb), 0.16), transparent 68%);
+  animation: infoBreathe 5s ease-in-out infinite;
+}
+
+.info-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: infoFloat 7s ease-in-out infinite;
+}
+
+.info-art .spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: infoSpin 40s linear infinite;
+}
+
+/* ---------- Ambient keyframes ---------- */
+@keyframes infoAura {
+  to { transform: translate(-12%, 14%) scale(1.15); }
+}
+
+@keyframes infoGlyph {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes infoBreathe {
+  50% { transform: scale(1.12); opacity: 0.6; }
+}
+
+@keyframes infoFloat {
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes infoSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 760px) {
+  .info-hero__main { grid-template-columns: 1fr; }
+  .info-hero__art {
+    order: -1;
+    width: 112px;
+    margin-bottom: -0.25rem;
+  }
+  .info-hero__panel { border-radius: 20px; }
+  .info-stats { gap: 1rem 1.6rem; }
+  .info-stat dd { font-size: 1.3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info-hero__aura,
+  .info-kicker__glyph,
+  .info-hero__art::before,
+  .info-art,
+  .info-art .spin,
+  .info-art * {
+    animation: none !important;
+  }
+}
