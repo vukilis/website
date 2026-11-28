@@ -227,19 +227,76 @@
 .hud-tick:nth-child(4) { animation-delay: 0.6s; }
 
 /* ============ TERMINAL ============ */
-.terminal { position: relative; border: 1px solid color-mix(in srgb, var(--nms-accent, #00d4aa) 25%, var(--color-border)); border-radius: 0.85rem; background: var(--color-bg-elevated); overflow: hidden; font-family: var(--font-mono, 'JetBrains Mono', 'Fira Code', monospace); font-size: 0.75rem; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; transition: border-color 0.4s ease, box-shadow 0.4s ease; }
+/* Shared base (.term-body, .term-line, .term-prompt, ...) is also used by the
+   full-size viewer in TerminalLightbox.css. The card terminal is a small
+   tmux-like window: title bar, a tab per README section, one section shown
+   at a time, and a status line. */
+.terminal {
+  position: relative; display: flex; flex-direction: column; width: 100%; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--nms-accent, #00d4aa) 25%, var(--color-border)); border-radius: 0.85rem;
+  background: var(--color-bg-elevated); overflow: hidden;
+  font-family: var(--font-mono, 'JetBrains Mono', 'Fira Code', monospace); font-size: 0.75rem;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
 .nms-card:is(:hover, :focus-within) .terminal { border-color: color-mix(in srgb, var(--nms-accent) 55%, transparent); box-shadow: 0 0 30px -12px var(--nms-accent); }
-.term-header { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: color-mix(in srgb, var(--nms-accent, #f1c40f) 8%, transparent); border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
+
+/* Title bar */
+.term-header {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 6px 7px 6px 12px; flex-shrink: 0;
+  background: color-mix(in srgb, var(--nms-accent, #f1c40f) 8%, transparent);
+  border-bottom: 1px solid var(--color-border);
+}
+.term-lights { display: flex; gap: 6px; }
 .term-btn { width: 9px; height: 9px; border-radius: 50%; background: #ff5f56; }
 .term-btn:nth-child(2) { background: #ffbd2e; }
 .term-btn:nth-child(3) { background: #27c93f; }
-.term-title { margin-left: auto; color: var(--color-text); font-size: 0.6875rem; opacity: 0.85; }
+.term-title { min-width: 0; text-align: center; color: var(--color-text-dim); font-size: 0.6875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.term-title-user { color: var(--nms-accent, #f1c40f); font-weight: 700; }
+.term-title-file { color: var(--color-text); font-weight: 600; }
+
+.term-expand {
+  width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
+  border: 1px solid var(--color-border); border-radius: 7px;
+  background: var(--color-bg-card); color: var(--nms-accent, #f1c40f); cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.term-expand:hover { background: color-mix(in srgb, var(--nms-accent, #f1c40f) 15%, transparent); border-color: var(--nms-accent, #f1c40f); }
+.term-expand svg { width: 13px; height: 13px; transition: transform 0.35s var(--nms-ease, ease); }
+.term-expand:hover svg { transform: scale(1.18); }
+
+/* Section tabs (window list) */
+.term-tabs {
+  display: flex; gap: 2px; padding: 0 6px; flex-shrink: 0; overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid var(--color-border); background: var(--color-bg-elevated);
+}
+.term-tabs[hidden] { display: none; }
+.term-tabs::-webkit-scrollbar { display: none; }
+.term-tab {
+  position: relative; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  padding: 7px 9px; border: 0; background: transparent; cursor: pointer; white-space: nowrap;
+  color: var(--color-text-dim); font: 600 0.6875rem/1 var(--font-mono, 'JetBrains Mono', 'Fira Code', monospace);
+  transition: color 0.2s ease;
+}
+.term-tab-idx { color: var(--color-text-muted); font-weight: 700; transition: color 0.2s ease; }
+.term-tab::after {
+  content: ''; position: absolute; left: 7px; right: 7px; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0;
+  background: var(--nms-accent, #f1c40f); box-shadow: 0 0 8px var(--nms-accent, #f1c40f);
+  transform: scaleX(0); transition: transform 0.35s var(--nms-ease, ease);
+}
+.term-tab:hover, .term-tab[aria-selected="true"] { color: var(--color-text); }
+.term-tab[aria-selected="true"] .term-tab-idx { color: var(--nms-accent, #f1c40f); }
+.term-tab[aria-selected="true"]::after { transform: scaleX(1); }
+.terminal .term-tab:focus-visible { outline: 2px solid var(--nms-accent, #f1c40f); outline-offset: -3px; border-radius: 6px; }
+
+/* Body */
 .term-body { padding: 12px 14px; color: var(--color-text-secondary); line-height: 1.7; overflow-y: auto; max-height: 180px; box-sizing: border-box; }
 .term-body::-webkit-scrollbar { width: 4px; }
 .term-body::-webkit-scrollbar-thumb { background: var(--nms-accent, var(--color-accent-purple)); border-radius: 2px; }
 .term-prompt { color: var(--nms-accent, #f1c40f); font-weight: 700; margin-right: 4px; }
 .term-cmd { color: var(--color-text-dim); }
-.term-loading { color: var(--color-text-dim); }
+.term-loading, .term-dim { color: var(--color-text-dim); }
+.term-err { color: #ff5f56; }
 .term-blink { animation: blinkCursor 1s step-end infinite; }
 .term-line { margin-bottom: 4px; }
 .term-body h1, .term-body h2, .term-body h3 { color: var(--color-text); font-size: 0.875rem; margin: 8px 0 4px; }
@@ -247,23 +304,56 @@
 .term-body a { color: #f1c40f; text-decoration: underline; }
 .term-body strong { color: var(--color-text); }
 .term-list-item { margin: 2px 0; line-height: 1.6; }
-
-.nms-github .terminal { flex: 1; min-height: 0; max-height: 390px; }
-.nms-github .term-body { flex: 1; min-height: 0; max-height: none; background: var(--color-bg-card); }
-/* Faint CRT scanlines over the card terminal */
-.nms-github .terminal::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px); }
 .term-img { max-width: 100%; height: auto; border-radius: 4px; margin: 6px 0; display: block; place-self: center; }
 
-.term-expand {
-  margin-left: auto; width: 26px; height: 26px; padding: 4px;
-  border: 1px solid var(--color-border); border-radius: 6px;
-  background: var(--color-bg-card); color: var(--nms-accent, #f1c40f); cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  transition: all 0.2s ease; opacity: 0; pointer-events: none;
+.nms-github .terminal { flex: none; height: 330px; }
+.nms-github .term-body {
+  flex: 1; min-height: 0; max-height: none; background: var(--color-bg-card);
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--nms-accent) 60%, transparent) transparent;
 }
-.terminal:hover .term-expand, .term-expand:focus-visible { opacity: 1; pointer-events: auto; }
-.term-expand:hover { background: color-mix(in srgb, var(--nms-accent, #f1c40f) 15%, transparent); border-color: var(--nms-accent, #f1c40f); }
-.term-expand svg { width: 13px; height: 13px; }
+.nms-github .term-body:focus-visible { outline: 2px solid var(--nms-accent); outline-offset: -2px; border-radius: 0; }
+.nms-github .term-body a { color: var(--nms-accent); text-underline-offset: 3px; }
+/* Faint CRT scanlines over the card terminal */
+.nms-github .terminal::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px); }
+
+/* Each tab "runs" a command: it types out, then the output prints in. */
+.term-run { margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.term-run::after {
+  content: ''; display: inline-block; width: 0.55em; height: 1.05em; margin-left: 3px; vertical-align: text-bottom;
+  background: var(--nms-accent, #f1c40f); animation: blinkCursor 1s step-end infinite;
+}
+.term-typed {
+  display: inline-block; vertical-align: bottom; max-width: calc(100% - 2.5ch);
+  width: calc(var(--n, 24) * 1ch); overflow: hidden; white-space: nowrap; text-overflow: clip;
+  animation: termType 0.45s steps(var(--n, 24), end) both;
+}
+.term-out { animation: termPrint 0.4s steps(6, end) 0.4s both; }
+.term-out-title { margin-bottom: 6px; color: var(--color-text); font-weight: 700; }
+.term-out-title::before { content: '# '; color: var(--nms-accent, #f1c40f); }
+
+/* Status line */
+.term-status {
+  display: flex; align-items: stretch; flex-shrink: 0; min-width: 0;
+  border-top: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--nms-accent, #f1c40f) 6%, var(--color-bg-elevated));
+  font-size: 0.625rem; line-height: 1; color: var(--color-text-dim); letter-spacing: 0.02em;
+}
+.term-status > span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; white-space: nowrap; }
+.term-status-branch { background: var(--nms-accent, #f1c40f); color: #0b0b0c; font-weight: 700; }
+.term-status-branch svg { width: 11px; height: 11px; }
+.term-status-pos { border-right: 1px solid var(--color-border); font-variant-numeric: tabular-nums; }
+.term-status-sync { margin-left: auto; min-width: 0; }
+.term-status-sync::before { content: ''; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: var(--color-text-muted); }
+.term-status-sync[data-state="loading"]::before { background: #ffbd2e; animation: starTwinkle 1s ease-in-out infinite; }
+.term-status-sync[data-state="ok"]::before { background: #27c93f; box-shadow: 0 0 6px #27c93f; }
+.term-status-sync[data-state="error"]::before { background: #ff5f56; box-shadow: 0 0 6px #ff5f56; }
+
+@keyframes termType { from { width: 0; } }
+@keyframes termPrint { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .term-typed, .term-out, .term-run::after, .term-blink, .term-status-sync[data-state="loading"]::before { animation: none; }
+}
 
 /* Collapsible README sections (card + lightbox) */
 .term-section { border-radius: 6px; margin-bottom: 10px; background: var(--color-bg-card); }
@@ -369,7 +459,6 @@
 
 @media (max-width: 480px) {
   .nms-title { font-size: clamp(1.5rem, 8vw, 2.4rem); }
-  .term-expand { opacity: 1; pointer-events: auto; }
 }
 
 /* Touch / narrow: no tilt, no 3D layer, no ambient loops that only make
@@ -425,6 +514,7 @@
 [data-theme="light"] .nms-card .card-glare { mix-blend-mode: multiply; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(212, 168, 14, 0.14) 0%, transparent 50%); }
 [data-theme="light"] .nms-card:is(:hover, :focus-within) :is(.h-preview-badge, .s-preview-badge, .y-preview-badge) { color: #fff; }
 [data-theme="light"] .nms-github .terminal::after { background: none; }
+[data-theme="light"] .term-err { color: #c0392b; }
 [data-theme="light"] .term-section summary,
 [data-theme="light"] .term-section summary::after { color: #b8860b; }
 
@@ -717,7 +807,7 @@
     transition: opacity 0.3s ease, translate 0.5s var(--nms-ease), scale 0.5s var(--nms-ease), visibility 0s;
   }
   .nms-system.is-live .nms-card .card-inner { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 30px 70px -24px rgba(0, 0, 0, 0.85), 0 0 60px -24px var(--nms-accent); }
-  .nms-system.is-live .nms-github .terminal { max-height: 300px; }
+  .nms-system.is-live .nms-github .terminal { height: 300px; }
 }
 
 @media (min-width: 1280px) {

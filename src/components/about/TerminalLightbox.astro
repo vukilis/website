@@ -2,17 +2,67 @@
 import '../../styles/about/TerminalLightbox.css';
 interface Props {
   id?: string;
+  profileUrl?: string;
+  readmeUrl?: string;
 }
 
-const { id = 'termLightbox' } = Astro.props;
+const {
+  id = 'termLightbox',
+  profileUrl = 'https://github.com/vukilis',
+  readmeUrl = 'https://raw.githubusercontent.com/vukilis/vukilis/main/README.md',
+} = Astro.props;
 ---
 
-<div class="term-lightbox" id={id}>
-  <div class="term-lightbox-content">
-    <div class="term-lightbox-header">
-      <span class="term-title">vukilis@github:~/README.md — Full Size</span>
-      <button class="term-lightbox-close" id="termLightboxClose" aria-label="Close">✕</button>
+<!-- Full-size GitHub README viewer. A native modal <dialog>: focus is
+     trapped inside, Escape closes it and focus returns to the expand button.
+     Content is filled by AboutPageScript (initModal / loadFullReadme). -->
+<dialog class="term-lightbox" id={id} aria-labelledby="termLightboxTitle">
+  <div class="tl-window">
+    <header class="tl-bar">
+      <div class="tl-lights">
+        <button type="button" class="tl-light tl-light--close" data-tl-close aria-label="Close README" title="Close"></button>
+        <span class="tl-light tl-light--min" aria-hidden="true"></span>
+        <span class="tl-light tl-light--max" aria-hidden="true"></span>
+      </div>
+
+      <h2 class="tl-title" id="termLightboxTitle">
+        <span class="tl-title-user">vukilis@github</span><span class="tl-title-sep">:</span><span class="tl-title-path">~/vukilis/</span><span class="tl-title-file">README.md</span>
+      </h2>
+
+      <div class="tl-actions">
+        <button type="button" class="tl-btn" id="termLightboxToggle" data-state="open" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5-5 5 5" /></svg>
+          <span class="tl-btn-label">Collapse all</span>
+        </button>
+        <a class="tl-btn" href={profileUrl} target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+          <span class="tl-btn-label">GitHub</span>
+          <span class="sr-only">(opens in a new tab)</span>
+        </a>
+        <button type="button" class="tl-btn tl-btn--icon" data-tl-close aria-label="Close README">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="tl-main">
+      <nav class="tl-nav" aria-label="README sections">
+        <p class="tl-nav-label" aria-hidden="true"><span class="term-prompt">$</span>ls sections/</p>
+        <ol class="tl-nav-list" id="termLightboxNav"></ol>
+      </nav>
+
+      <div class="term-body tl-body" id="readmeContentFull" tabindex="0" role="region" aria-label="README content" aria-busy="true" autofocus>
+        <div class="term-line"><span class="term-prompt">$</span> <span class="term-cmd">cat README.md</span></div>
+        <div class="term-line term-loading">Fetching README<span class="term-blink">_</span></div>
+      </div>
     </div>
-    <div class="term-body term-body-full" id="readmeContentFull"></div>
+
+    <footer class="tl-status">
+      <span class="tl-status-mode">README</span>
+      <span class="tl-status-item" id="termLightboxCount">0 sections</span>
+      <span class="tl-status-item tl-status-sync" id="termLightboxSync" data-state="loading" role="status">syncing</span>
+      <a class="tl-status-item tl-status-raw" href={readmeUrl} target="_blank" rel="noopener noreferrer">raw<span class="sr-only"> README (opens in a new tab)</span></a>
+      <span class="tl-status-hint" aria-hidden="true"><kbd>Esc</kbd> close</span>
+    </footer>
   </div>
-</div>
+</dialog>

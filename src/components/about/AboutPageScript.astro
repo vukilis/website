@@ -32,28 +32,6 @@ const {
       .replace(/:desktop_computer:/g, '🖥️');
   }
 
-  function buildReadmeSectionsHtml(sections, showPrompt) {
-    const promptHtml = showPrompt
-      ? '<div class="term-line"><span class="term-prompt">$</span> <span class="term-cmd">cat README.md</span></div>'
-      : '';
-
-    const visible = sections
-      .filter((s) => s.visible)
-      .map((s) => {
-        const titleMatch = s.html.match(/<h[123][^>]*>(.*?)<\/h[123]>/);
-        const title = titleMatch ? titleMatch[1] : s.name;
-        const content = s.html.replace(/<h[123][^>]*>.*?<\/h[123]>/, '');
-
-        return `<details class="term-section" open>
-  <summary>${title}</summary>
-  <div class="term-section-content">${content}</div>
-</details>`;
-      })
-      .join('');
-
-    return `${promptHtml}<div class="term-line" style="color:#5a8;">${visible}</div>`;
-  }
-
   function extractReadmeSections(md) {
     const lines = md.split('\n');
     const sections = [];
@@ -118,93 +96,444 @@ const {
   // README FETCHERS
   // ============================================
 
-  async function loadReadme(containerId = 'readmeContent') {
-    const container = document.getElementById(containerId);
-    if (!container) return;
+  // One request shared by the card terminal and the lightbox. Cleared on
+  // failure so the next attempt goes back to the network.
+  let readmePromise = null;
+
+  function fetchReadme() {
+    if (!readmePromise) {
+      readmePromise = fetch(readmeUrl)
+        .then((res) => {
+          if (!res.ok) throw new Error(`Uplink failed (HTTP ${res.status})`);
+          return res.text();
+        })
+        .then((md) => ({
+          fetchedAt: new Date(),
+          sections: extractReadmeSections(md).map((s) => ({
+            name: s.name,
+            html: renderMarkdown(s.content),
+            visible: true,
+          })),
+        }))
+        .catch((e) => {
+          readmePromise = null;
+          throw e;
+        });
+    }
+    return readmePromise;
+  }
+
+  // ============================================
+  // CARD TERMINAL (GitHub README, one section per tab)
+  // ============================================
+
+  // Short tab labels for the README sections, shell-style.
+  const SECTION_SLUGS = {
+    'My Gear': 'gear',
+    'My Github Stats': 'stats',
+    "Check out what I'm currently working on": 'now',
+    'My latest projects': 'projects',
+    'Recent Blog Posts': 'blog',
+  };
+  const sectionSlug = (s) =>
+    SECTION_SLUGS[s.name] ||
+    s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+  const timeLabel = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  let cardSections = [];
+  let readmeRetryTimer = 0;
+
+  function setCardStatus(state, text) {
+    const term = document.getElementById('githubTerminal');
+    const sync = document.getElementById('termStatusSync');
+    if (term) term.dataset.state = state;
+    if (sync) {
+      sync.dataset.state = state;
+      sync.textContent = text;
+    }
+  }
+
+  function selectCardTab(index, focus = false) {
+    const term = document.getElementById('githubTerminal');
+    const body = document.getElementById('readmeContent');
+    const pos = document.getElementById('termStatusPos');
+    const s = cardSections[index];
+    if (!term || !body || !s) return;
+
+    term.dataset.active = String(index);
+    term.querySelectorAll('.term-tab').forEach((tab, i) => {
+      const on = i === index;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+      if (on) {
+        body.setAttribute('aria-labelledby', tab.id);
+        if (focus) tab.focus();
+        const strip = tab.parentElement;
+        if (strip && strip.scrollWidth > strip.clientWidth) {
+          const left = tab.offsetLeft;
+          const right = left + tab.offsetWidth;
+          if (left < strip.scrollLeft || right > strip.scrollLeft + strip.clientWidth) {
+            strip.scrollLeft = left - 8;
+          }
+        }
+      }
+    });
+
+    const { title, content } = splitSection(s);
+    const cmd = `readme --section ${sectionSlug(s)}`;
+    body.innerHTML = `<div class="term-line term-run"><span class="term-prompt">$</span> <span class="term-cmd term-typed" style="--n:${cmd.length}">${cmd}</span></div>
+<div class="term-out"><div class="term-out-title">${title}</div>${content}</div>`;
+    body.scrollTop = 0;
+    if (pos) pos.textContent = `${index + 1}/${cardSections.length}`;
+  }
+
+  function renderCardTerminal(sections, fetchedAt) {
+    const term = document.getElementById('githubTerminal');
+    const tabs = document.getElementById('termTabs');
+    const body = document.getElementById('readmeContent');
+    if (!term || !tabs || !body) return;
+
+    cardSections = sections.filter((s) => s.visible);
+    if (!cardSections.length) {
+      body.innerHTML = '<div class="term-line term-dim">README has no sections to show.</div>';
+      setCardStatus('ok', `synced ${timeLabel(fetchedAt)}`);
+      return;
+    }
+
+    tabs.replaceChildren(
+      ...cardSections.map((s, i) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'term-tab';
+        tab.id = `term-tab-${i}`;
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-controls', 'readmeContent');
+        tab.title = plainText(splitSection(s).title, s.name);
+        const idx = document.createElement('span');
+        idx.className = 'term-tab-idx';
+        idx.textContent = String(i + 1);
+        const label = document.createElement('span');
+        label.textContent = sectionSlug(s);
+        tab.append(idx, label);
+        return tab;
+      })
+    );
+    tabs.hidden = false;
+
+    const prev = Number(term.dataset.active || 0);
+    selectCardTab(prev < cardSections.length ? prev : 0);
+    setCardStatus('ok', `synced ${timeLabel(fetchedAt)}`);
+  }
+
+  function initCardTerminal() {
+    const term = document.getElementById('githubTerminal');
+    const tabs = document.getElementById('termTabs');
+    if (!term || !tabs || term.dataset.bound) return;
+    term.dataset.bound = 'true';
+
+    tabs.addEventListener('click', (e) => {
+      const tab = e.target instanceof Element ? e.target.closest('.term-tab') : null;
+      if (tab) selectCardTab([...tabs.children].indexOf(tab));
+    });
+
+    // Tablist keyboard model: arrows / Home / End move between tabs.
+    tabs.addEventListener('keydown', (e) => {
+      const count = cardSections.length;
+      if (!count) return;
+      const cur = Number(term.dataset.active || 0);
+      const next = {
+        ArrowRight: (cur + 1) % count,
+        ArrowLeft: (cur - 1 + count) % count,
+        Home: 0,
+        End: count - 1,
+      }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      selectCardTab(next, true);
+    });
+
+    // Number keys jump to a section while focus is inside the terminal.
+    term.addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || !/^[1-9]$/.test(e.key)) return;
+      const i = Number(e.key) - 1;
+      if (i >= cardSections.length) return;
+      e.preventDefault();
+      selectCardTab(i, true);
+    });
+  }
+
+  async function loadReadme() {
+    const body = document.getElementById('readmeContent');
+    if (!body) return;
+    clearTimeout(readmeRetryTimer);
+    setCardStatus('loading', 'connecting');
 
     try {
-      const res = await fetch(readmeUrl);
-      if (!res.ok) throw new Error('Uplink failed');
-      const md = await res.text();
-
-      const rawSections = extractReadmeSections(md);
-      const sections = rawSections.map((s) => ({
-        name: s.name,
-        html: renderMarkdown(s.content),
-        visible: true,
-      }));
-
-      container.innerHTML = buildReadmeSectionsHtml(sections, true);
+      const { sections, fetchedAt } = await fetchReadme();
+      renderCardTerminal(sections, fetchedAt);
     } catch (e) {
-      container.innerHTML = `<div class="term-line" style="color:#ff5f56;">Error: ${e.message}</div><div class="term-line" style="color:#5a8;">Retrying in 5s...</div>`;
-      setTimeout(() => loadReadme(containerId), 5000);
+      const err = document.createElement('div');
+      err.className = 'term-line term-err';
+      err.textContent = `curl: ${e.message}`;
+      const retry = document.createElement('div');
+      retry.className = 'term-line term-dim';
+      retry.textContent = 'retrying in 5s…';
+      body.replaceChildren(err, retry);
+      setCardStatus('error', 'offline');
+      readmeRetryTimer = setTimeout(loadReadme, 5000);
     }
+  }
+
+  // ============================================
+  // MODAL / LIGHTBOX (full-size README viewer)
+  // ============================================
+
+  function splitSection(s) {
+    const titleMatch = s.html.match(/<h[123][^>]*>(.*?)<\/h[123]>/);
+    return {
+      title: titleMatch ? titleMatch[1] : s.name,
+      content: s.html.replace(/<h[123][^>]*>.*?<\/h[123]>/, ''),
+    };
+  }
+
+  // Inert parse (a <template> does not load images) to get a plain label.
+  function plainText(html, fallback) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    return tpl.content.textContent.replace(/\s+/g, ' ').trim() || fallback;
+  }
+
+  const pad2 = (n) => String(n).padStart(2, '0');
+
+  function buildFullReadmeHtml(sections) {
+    const body = sections
+      .map((s, i) => {
+        const { title, content } = splitSection(s);
+        return `<details class="term-section" id="readme-sec-${i}" open>
+  <summary><span class="tl-sec-idx" aria-hidden="true">${pad2(i + 1)}</span><span>${title}</span></summary>
+  <div class="term-section-content">${content}</div>
+</details>`;
+      })
+      .join('');
+
+    return `<div class="term-line"><span class="term-prompt">$</span> <span class="term-cmd">cat README.md</span></div>${body}`;
+  }
+
+  function buildNavItems(sections) {
+    if (!sections.length) {
+      const li = document.createElement('li');
+      li.className = 'tl-nav-empty';
+      li.textContent = 'no sections found';
+      return [li];
+    }
+    return sections.map((s, i) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tl-nav-item';
+      btn.dataset.target = `readme-sec-${i}`;
+      const idx = document.createElement('span');
+      idx.className = 'tl-nav-idx';
+      idx.setAttribute('aria-hidden', 'true');
+      idx.textContent = pad2(i + 1);
+      const text = document.createElement('span');
+      text.className = 'tl-nav-text';
+      text.textContent = plainText(splitSection(s).title, s.name);
+      btn.append(idx, text);
+      li.append(btn);
+      return li;
+    });
+  }
+
+  function setToggleState(toggle, state) {
+    if (!toggle) return;
+    toggle.dataset.state = state;
+    const label = toggle.querySelector('.tl-btn-label');
+    if (label) label.textContent = state === 'open' ? 'Collapse all' : 'Expand all';
   }
 
   async function loadFullReadme() {
-    const readmeContentFull = document.getElementById('readmeContentFull');
-    if (!readmeContentFull || readmeContentFull.dataset.fullLoaded) return;
+    const body = document.getElementById('readmeContentFull');
+    if (!body || body.dataset.fullLoaded) return;
+
+    const nav = document.getElementById('termLightboxNav');
+    const count = document.getElementById('termLightboxCount');
+    const sync = document.getElementById('termLightboxSync');
+    const toggle = document.getElementById('termLightboxToggle');
+    const setSync = (state, text) => {
+      if (!sync) return;
+      sync.dataset.state = state;
+      sync.textContent = text;
+    };
+
+    body.setAttribute('aria-busy', 'true');
+    setSync('loading', 'syncing');
 
     try {
-      const res = await fetch(readmeUrl);
-      if (!res.ok) throw new Error('Failed to load');
-      const md = await res.text();
+      const { sections: all, fetchedAt } = await fetchReadme();
+      const sections = all.filter((s) => s.visible);
 
-      const rawSections = extractReadmeSections(md);
-      const sections = rawSections.map((s) => ({
-        name: s.name,
-        html: renderMarkdown(s.content),
-        visible: true,
-      }));
-
-      readmeContentFull.innerHTML = buildReadmeSectionsHtml(sections, false);
-      readmeContentFull.dataset.fullLoaded = 'true';
+      body.innerHTML = buildFullReadmeHtml(sections);
+      body.dataset.fullLoaded = 'true';
+      if (nav) nav.replaceChildren(...buildNavItems(sections));
+      if (count) count.textContent = `${sections.length} section${sections.length === 1 ? '' : 's'}`;
+      setSync(
+        'ok',
+        `synced ${fetchedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+      );
+      if (toggle) toggle.disabled = sections.length === 0;
+      setToggleState(toggle, 'open');
+      body.scrollTop = 0;
+      updateActiveNav();
     } catch (e) {
-      readmeContentFull.innerHTML = `<div class="term-line" style="color:#ff5f56;">Error: ${e.message}</div>`;
+      const wrap = document.createElement('div');
+      wrap.className = 'tl-error';
+      const msg = document.createElement('div');
+      msg.className = 'term-line tl-error-msg';
+      msg.textContent = `Error: ${e.message}`;
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'tl-btn';
+      retry.dataset.tlRetry = '';
+      retry.textContent = 'Retry';
+      wrap.append(msg, retry);
+      body.replaceChildren(wrap);
+      setSync('error', 'offline');
+    } finally {
+      body.setAttribute('aria-busy', 'false');
     }
   }
 
-  // ============================================
-  // MODAL / LIGHTBOX
-  // ============================================
+  // Highlight the index entry of the section at the top of the viewport.
+  function updateActiveNav() {
+    const body = document.getElementById('readmeContentFull');
+    const nav = document.getElementById('termLightboxNav');
+    if (!body || !nav) return;
+
+    const sections = body.querySelectorAll('.term-section');
+    if (!sections.length) return;
+
+    const top = body.getBoundingClientRect().top;
+    const atEnd =
+      body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
+    let current = sections[0];
+    if (atEnd) {
+      current = sections[sections.length - 1];
+    } else {
+      sections.forEach((s) => {
+        if (s.getBoundingClientRect().top - top <= 48) current = s;
+      });
+    }
+
+    nav.querySelectorAll('.tl-nav-item').forEach((item) => {
+      const active = item.dataset.target === current.id;
+      if (active) item.setAttribute('aria-current', 'true');
+      else item.removeAttribute('aria-current');
+
+      // Horizontal chip strip (narrow screens): keep the active chip visible.
+      const strip = item.closest('.tl-nav');
+      if (active && strip && strip.scrollWidth > strip.clientWidth) {
+        const left = item.offsetLeft;
+        const right = left + item.offsetWidth;
+        if (left < strip.scrollLeft || right > strip.scrollLeft + strip.clientWidth) {
+          strip.scrollLeft = left - 12;
+        }
+      }
+    });
+  }
+
+  function jumpToSection(id) {
+    const body = document.getElementById('readmeContentFull');
+    const sec = document.getElementById(id);
+    if (!body || !sec) return;
+
+    sec.open = true;
+    const offset = sec.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    body.scrollTo({ top: body.scrollTop + offset - 12 });
+    sec.querySelector('summary')?.focus({ preventScroll: true });
+
+    sec.classList.remove('is-flash');
+    void sec.offsetWidth;
+    sec.classList.add('is-flash');
+    setTimeout(() => sec.classList.remove('is-flash'), 900);
+  }
 
   function initModal() {
-    const termExpandBtn = document.getElementById('termExpandBtn');
-    const termLightbox = document.getElementById('termLightbox');
-    const termLightboxClose = document.getElementById('termLightboxClose');
-    const readmeContentFull = document.getElementById('readmeContentFull');
+    const trigger = document.getElementById('termExpandBtn');
+    const dialog = document.getElementById('termLightbox');
+    const body = document.getElementById('readmeContentFull');
+    const toggle = document.getElementById('termLightboxToggle');
 
-    if (!termExpandBtn || !termLightbox || !readmeContentFull) return;
+    if (!trigger || !dialog || !body || typeof dialog.showModal !== 'function') return;
+    if (dialog.dataset.bound) return;
+    dialog.dataset.bound = 'true';
 
-    termExpandBtn.onclick = async () => {
-      termLightbox.classList.add('open');
-      document.body.style.overflow = 'hidden';
-      if (
-        !readmeContentFull.innerHTML ||
-        readmeContentFull.querySelector('.term-loading')
-      ) {
-        await loadFullReadme();
+    trigger.addEventListener('click', async () => {
+      if (dialog.open) return;
+      dialog.showModal();
+      await loadFullReadme();
+      // Open on the section the card terminal is showing.
+      const active = Number(document.getElementById('githubTerminal')?.dataset.active || 0);
+      if (active > 0 && dialog.open) jumpToSection(`readme-sec-${active}`);
+    });
+
+    // Backdrop clicks land on the <dialog> itself. Require the press to start
+    // there too, so a text selection dragged out of the window doesn't close it.
+    let pressedBackdrop = false;
+    dialog.addEventListener('pointerdown', (e) => {
+      pressedBackdrop = e.target === dialog;
+    });
+
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) {
+        if (pressedBackdrop) dialog.close();
+        return;
       }
-    };
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el) return;
 
-    termLightboxClose.onclick = () => {
-      termLightbox.classList.remove('open');
-      document.body.style.overflow = '';
-    };
-
-    termLightbox.onclick = (e) => {
-      if (e.target === termLightbox) {
-        termLightbox.classList.remove('open');
-        document.body.style.overflow = '';
+      if (el.closest('[data-tl-close]')) {
+        dialog.close();
+      } else if (el.closest('[data-tl-retry]')) {
+        loadFullReadme();
+      } else if (el.closest('#termLightboxToggle')) {
+        const open = toggle.dataset.state !== 'open';
+        body.querySelectorAll('.term-section').forEach((d) => {
+          d.open = open;
+        });
+        setToggleState(toggle, open ? 'open' : 'closed');
+        updateActiveNav();
+      } else {
+        const item = el.closest('.tl-nav-item');
+        if (item) jumpToSection(item.dataset.target);
       }
-    };
+    });
 
-    document.onkeydown = (e) => {
-      if (e.key === 'Escape' && termLightbox.classList.contains('open')) {
-        termLightbox.classList.remove('open');
-        document.body.style.overflow = '';
-      }
-    };
+    // <details> toggle events don't bubble; listen in the capture phase.
+    body.addEventListener(
+      'toggle',
+      () => {
+        const sections = [...body.querySelectorAll('.term-section')];
+        if (!sections.length) return;
+        setToggleState(toggle, sections.every((d) => d.open) ? 'open' : 'closed');
+      },
+      true
+    );
+
+    let ticking = false;
+    body.addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          updateActiveNav();
+        });
+      },
+      { passive: true }
+    );
   }
 
   // ============================================
@@ -329,7 +658,8 @@ const {
     if (aboutInitialized) return;
     aboutInitialized = true;
 
-    await loadReadme('readmeContent');
+    initCardTerminal();
+    await loadReadme();
     initSteamWidget();
     // initScrollReveal();
   }
@@ -342,12 +672,6 @@ const {
     const infoDiv = document.getElementById('steam-info');
     if (btn) btn.classList.remove('active');
     if (infoDiv) infoDiv.innerHTML = '';
-
-    const readmeContentFull = document.getElementById('readmeContentFull');
-    if (readmeContentFull) {
-      readmeContentFull.innerHTML = '';
-      delete readmeContentFull.dataset.fullLoaded;
-    }
 
     initAboutPage();
     initCarousel();

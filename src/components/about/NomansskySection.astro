@@ -261,17 +261,23 @@ const ringVars = (i: number) =>
             <span class="nms-card-index" aria-hidden="true">04</span>
           </div>
           <h3>GitHub README</h3>
-          <div class="terminal" id="githubTerminal">
+          <div class="terminal" id="githubTerminal" data-state="loading">
             <div class="term-header">
-              <span class="term-btn"></span><span class="term-btn"></span><span class="term-btn"></span>
-              <span class="term-title">vukilis@github:~/README.md</span>
-              <button class="term-expand" id="termExpandBtn" aria-label="Expand README">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+              <span class="term-lights" aria-hidden="true"><span class="term-btn"></span><span class="term-btn"></span><span class="term-btn"></span></span>
+              <span class="term-title"><span class="term-title-user">vukilis@github</span>:~/<span class="term-title-file">README.md</span></span>
+              <button type="button" class="term-expand" id="termExpandBtn" aria-label="Open full README" title="Open full README" aria-haspopup="dialog" aria-controls="termLightbox">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
               </button>
             </div>
-            <div class="term-body" id="readmeContent">
-              <div class="term-line"><span class="term-prompt">$</span> <span class="term-cmd">curl -s https://raw.githubusercontent.com/vukilis/vukilis/main/README.md</span></div>
+            <div class="term-tabs" id="termTabs" role="tablist" aria-label="README sections" hidden></div>
+            <div class="term-body" id="readmeContent" role="tabpanel" tabindex="0" aria-label="README">
+              <div class="term-line"><span class="term-prompt">$</span> <span class="term-cmd">curl -s raw.githubusercontent.com/vukilis/vukilis/main/README.md</span></div>
               <div class="term-line term-loading">Establishing uplink<span class="term-blink">_</span></div>
+            </div>
+            <div class="term-status">
+              <span class="term-status-branch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10M18 9c0 5-6 4-11.5 8.5"/></svg>main</span>
+              <span class="term-status-pos" id="termStatusPos" aria-hidden="true">-/-</span>
+              <span class="term-status-sync" id="termStatusSync" data-state="loading" role="status">connecting</span>
             </div>
           </div>
           <p class="nms-desc">Live activity logs, repository contributions, and open-source project metrics.</p>
