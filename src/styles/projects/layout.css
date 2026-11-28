@@ -31,60 +31,6 @@
   margin-bottom: 1.25rem;
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0;
-  color: var(--color-accent-purple);
-  text-decoration: none;
-  font-size: 0.85rem;
-  font-weight: 500;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-}
-
-.back-link::before {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 1.5px;
-  background: linear-gradient(90deg, var(--color-accent-purple), var(--color-primary));
-  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  border-radius: 1px;
-}
-
-.back-link:hover {
-  color: var(--color-primary);
-  transform: translateX(-4px);
-}
-
-.back-link:hover::before {
-  width: 100%;
-}
-
-.back-link i {
-  transition: transform 0.2s ease;
-}
-
-.back-link:hover i {
-  transform: translateX(-3px);
-}
-
-[data-theme="light"] .back-link {
-  color: var(--color-text);
-}
-
-[data-theme="light"] .back-link::before {
-  background: linear-gradient(90deg, var(--color-text), var(--color-accent-purple));
-}
-
-[data-theme="light"] .back-link:hover {
-  color: var(--color-accent-purple);
-}
-
 .page-title {
   font-family: var(--font-heading);
   font-size: clamp(2.5rem, 8vw, 4rem);
@@ -101,195 +47,8 @@
   line-height: 1.6;
 }
 
-/* ============================================================
-   3D CARD GRID
-   ============================================================ */
-
-.category-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 2.5rem;
-}
-
-/* Outer: invisible perspective container + link */
-.category-card {
-  position: relative;
-  display: block;
-  text-decoration: none;
-  color: white;
-  perspective: 1000px;
-  touch-action: manipulation;
-}
-
-/* Inner: the physical card that tilts */
-.card-inner {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 2.5rem;
-  border-radius: 1.5rem;
-  overflow: hidden;
-  min-height: 420px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: var(--color-bg-card);
-  isolation: isolate;
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  will-change: transform;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07),
-              0 12px 24px rgba(0, 0, 0, 0.12);
-  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-              border-color 0.3s ease;
-}
-
-/* Fast transitions while cursor is on the card */
-.card-inner.tilt-active {
-  transition: transform 0.12s ease-out,
-              box-shadow 0.12s ease-out,
-              border-color 0.3s ease;
-}
-
-.category-card:hover .card-inner {
-  border-color: var(--color-accent-purple);
-}
-
-/* ============================================================
-   GLOSSY GLARE
-   ============================================================ */
-
-.card-glare {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 3;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  mix-blend-mode: overlay;
-  background: radial-gradient(
-    circle at var(--gx, 50%) var(--gy, 50%),
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0.07) 20%,
-    transparent 50%
-  );
-}
-
-/* Light band that crosses the card surface */
-.card-glare::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(
-    var(--ga, 135deg),
-    transparent 20%,
-    rgba(255, 255, 255, 0.05) 42%,
-    rgba(255, 255, 255, 0.1) 50%,
-    rgba(255, 255, 255, 0.05) 58%,
-    transparent 80%
-  );
-}
-
-/* ============================================================
-   CARD LAYERS
-   ============================================================ */
-
-.animated-scene {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-}
-
-.category-card-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(
-    to top,
-    var(--overlay-color-top) 0%,
-    var(--overlay-color-mid) 20%,
-    var(--overlay-color-mid2) 45%,
-    var(--overlay-color-bot) 100%
-  );
-  backdrop-filter: blur(2px);
-  transition: background 0.4s ease, backdrop-filter 0.4s ease;
-}
-
-.card-anim-0:hover .category-card-overlay,
-.card-anim-1:hover .category-card-overlay,
-.card-anim-2:hover .category-card-overlay {
-  background: linear-gradient(
-    to top,
-    var(--overlay-color-top) 0%,
-    var(--overlay-color-mid) 20%,
-    var(--overlay-color-mid2) 45%,
-    var(--overlay-color-bot) 100%
-  );
-}
-
-.category-card-content {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  flex-grow: 1;
-  justify-content: flex-end;
-  margin-top: auto;
-}
-
-.category-title {
-  font-family: var(--font-heading);
-  font-size: clamp(2rem, 5vw, 3.5rem);
-  font-weight: 700;
-  margin-bottom: 0.75rem;
-  color: var(--color-accent-purple);
-  letter-spacing: -0.02em;
-  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
-}
-
-.category-description {
-  font-size: 1.1rem;
-  color: var(--color-accent-pink);
-  line-height: 1.6;
-  margin-bottom: 2rem;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
-}
-
-[data-theme="light"] .category-title, [data-theme="light"] .category-description {
-  color: var(--color-text);
-  text-shadow: none;
-  font-weight: 500;
-}
-
-.category-arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
-  transition: all 0.3s ease;
-  align-self: flex-start;
-}
-
-.category-card:hover .category-arrow {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  transform: translateX(8px);
-  box-shadow: 0 8px 24px rgba(241, 196, 15, 0.4);
-}
-
-[data-theme="light"] .category-arrow {
-  background: var(--color-text-muted);
-}
+/* Category card shell (frame, glow, content): see category-card.css.
+   This file keeps the page shell and the three animated SVG scenes. */
 
 /* ============================================================
    IT — NETWORK GRAPH
@@ -304,7 +63,7 @@
   transition: stroke-dashoffset 0.6s ease var(--i, 0s);
 }
 
-.card-anim-0:hover .net-line {
+.card-anim-0:is(:hover, .is-live) .net-line {
   stroke-dashoffset: 0;
 }
 
@@ -317,7 +76,7 @@
   transition: stroke-dashoffset 0.8s ease var(--i, 0s), opacity 0.5s ease var(--i, 0s);
 }
 
-.card-anim-0:hover .net-line-dim {
+.card-anim-0:is(:hover, .is-live) .net-line-dim {
   stroke-dashoffset: 0;
   opacity: 1;
 }
@@ -331,7 +90,7 @@
   transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.card-anim-0:hover .net-node {
+.card-anim-0:is(:hover, .is-live) .net-node {
   opacity: 1;
   transform: scale(1);
   transition-delay: var(--i, 0s);
@@ -343,7 +102,7 @@
   transition: opacity 0.3s ease 0.12s;
 }
 
-.card-anim-0:hover .net-label {
+.card-anim-0:is(:hover, .is-live) .net-label {
   opacity: 1;
 }
 
@@ -352,20 +111,22 @@
   transition: opacity 0.3s ease;
 }
 
-.card-anim-0:hover .node-led {
+.card-anim-0:is(:hover, .is-live) .node-led {
   opacity: 1;
-  filter: url(#node-glow);
 }
 
-/* Central hub glow + pulse ring */
-.net-hub {
-  transition: filter 0.4s ease;
+.node-halo,
+.net-hub-halo {
+  opacity: 0;
+  transition: opacity 0.4s ease 0.1s;
 }
 
-.card-anim-0:hover .net-hub {
-  filter: url(#hub-glow);
+.card-anim-0:is(:hover, .is-live) .node-halo,
+.card-anim-0:is(:hover, .is-live) .net-hub-halo {
+  opacity: 1;
 }
 
+/* Central hub pulse ring */
 .net-hub-ring {
   opacity: 0;
   transform: scale(0.8);
@@ -374,7 +135,7 @@
   transition: opacity 0.4s ease, transform 0.4s ease;
 }
 
-.card-anim-0:hover .net-hub-ring {
+.card-anim-0:is(:hover, .is-live) .net-hub-ring {
   opacity: 0.5;
   transform: scale(1);
   animation: ringPulse 2s ease-in-out 0.3s infinite;
@@ -390,7 +151,7 @@
   opacity: 0;
 }
 
-.card-anim-0:hover .net-particle {
+.card-anim-0:is(:hover, .is-live) .net-particle {
   animation: particleTravel 1.4s ease-in-out var(--i, 0s) infinite;
 }
 
@@ -406,7 +167,7 @@
   transition: opacity 0.5s ease;
 }
 
-.card-anim-0:hover .net-status {
+.card-anim-0:is(:hover, .is-live) .net-status {
   opacity: 0.85;
   transition-delay: 1.2s;
   animation: statusFlicker 4s ease-in-out 1.7s infinite;
@@ -428,27 +189,14 @@
    triangle & square rotate, dots bounce, lines brighten.
    ============================================================ */
 
-/* Circles: always drawn, glow on hover */
-.geo-circle {
-  transition: filter 0.5s ease;
+/* Circles: always drawn; a soft halo stroke fades in on hover */
+.geo-halo {
+  opacity: 0;
+  transition: opacity 0.5s ease var(--i, 0s);
 }
 
-.card-anim-1:hover .geo-primary {
-  filter: url(#geo-glow);
-}
-
-.card-anim-1:hover .geo-secondary {
-  filter: url(#geo-glow);
-  transition-delay: 0.1s;
-}
-
-.geo-small-circle {
-  transition: filter 0.5s ease;
-}
-
-.card-anim-1:hover .geo-small-circle {
-  filter: url(#geo-glow);
-  transition-delay: 0.15s;
+.card-anim-1:is(:hover, .is-live) .geo-halo {
+  opacity: 0.16;
 }
 
 /* Triangle: static, rotates on hover */
@@ -456,7 +204,7 @@
   transform-origin: 125px 94px;
 }
 
-.card-anim-1:hover .geo-tri {
+.card-anim-1:is(:hover, .is-live) .geo-tri {
   animation: triSpin 10s linear infinite;
 }
 
@@ -470,7 +218,7 @@
   transform-origin: 378px 96px;
 }
 
-.card-anim-1:hover .geo-sq {
+.card-anim-1:is(:hover, .is-live) .geo-sq {
   animation: sqSpin 14s linear infinite;
 }
 
@@ -488,7 +236,7 @@
   transition: stroke 0.4s ease var(--i, 0s);
 }
 
-.card-anim-1:hover .geo-conn {
+.card-anim-1:is(:hover, .is-live) .geo-conn {
   stroke: rgba(255, 255, 255, 0.2);
 }
 
@@ -499,7 +247,7 @@
   transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.card-anim-1:hover .geo-dot {
+.card-anim-1:is(:hover, .is-live) .geo-dot {
   animation: dotBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--i, 0s);
 }
 
@@ -514,7 +262,7 @@
   transition: opacity 0.4s ease var(--i, 0s);
 }
 
-.card-anim-1:hover .geo-plus {
+.card-anim-1:is(:hover, .is-live) .geo-plus {
   opacity: 0.8 !important;
 }
 
@@ -529,7 +277,7 @@
   transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.card-anim-2:hover .eq-bar {
+.card-anim-2:is(:hover, .is-live) .eq-bar {
   transform: scaleY(var(--target, 1));
   transition-delay: var(--i, 0s);
 }
@@ -538,7 +286,7 @@
   transition: opacity 0.5s ease;
 }
 
-.card-anim-2:hover .waveform {
+.card-anim-2:is(:hover, .is-live) .waveform {
   opacity: 0.5;
 }
 
@@ -546,7 +294,7 @@
   opacity: 0;
 }
 
-.card-anim-2:hover .music-note {
+.card-anim-2:is(:hover, .is-live) .music-note {
   animation: noteFloat 2.2s ease-out var(--i, 0s) infinite;
 }
 
@@ -609,7 +357,9 @@
 }
 
 /* ============================================================
-   MOBILE — NO 3D, NO GLARE, STATIC SVGs
+   MOBILE / TOUCH — NO 3D, NO GLARE, NO INFINITE LOOPS
+   With motion armed (ProjectsMotion), each scene plays its entrance once
+   as the card scrolls into view (.is-live). Without it, scenes are static.
    ============================================================ */
 
 @media (max-width: 768px) {
@@ -618,153 +368,73 @@
     padding-top: calc(var(--nav-height) + 1rem);
   }
 
-  .category-grid {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-  }
-
-  .card-inner {
-    min-height: 320px;
-    padding: 2rem;
-    transition: none;
-    will-change: auto;
-  }
-
   .projects-header {
     margin-bottom: 3rem;
   }
+}
 
-  /* Kill 3D entirely */
-  .category-card {
-    perspective: none;
-  }
-
-  .card-inner {
-    transform-style: flat;
-    backface-visibility: visible;
-  }
-
-  .card-glare {
-    display: none;
-  }
-
-  /* ---- IT: full network graph, no particles ---- */
-  .net-line {
-    stroke-dashoffset: 0 !important;
-    transition: none !important;
-  }
-
-  .net-line-dim {
-    stroke-dashoffset: 0 !important;
-    opacity: 1 !important;
-    transition: none !important;
-  }
-
-  .net-node {
-    opacity: 1 !important;
-    transform: scale(1) !important;
-    transition: none !important;
-  }
-
-  .net-label {
-    opacity: 1 !important;
-    transition: none !important;
-  }
-
-  .node-led {
-    opacity: 1 !important;
-    filter: none !important;
-    transition: none !important;
-  }
-
-  .net-hub {
-    filter: none !important;
-    transition: none !important;
-  }
-
-  .net-hub-ring {
-    opacity: 0.3 !important;
-    transform: scale(1) !important;
-    animation: none !important;
-    transition: none !important;
-  }
-
-  .net-particle {
-    opacity: 0 !important;
+/* Continuous loops are desktop-hover only: on touch they would run forever
+   on the main thread (SVG child animations are not composited). */
+@media (max-width: 768px), (hover: none) {
+  .card-anim-0 :is(.net-hub-ring, .net-particle, .net-status),
+  .card-anim-1 :is(.geo-tri, .geo-sq, .geo-dot),
+  .card-anim-2 .music-note {
     animation: none !important;
   }
 
-  .net-status {
-    opacity: 0.8 !important;
-    animation: none !important;
-    transition: none !important;
-  }
-
-  .card-anim-0:hover .net-line      { transition: none !important; }
-  .card-anim-0:hover .net-line-dim { transition: none !important; }
-  .card-anim-0:hover .net-node      { transition: none !important; }
-  .card-anim-0:hover .net-label     { transition: none !important; }
-  .card-anim-0:hover .node-led     { filter: none !important; animation: none !important; }
-  .card-anim-0:hover .net-hub      { filter: none !important; }
-  .card-anim-0:hover .net-hub-ring { animation: none !important; }
-  .card-anim-0:hover .net-particle  { animation: none !important; }
-  .card-anim-0:hover .net-status    { animation: none !important; }
-
-  /* ---- Design: static composition, no rotation ---- */
-  .geo-circle,
-  .geo-small-circle {
-    filter: none !important;
-    transition: none !important;
-  }
-
-  .geo-conn {
-    stroke: rgba(255, 255, 255, 0.08) !important;
-    transition: none !important;
-  }
-
-  .geo-dot {
-    animation: none !important;
-    transition: none !important;
-  }
-
-  .card-anim-1:hover .geo-circle      { filter: none !important; }
-  .card-anim-1:hover .geo-small-circle { filter: none !important; }
-  .card-anim-1:hover .geo-tri        { animation: none !important; }
-  .card-anim-1:hover .geo-sq         { animation: none !important; }
-  .card-anim-1:hover .geo-conn       { stroke: rgba(255,255,255,0.08) !important; }
-  .card-anim-1:hover .geo-dot        { animation: none !important; }
-  .card-anim-1:hover .geo-plus       { transition: none !important; }
-
-  /* ---- Music static ---- */
-  .eq-bar {
-    transform: scaleY(var(--target, 1)) !important;
-    transition: none !important;
-  }
-
-  .waveform {
-    opacity: 0.4 !important;
-    transition: none !important;
-  }
-
+  .net-particle,
   .music-note {
     opacity: 0 !important;
-    animation: none !important;
   }
 
-  .card-anim-2:hover .eq-bar     { transition: none !important; }
-  .card-anim-2:hover .waveform   { opacity: 0.4 !important; }
-  .card-anim-2:hover .music-note { opacity: 0 !important; animation: none !important; }
+  .card-anim-0:is(:hover, .is-live) .net-hub-ring { opacity: 0.3; }
+  .card-anim-0:is(:hover, .is-live) .net-status { opacity: 0.8; }
 
-  /* Overlay */
-  .card-anim-0 .category-card-overlay,
-  .card-anim-1 .category-card-overlay,
-  .card-anim-2 .category-card-overlay {
-    background: linear-gradient(
-      to top,
-      var(--overlay-color-top) 0%,
-      var(--overlay-color-mid) 30%,
-      var(--overlay-color-mid2) 60%,
-      var(--overlay-color-bot) 100%
-    );
+  /* Static fallback: no motion system, show the finished scenes. */
+  .projects-page:not(.projects-motion) .net-line,
+  .projects-page:not(.projects-motion) .net-line-dim {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transition: none;
+  }
+
+  .projects-page:not(.projects-motion) .net-node {
+    opacity: 1;
+    transform: scale(1);
+    transition: none;
+  }
+
+  .projects-page:not(.projects-motion) :is(.net-label, .node-led) {
+    opacity: 1;
+    transition: none;
+  }
+
+  .projects-page:not(.projects-motion) .net-hub-ring {
+    opacity: 0.3;
+    transform: scale(1);
+    transition: none;
+  }
+
+  .projects-page:not(.projects-motion) .net-status {
+    opacity: 0.8;
+    transition: none;
+  }
+
+  .projects-page:not(.projects-motion) .eq-bar {
+    transform: scaleY(var(--target, 1));
+    transition: none;
+  }
+
+  .projects-page:not(.projects-motion) .waveform {
+    opacity: 0.4;
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-anim-0 :is(.net-hub-ring, .net-particle, .net-status),
+  .card-anim-1 :is(.geo-tri, .geo-sq, .geo-dot),
+  .card-anim-2 .music-note {
+    animation: none !important;
   }
 }

@@ -2,23 +2,69 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Navigation from '../../components/Navigation.astro';
 import TiltCards from '../../components/other/TiltCards.astro';
+import ProjectsMotion from '../../components/projects/ProjectsMotion.astro';
+import { getCollection } from 'astro:content';
 import '../../styles/projects/layout.css';
+import '../../styles/projects/category-card.css';
+
+const [itItems, designItems, musicItems] = await Promise.all([
+  getCollection('projectsIT', ({ data }) => !data.draft),
+  getCollection('projectsDesign', ({ data }) => !data.draft),
+  getCollection('projectsMusic'),
+]);
+
+// Most-used labels first, e.g. IT categories or music genres.
+function topLabels(values: string[], limit = 3) {
+  const counts = new Map<string, { label: string; n: number }>();
+  for (const v of values) {
+    const key = v.trim().toLowerCase();
+    if (!key) continue;
+    const entry = counts.get(key) ?? { label: v.trim(), n: 0 };
+    entry.n += 1;
+    counts.set(key, entry);
+  }
+  return [...counts.values()]
+    .sort((a, b) => b.n - a.n || a.label.localeCompare(b.label))
+    .slice(0, limit)
+    .map((e) => e.label);
+}
 
 const categories = [
   {
     title: 'IT',
+    name: 'IT',
+    slug: 'it',
     description: 'Tooling, homelab experiments and web development projects',
     href: '/projects/it/',
+    count: itItems.length,
+    unit: 'projects',
+    chips: topLabels(itItems.flatMap((p) => p.data.categories ?? [])),
+    accent: '#3b82f6',
+    accent2: '#22c55e',
   },
   {
     title: 'DESIGN',
+    name: 'Design',
+    slug: 'design',
     description: 'Motion design, animation and visual experiments projects',
     href: '/projects/design/',
+    count: designItems.length,
+    unit: 'artworks',
+    chips: topLabels(designItems.flatMap((p) => p.data.cat)),
+    accent: '#ec4899',
+    accent2: '#8b5cf6',
   },
   {
     title: 'MUSIC',
+    name: 'Music',
+    slug: 'music',
     description: 'Song writing, AI sound design and music projects',
     href: '/projects/music/',
+    count: musicItems.length,
+    unit: 'tracks',
+    chips: topLabels(musicItems.flatMap((t) => t.data.tags ?? [])),
+    accent: '#a855f7',
+    accent2: '#f1c40f',
   },
 ];
 ---
@@ -31,27 +77,38 @@ const categories = [
   <Navigation />
 
   <main class="projects-page" id="main-content">
+    <ProjectsMotion />
     <div class="container">
       <header class="projects-header">
+        <div class="proj-ornament" aria-hidden="true"><span class="proj-ornament-glyph">✦</span></div>
         <h1 class="page-title">Projects</h1>
         <p class="page-subtitle">Select a category to explore</p>
       </header>
 
       <div class="category-grid">
         {categories.map((category, index) => (
-          <a href={category.href} class={`category-card card-anim-${index}`}>
+          <a
+            href={category.href}
+            class={`category-card card-anim-${index}`}
+            style={`--cc-accent: ${category.accent}; --cc-accent-2: ${category.accent2};`}
+            aria-label={`${category.title}: ${category.count} ${category.unit}. ${category.description}`}
+          >
             <div class="card-inner">
+              <span class="cc-ring" aria-hidden="true"></span>
+              <div class="cc-surface">
+              <span class="cc-aurora" aria-hidden="true"><i></i><i></i></span>
+              <span class="cc-grid" aria-hidden="true"></span>
               {index === 0 ? (
                 <svg class="animated-scene" viewBox="0 0 500 350" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
                   <defs>
-                    <filter id="node-glow">
-                      <feGaussianBlur stdDeviation="4" result="b"/>
-                      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-                    </filter>
-                    <filter id="hub-glow">
-                      <feGaussianBlur stdDeviation="6" result="b"/>
-                      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-                    </filter>
+                    <radialGradient id="halo-blue">
+                      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.55"/>
+                      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="halo-green">
+                      <stop offset="0%" stop-color="#22c55e" stop-opacity="0.5"/>
+                      <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
+                    </radialGradient>
                     <pattern id="net-dots" width="20" height="20" patternUnits="userSpaceOnUse">
                       <circle cx="10" cy="10" r="0.5" fill="rgba(255,255,255,0.03)"/>
                     </pattern>
@@ -75,37 +132,44 @@ const categories = [
 
                   <!-- Outer nodes -->
                   <g class="net-node" style="--i:0.18s">
+                    <circle class="node-halo" cx="105" cy="82" r="20" fill="url(#halo-blue)"/>
                     <circle cx="105" cy="82" r="12" fill="#0c1322" stroke="#3b82f6" stroke-width="1.5"/>
                     <circle cx="105" cy="82" r="3" fill="#3b82f6" class="node-led" opacity="0.2"/>
                     <text class="net-label" x="105" y="60" text-anchor="middle" fill="#475569" font-size="8.5" font-family="'Courier New', monospace" letter-spacing="1">API</text>
                   </g>
                   <g class="net-node" style="--i:0.22s">
+                    <circle class="node-halo" cx="395" cy="88" r="20" fill="url(#halo-blue)"/>
                     <circle cx="395" cy="88" r="12" fill="#0c1322" stroke="#3b82f6" stroke-width="1.5"/>
                     <circle cx="395" cy="88" r="3" fill="#3b82f6" class="node-led" opacity="0.2"/>
                     <text class="net-label" x="395" y="66" text-anchor="middle" fill="#475569" font-size="8.5" font-family="'Courier New', monospace" letter-spacing="1">DB</text>
                   </g>
                   <g class="net-node" style="--i:0.26s">
+                    <circle class="node-halo" cx="85" cy="238" r="20" fill="url(#halo-blue)"/>
                     <circle cx="85" cy="238" r="12" fill="#0c1322" stroke="#3b82f6" stroke-width="1.5"/>
                     <circle cx="85" cy="238" r="3" fill="#3b82f6" class="node-led" opacity="0.2"/>
                     <text class="net-label" x="85" y="264" text-anchor="middle" fill="#475569" font-size="8.5" font-family="'Courier New', monospace" letter-spacing="1">CDN</text>
                   </g>
                   <g class="net-node" style="--i:0.3s">
+                    <circle class="node-halo" cx="415" cy="228" r="20" fill="url(#halo-blue)"/>
                     <circle cx="415" cy="228" r="12" fill="#0c1322" stroke="#3b82f6" stroke-width="1.5"/>
                     <circle cx="415" cy="228" r="3" fill="#3b82f6" class="node-led" opacity="0.2"/>
                     <text class="net-label" x="415" y="254" text-anchor="middle" fill="#475569" font-size="8.5" font-family="'Courier New', monospace" letter-spacing="1">AUTH</text>
                   </g>
                   <g class="net-node" style="--i:0.34s">
+                    <circle class="node-halo" cx="250" cy="58" r="20" fill="url(#halo-green)"/>
                     <circle cx="250" cy="58" r="10" fill="#0c1322" stroke="#22c55e" stroke-width="1.5"/>
                     <circle cx="250" cy="58" r="3" fill="#22c55e" class="node-led" opacity="0.2"/>
                     <text class="net-label" x="250" y="36" text-anchor="middle" fill="#475569" font-size="8.5" font-family="'Courier New', monospace" letter-spacing="1">CI/CD</text>
                   </g>
                   <g class="net-node" style="--i:0.38s">
+                    <circle class="node-halo" cx="250" cy="288" r="20" fill="url(#halo-green)"/>
                     <circle cx="250" cy="288" r="10" fill="#0c1322" stroke="#22c55e" stroke-width="1.5"/>
                     <circle cx="250" cy="288" r="3" fill="#22c55e" class="node-led" opacity="0.2"/>
                     <text class="net-label" x="250" y="312" text-anchor="middle" fill="#475569" font-size="8.5" font-family="'Courier New', monospace" letter-spacing="1">LOG</text>
                   </g>
 
                   <!-- Central hub -->
+                  <circle class="net-hub-halo" cx="250" cy="170" r="40" fill="url(#halo-green)"/>
                   <circle class="net-hub-ring" cx="250" cy="170" r="26" fill="none" stroke="#22c55e" stroke-width="1" opacity="0"/>
                   <circle class="net-hub" cx="250" cy="170" r="18" fill="#0c1322" stroke="#22c55e" stroke-width="2"/>
                   <circle cx="250" cy="170" r="5" fill="#22c55e" opacity="0.6"/>
@@ -129,16 +193,17 @@ const categories = [
               ) : index === 1 ? (
                 <svg class="animated-scene" viewBox="0 0 500 350" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
                   <defs>
-                    <filter id="geo-glow">
-                      <feGaussianBlur stdDeviation="4" result="b"/>
-                      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-                    </filter>
                     <pattern id="geo-grid" width="25" height="25" patternUnits="userSpaceOnUse">
                       <path d="M 25 0 L 0 0 0 25" fill="none" stroke="rgba(139,92,246,0.03)" stroke-width="0.5"/>
                     </pattern>
                   </defs>
 
                   <rect width="500" height="350" fill="url(#geo-grid)"/>
+
+                  <!-- Glow halos (cheap stand-in for a blur filter) -->
+                  <circle class="geo-halo" cx="190" cy="168" r="90" fill="none" stroke="#ec4899" stroke-width="9"/>
+                  <circle class="geo-halo" style="--i:0.1s" cx="330" cy="172" r="55" fill="none" stroke="#8b5cf6" stroke-width="8"/>
+                  <circle class="geo-halo" style="--i:0.15s" cx="260" cy="295" r="22" fill="none" stroke="#22c55e" stroke-width="6"/>
 
                   <!-- Large circle -->
                   <circle class="geo-circle geo-primary" cx="190" cy="168" r="90" fill="none" stroke="#ec4899" stroke-width="2"/>
@@ -210,15 +275,15 @@ const categories = [
                     <circle cx="415" cy="60" r="4" fill="rgba(255,255,255,0.15)"/>
                   </g>
                   <path class="waveform" d="M 0,115 C 25,95 50,135 75,115 C 100,95 125,135 150,115 C 175,95 200,135 225,115 C 250,95 275,135 300,115 C 325,95 350,135 375,115 C 400,95 425,135 450,115 C 475,95 500,115 500,115" fill="none" stroke="rgba(168,85,247,0.2)" stroke-width="1.5"/>
-                  <rect class="eq-bar" style="--target:0.3;--i:0.05s"  x="84"  y="90" width="28" height="160" rx="4" fill="url(#bar-grad)"/>
-                  <rect class="eq-bar" style="--target:0.55;--i:0.1s"  x="122" y="90" width="28" height="160" rx="4" fill="url(#bar-grad)"/>
-                  <rect class="eq-bar" style="--target:0.82;--i:0.15s" x="160" y="90" width="28" height="160" rx="4" fill="url(#bar-grad)"/>
-                  <rect class="eq-bar" style="--target:1.0;--i:0.2s"  x="198" y="90" width="28" height="160" rx="4" fill="url(#bar-grad)"/>
-                  <rect class="eq-bar" style="--target:0.88;--i:0.25s" x="236" y="90" width="28" height="160" rx="4" fill="url(#bar-grad)"/>
-                  <rect class="eq-bar" style="--target:0.95;--i:0.3s"  x="274" y="90" width="28" height="160" rx="4" fill="url(#bar-grad)"/>
-                  <rect class="eq-bar" style="--target:0.72;--i:0.35s" x="312" y="90" width="28" height="160" rx="4" fill="url(#bar-grad)"/>
-                  <rect class="eq-bar" style="--target:0.5;--i:0.4s"  x="350" y="90" width="28" height="160" rx="4" fill="url(#bar-grad)"/>
-                  <rect class="eq-bar" style="--target:0.35;--i:0.45s" x="388" y="90" width="28" height="160" rx="4" fill="url(#bar-grad)"/>
+                  <rect class="eq-bar" style="--target:0.3;--i:0.05s"  x="84"  y="45" width="28" height="150" rx="4" fill="url(#bar-grad)"/>
+                  <rect class="eq-bar" style="--target:0.55;--i:0.1s" x="122" y="45" width="28" height="150" rx="4" fill="url(#bar-grad)"/>
+                  <rect class="eq-bar" style="--target:0.82;--i:0.15s" x="160" y="45" width="28" height="150" rx="4" fill="url(#bar-grad)"/>
+                  <rect class="eq-bar" style="--target:1.0;--i:0.2s" x="198" y="45" width="28" height="150" rx="4" fill="url(#bar-grad)"/>
+                  <rect class="eq-bar" style="--target:0.88;--i:0.25s" x="236" y="45" width="28" height="150" rx="4" fill="url(#bar-grad)"/>
+                  <rect class="eq-bar" style="--target:0.95;--i:0.3s" x="274" y="45" width="28" height="150" rx="4" fill="url(#bar-grad)"/>
+                  <rect class="eq-bar" style="--target:0.72;--i:0.35s" x="312" y="45" width="28" height="150" rx="4" fill="url(#bar-grad)"/>
+                  <rect class="eq-bar" style="--target:0.5;--i:0.4s" x="350" y="45" width="28" height="150" rx="4" fill="url(#bar-grad)"/>
+                  <rect class="eq-bar" style="--target:0.35;--i:0.45s" x="388" y="45" width="28" height="150" rx="4" fill="url(#bar-grad)"/>
                   <text class="music-note" style="--i:0.5s;--dx:-12px;--dy:-85px"  x="75"  y="85" fill="#f1c40f" font-size="20" font-family="serif" opacity="0">♪</text>
                   <text class="music-note" style="--i:0.7s;--dx:8px;--dy:-100px"   x="240" y="78" fill="#f1c40f" font-size="16" font-family="serif" opacity="0">♫</text>
                   <text class="music-note" style="--i:0.9s;--dx:15px;--dy:-90px"   x="390" y="82" fill="#f1c40f" font-size="18" font-family="serif" opacity="0">♪</text>
@@ -226,18 +291,32 @@ const categories = [
                 </svg>
               )}
 
-              <div class="card-glare"></div>
               <div class="category-card-overlay"></div>
+
+              <div class="cc-top" aria-hidden="true">
+                <span class="cc-index">{String(index + 1).padStart(2, '0')}</span>
+                <span class="cc-count"><b data-count={category.count}>{category.count}</b> {category.unit}</span>
+              </div>
+
               <div class="category-card-content">
+                <span class="cc-kicker" aria-hidden="true">~/projects/<b>{category.slug}</b></span>
                 <h2 class="category-title">{category.title}</h2>
                 <p class="category-description">{category.description}</p>
+                {category.chips.length > 0 && (
+                  <ul class="cc-chips" aria-hidden="true">
+                    {category.chips.map((chip) => <li>{chip}</li>)}
+                  </ul>
+                )}
                 <span class="category-arrow">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  Explore {category.name}
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                     <polyline points="12 5 19 12 12 19"></polyline>
                   </svg>
                 </span>
               </div>
+              </div>
+              <div class="card-glare"></div>
             </div>
           </a>
         ))}

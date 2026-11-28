@@ -1,0 +1,417 @@
+/* ============================================
+   CATEGORY CARD (/projects/)
+   A framed "portal": index numeral + live count, the animated SVG scene,
+   a drifting two-tone aurora in the category's colors, then kicker, title,
+   description, top chips and an Explore pill.
+   Background motion (all transform / opacity, compositor-only):
+   - .cc-ring: conic gold ring behind the 1px frame, spins on hover.
+   - .cc-aurora: two soft color blobs drifting slowly (desktop only).
+   - .cc-surface::after: accent line that draws along the bottom on hover.
+   The SVG scenes and their hover / .is-live states live in layout.css.
+   Tilt / glare: TiltCards.astro.
+   ============================================ */
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 2rem;
+}
+
+.category-card {
+  --cc-radius: 1.5rem;
+  --cc-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --cc-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --cc-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  --cc-frame: rgba(255, 255, 255, 0.09);
+  position: relative;
+  display: block;
+  color: var(--color-text);
+  text-decoration: none;
+  perspective: 1000px;
+  touch-action: manipulation;
+}
+
+[data-theme="light"] .category-card { --cc-frame: rgba(0, 0, 0, 0.1); }
+
+/* ---------- Frame (tilts) ---------- */
+.category-card .card-inner {
+  position: relative;
+  display: flex;
+  height: 100%;
+  padding: 1px;
+  border-radius: var(--cc-radius);
+  background: var(--cc-frame);
+  overflow: hidden;
+  isolation: isolate;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07), 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+  transition:
+    transform 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.3s ease;
+}
+
+.category-card .card-inner.tilt-active {
+  will-change: transform;
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, background-color 0.3s ease;
+}
+
+.category-card:is(:hover, :focus-visible) .card-inner {
+  background: rgba(241, 196, 15, 0.35);
+  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.75), 0 0 50px -20px var(--color-shadow);
+}
+
+.category-card:focus-visible { outline: none; }
+.category-card:focus-visible .card-inner {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.cc-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  width: 250%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 200deg,
+    rgba(241, 196, 15, 0.15) 250deg,
+    var(--color-primary) 320deg,
+    #fff3b8 340deg,
+    transparent 360deg
+  );
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(0deg);
+  animation: ccRing 5s linear infinite;
+  animation-play-state: paused;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+.category-card:is(:hover, :focus-visible) .cc-ring {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+/* ---------- Surface ---------- */
+.cc-surface {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 460px;
+  padding: 1.6rem 1.75rem 1.75rem;
+  border-radius: calc(var(--cc-radius) - 1px);
+  background: linear-gradient(180deg, var(--color-bg-card) 0%, var(--color-bg-darker) 140%);
+  overflow: hidden;
+}
+
+/* Accent line that draws along the bottom edge on hover */
+.cc-surface::after {
+  content: '';
+  position: absolute;
+  left: 1.75rem;
+  right: 1.75rem;
+  bottom: 0;
+  z-index: 4;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--cc-accent), var(--color-primary), var(--cc-accent-2));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.7s var(--cc-ease);
+}
+
+.category-card:is(:hover, :focus-visible, .is-live) .cc-surface::after { transform: scaleX(1); }
+
+/* Two soft blobs in the category colors (pre-blurred gradients, no filter) */
+.cc-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.cc-aurora i {
+  position: absolute;
+  width: 75%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0.32;
+  transition: opacity 0.6s ease;
+}
+
+.cc-aurora i:first-child {
+  top: -25%;
+  left: -20%;
+  background: radial-gradient(circle, var(--cc-accent) 0%, transparent 65%);
+  animation: ccDriftA 16s ease-in-out infinite alternate;
+}
+
+.cc-aurora i:last-child {
+  top: 5%;
+  right: -30%;
+  background: radial-gradient(circle, var(--cc-accent-2) 0%, transparent 65%);
+  animation: ccDriftB 19s ease-in-out infinite alternate;
+}
+
+.category-card:is(:hover, :focus-visible) .cc-aurora i { opacity: 0.55; }
+
+[data-theme="light"] .cc-aurora i { opacity: 0.2; }
+[data-theme="light"] .category-card:is(:hover, :focus-visible) .cc-aurora i { opacity: 0.32; }
+
+/* Faint grid, fading downward */
+.cc-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 70%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 70%);
+  pointer-events: none;
+}
+
+[data-theme="light"] .cc-grid {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+}
+
+/* The animated SVG scene fills the card behind the text */
+.category-card .animated-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+/* Legibility scrim: clear at the top, solid under the text */
+.category-card .category-card-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    to top,
+    var(--color-bg-card) 0%,
+    color-mix(in srgb, var(--color-bg-card) 94%, transparent) 38%,
+    color-mix(in srgb, var(--color-bg-card) 55%, transparent) 58%,
+    transparent 82%
+  );
+  pointer-events: none;
+}
+
+/* ---------- Top row ---------- */
+.cc-top {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cc-index {
+  font-family: var(--font-heading);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(241, 196, 15, 0.4);
+  transition: -webkit-text-stroke-color 0.3s ease, transform 0.5s var(--cc-spring);
+}
+
+.category-card:is(:hover, :focus-visible) .cc-index {
+  -webkit-text-stroke-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+[data-theme="light"] .cc-index { -webkit-text-stroke-color: rgba(107, 79, 0, 0.4); }
+[data-theme="light"] .category-card:is(:hover, :focus-visible) .cc-index { -webkit-text-stroke-color: var(--color-accent-purple); }
+
+.cc-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(241, 196, 15, 0.3);
+  background: rgba(12, 12, 14, 0.6);
+  font-family: var(--cc-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.cc-count b {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="light"] .cc-count {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--color-text-dim);
+}
+
+[data-theme="light"] .cc-count b { color: var(--color-accent-purple); }
+
+/* ---------- Content ---------- */
+.category-card .category-card-content {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-top: auto;
+}
+
+.cc-kicker {
+  font-family: var(--cc-mono);
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.cc-kicker b {
+  font-weight: 600;
+  color: var(--color-accent-purple);
+}
+
+.category-card .category-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2.25rem, 4vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+  transition: color 0.3s ease, letter-spacing 0.5s var(--cc-ease);
+}
+
+.category-card:is(:hover, :focus-visible) .category-title {
+  color: var(--color-accent-purple);
+  letter-spacing: -0.015em;
+}
+
+.category-card .category-description {
+  margin: 0;
+  max-width: 30ch;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--color-text-dim);
+}
+
+.cc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.2rem 0 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.cc-chips li {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-hover);
+  background: color-mix(in srgb, var(--color-bg-elevated) 60%, transparent);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+}
+
+/* Explore pill */
+.category-card .category-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.05rem 0.6rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid rgba(241, 196, 15, 0.4);
+  background: rgba(241, 196, 15, 0.08);
+  color: var(--color-accent-purple);
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease,
+    opacity 0.7s var(--cc-ease),
+    transform 0.9s var(--cc-ease);
+}
+
+.category-card .category-arrow svg { transition: transform 0.4s var(--cc-spring); }
+
+.category-card:is(:hover, :focus-visible) .category-arrow {
+  background: linear-gradient(135deg, var(--color-primary-hover), var(--color-primary));
+  border-color: transparent;
+  color: #1a1404;
+  box-shadow: 0 10px 26px -10px rgba(241, 196, 15, 0.7);
+}
+
+.category-card:is(:hover, :focus-visible) .category-arrow svg { transform: translateX(4px); }
+
+/* ---------- Glare (TiltCards) ---------- */
+.category-card .card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  mix-blend-mode: overlay;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.07) 20%, transparent 50%);
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes ccRing { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+@keyframes ccDriftA {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(18%, 12%, 0) scale(1.15); }
+}
+
+@keyframes ccDriftB {
+  from { transform: translate3d(0, 0, 0) scale(1.1); }
+  to { transform: translate3d(-16%, 18%, 0) scale(0.95); }
+}
+
+/* ---------- Mobile / touch ---------- */
+@media (max-width: 768px) {
+  .category-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+  .cc-surface { min-height: 400px; padding: 1.35rem 1.4rem 1.5rem; }
+  .cc-index { font-size: 2.5rem; }
+}
+
+@media (max-width: 768px), (hover: none) {
+  .category-card { perspective: none; }
+  .category-card .card-inner {
+    transform-style: flat;
+    backface-visibility: visible;
+    transition: none;
+  }
+  .category-card .card-glare { display: none; }
+  .cc-ring { display: none; }
+  .cc-aurora i { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-ring,
+  .cc-aurora i { animation: none; }
+  .category-card .category-title { transition: color 0.3s ease; }
+}
