@@ -77,7 +77,7 @@ const BATCH_SIZE = 48;
           {allTags.map((tag, idx) => {
             const count = tagCountsMap.get(tag) ?? 0;
             const ratio = minCount === maxCount ? 1.0 : 1.0 + ((count - minCount) / (maxCount - minCount)) * 0.8;
-            const fontSize = (0.85 * ratio).toFixed(2);
+            const fontSize = (0.72 * ratio).toFixed(2);
             const isPopular = tag === mostPopularTag;
             const isHiddenInitially = idx >= BATCH_SIZE;
 
@@ -89,9 +89,9 @@ const BATCH_SIZE = 48;
                 data-count={count}
                 data-idx={idx}
                 aria-label={`${tag}, ${count} posts`}
-                style={`--font-scale: ${fontSize}rem; --i: ${idx % 30};`}
+                style={`--font-scale: ${fontSize}rem; --i: ${idx % BATCH_SIZE};`}
               >
-                <span class="tag-name">#{tag}</span>
+                <span class="tag-name">{tag}</span>
                 <span class="tag-pill-count">{count}</span>
               </a>
             );
@@ -107,7 +107,7 @@ const BATCH_SIZE = 48;
               type="button"
             >
               <span class="btn-load-more-text">Show More</span>
-              <span class="btn-load-more-progress" id="tags-progress">
+              <span class="btn-load-more-progress" id="tags-progress" aria-live="polite">
                 {Math.min(BATCH_SIZE, allTags.length)} of {allTags.length}
               </span>
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -128,33 +128,39 @@ const BATCH_SIZE = 48;
     const tagsCloud = document.getElementById('tags-cloud');
     const loadMoreContainer = document.getElementById('load-more-container');
     const tagsProgress = document.getElementById('tags-progress');
-    if (!loadMoreBtn || !tagsCloud) return;
-    const allTags = Array.from(tagsCloud.querySelectorAll('.tag'));
+    if (!loadMoreBtn || !tagsCloud || loadMoreBtn.dataset.bound) return;
+    loadMoreBtn.dataset.bound = 'true';
+
+    const allTags = Array.from(tagsCloud.querySelectorAll<HTMLElement>('.tag'));
     const totalTags = allTags.length;
-    let currentlyShown = batchSize;
-    // Initially hide tags beyond first batch (already done via is-hidden class, but track count)
+
     function updateUI() {
-      const shown = Math.min(currentlyShown, totalTags);
-      if (tagsProgress) {
-        tagsProgress.textContent = `${shown} of ${totalTags}`;
-      }
-      if (loadMoreContainer && currentlyShown >= totalTags) {
-        loadMoreContainer.style.display = 'none';
-      }
+      const shown = allTags.filter(t => !t.classList.contains('is-hidden')).length;
+      if (tagsProgress) tagsProgress.textContent = `${shown} of ${totalTags}`;
+      if (loadMoreContainer && shown >= totalTags) loadMoreContainer.hidden = true;
     }
+
     function revealNextBatch() {
-      const hiddenTags = allTags.filter(t => t.classList.contains('is-hidden'));
-      const nextBatch = hiddenTags.slice(0, batchSize);
-      currentlyShown += nextBatch.length;
-      nextBatch.forEach(tag => {
+      const nextBatch = allTags.filter(t => t.classList.contains('is-hidden')).slice(0, batchSize);
+      if (!nextBatch.length) return;
+
+      // Stagger relative to the batch, not the tag's position in the whole cloud.
+      nextBatch.forEach((tag, i) => {
+        tag.style.setProperty('--i', String(i));
+        tag.classList.add('is-revealing');
         tag.classList.remove('is-hidden');
+        tag.addEventListener('animationend', () => tag.classList.remove('is-revealing'), { once: true });
       });
+
+      // Keep keyboard users in place: focus the first new tag without jumping the page.
+      nextBatch[0]?.focus({ preventScroll: true });
       updateUI();
     }
-    loadMoreBtn.onclick = (e) => {
+
+    loadMoreBtn.addEventListener('click', (e) => {
       e.preventDefault();
       revealNextBatch();
-    };
+    });
     updateUI();
   }
   document.addEventListener('DOMContentLoaded', setupTagsPage);
