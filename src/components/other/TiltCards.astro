@@ -1,8 +1,10 @@
 <script>
   (function() {
-    if (!window.__tiltCardsState) {
-      window.__tiltCardsState = { initialized: false };
+    const w = window as Window & { __tiltCardsState?: { initialized: boolean } };
+    if (!w.__tiltCardsState) {
+      w.__tiltCardsState = { initialized: false };
     }
+    const state = w.__tiltCardsState;
 
     const isMobile = window.matchMedia('(max-width: 768px)').matches;
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -13,16 +15,29 @@
         const MAX_TILT = 10;
         const Z_LIFT = 10;
 
-        document.querySelectorAll('.category-card, .blog-card, .skill-card, .project-card, .art-card, .music-card, .nms-card, .game-card, .show-card, .movie-card, .club-tilt, .mate-card, .feature-card').forEach(card => {
-        const inner = card.querySelector('.card-inner');
-        const glare = card.querySelector('.card-glare');
-        if (!inner || !glare) return;
+        document.querySelectorAll<HTMLElement>('.category-card, .blog-card, .skill-card, .project-card, .art-card, .music-card, .nms-card, .game-card, .show-card, .movie-card, .club-tilt, .mate-card, .feature-card').forEach(card => {
+        const innerEl = card.querySelector<HTMLElement>('.card-inner');
+        const glareEl = card.querySelector<HTMLElement>('.card-glare');
+        if (!innerEl || !glareEl) return;
+        const inner: HTMLElement = innerEl;
+        const glare: HTMLElement = glareEl;
+        // init() runs on first load and on every astro:page-load; bind once.
+        if (card.hasAttribute('data-tilt-bound')) return;
+        card.setAttribute('data-tilt-bound', 'true');
+
+        // Coalesce mousemove into one read + write per frame: avoids a
+        // getBoundingClientRect / style write for every pointer event.
+        let frame = 0;
+        let lastEvent: MouseEvent | null = null;
 
         function onEnter() {
           inner.classList.add('tilt-active');
         }
 
-        function onMove(e) {
+        function apply() {
+          frame = 0;
+          const e = lastEvent;
+          if (!e) return;
           const rect = card.getBoundingClientRect();
           const x = e.clientX - rect.left;
           const y = e.clientY - rect.top;
@@ -44,13 +59,23 @@
           const py = (y / rect.height * 100);
           const angle = Math.atan2(y - cy, x - cx) * (180 / Math.PI);
 
+          inner.style.setProperty('--mx', px + '%');
+          inner.style.setProperty('--my', py + '%');
           glare.style.setProperty('--gx', px + '%');
           glare.style.setProperty('--gy', py + '%');
           glare.style.setProperty('--ga', angle + 'deg');
           glare.style.opacity = '1';
         }
 
+        function onMove(e: MouseEvent) {
+          lastEvent = e;
+          if (!frame) frame = requestAnimationFrame(apply);
+        }
+
         function onLeave() {
+          if (frame) cancelAnimationFrame(frame);
+          frame = 0;
+          lastEvent = null;
           inner.classList.remove('tilt-active');
           inner.style.transform = 'rotateX(0) rotateY(0) translateZ(0)';
           inner.style.boxShadow = '';
@@ -58,15 +83,15 @@
         }
 
         card.addEventListener('mouseenter', onEnter);
-        card.addEventListener('mousemove', onMove);
+        card.addEventListener('mousemove', onMove, { passive: true });
         card.addEventListener('mouseleave', onLeave);
       });
     }
 
       function cleanup() {
-        document.querySelectorAll('.category-card, .blog-card, .skill-card, .project-card, .art-card, .music-card, .nms-card, .game-card, .show-card, .movie-card, .club-tilt, .mate-card, .feature-card').forEach(card => {
-        const inner = card.querySelector('.card-inner');
-        const glare = card.querySelector('.card-glare');
+        document.querySelectorAll<HTMLElement>('.category-card, .blog-card, .skill-card, .project-card, .art-card, .music-card, .nms-card, .game-card, .show-card, .movie-card, .club-tilt, .mate-card, .feature-card').forEach(card => {
+        const inner = card.querySelector<HTMLElement>('.card-inner');
+        const glare = card.querySelector<HTMLElement>('.card-glare');
         if (inner) {
           inner.classList.remove('tilt-active');
           inner.style.transform = '';
@@ -78,10 +103,10 @@
       });
     }
 
-    if (!window.__tiltCardsState.initialized) {
+    if (!state.initialized) {
       document.addEventListener('astro:before-swap', cleanup);
       document.addEventListener('astro:page-load', init);
-      window.__tiltCardsState.initialized = true;
+      state.initialized = true;
     }
 
     if (document.readyState === 'loading') {

@@ -5,27 +5,35 @@ const showGrain = true;
 
 <div class="site-backdrop pointer-events-none" aria-hidden="true" transition:persist>
   <div class="site-grid"></div>
-  {showCursorGlow && <div class="site-cursor-glow"></div>}
+  {showCursorGlow && <div class="site-cursor-glow"><div class="site-cursor-glow-core"></div></div>}
   {showGrain && <div class="site-grain"></div>}
 </div>
 
 <style is:global>
-  .site-backdrop { position: fixed; inset: 0; overflow: hidden; z-index: 0; mask-image: linear-gradient(to bottom, black 0%, black 40%, rgba(0, 0, 0, 0.3) 70%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 0%, black 40%, rgba(0, 0, 0, 0.3) 70%, transparent 100%); }
-  .site-grid { position: absolute; inset: 0; background-image: linear-gradient(var(--color-accent-purple) 1px, transparent 1px), linear-gradient(90deg, var(--color-accent-purple) 1px, transparent 1px); background-size: 50px 50px; opacity: 0.035; mask-image: radial-gradient(ellipse 100% 60% at 50% 0%, black 15%, transparent 100%); -webkit-mask-image: radial-gradient(ellipse 100% 60% at 50% 0%, black 15%, transparent 100%); }
+  /* No mask on the container: masking a full-viewport layer that has a moving
+     child (the cursor glow) makes the compositor re-render a masked surface
+     every frame. Each static child carries its own fade instead, and the glow
+     fades by its vertical position in JS (same curve as the old mask). */
+  .site-backdrop { position: fixed; inset: 0; overflow: hidden; z-index: 0; contain: strict; transform: translateZ(0); --site-fade: linear-gradient(to bottom, black 0%, black 40%, rgba(0, 0, 0, 0.3) 70%, transparent 100%); }
+  .site-grid { position: absolute; inset: 0; background-image: linear-gradient(var(--color-accent-purple) 1px, transparent 1px), linear-gradient(90deg, var(--color-accent-purple) 1px, transparent 1px); background-size: 50px 50px; opacity: 0.035; mask-image: radial-gradient(ellipse 100% 60% at 50% 0%, black 15%, transparent 100%), var(--site-fade); -webkit-mask-image: radial-gradient(ellipse 100% 60% at 50% 0%, black 15%, transparent 100%), var(--site-fade); mask-composite: intersect; -webkit-mask-composite: source-in; }
   [data-theme="light"] .site-grid { background-image: linear-gradient(var(--color-accent-blue) 1px, transparent 1px), linear-gradient(90deg, var(--color-accent-blue) 1px, transparent 1px); }
-  .site-cursor-glow { position: absolute; left: 0; top: 0; width: 800px; height: 800px; margin-left: -400px; margin-top: -400px; transform: translate(var(--site-cx, 50vw), var(--site-cy, 50vh)) translateZ(0); background: radial-gradient(circle, rgba(241, 196, 15, 0.08) 0%, rgba(241, 196, 15, 0.04) 30%, rgba(241, 196, 15, 0.008) 60%, transparent 80%); opacity: 0; transition: opacity 0.5s ease; pointer-events: none; contain: paint; }
-  [data-theme="light"] .site-grain { opacity: 0.04; mix-blend-mode: multiply; }
-  [data-theme="light"] .site-cursor-glow { background: radial-gradient(circle, rgba(212, 168, 14, 0.08) 0%, rgba(212, 168, 14, 0.04) 30%, rgba(212, 168, 14, 0.008) 60%, transparent 80%); }
+  .site-cursor-glow { position: absolute; left: 0; top: 0; width: 800px; height: 800px; margin-left: -400px; margin-top: -400px; transform: translate3d(50vw, 50vh, 0); opacity: 0; transition: opacity 0.5s ease; pointer-events: none; contain: paint; }
+  [data-theme="light"] .site-grain { opacity: 0.05; filter: invert(1); }
+  .site-cursor-glow-core { position: absolute; inset: 0; background: radial-gradient(circle, rgba(241, 196, 15, 0.08) 0%, rgba(241, 196, 15, 0.04) 30%, rgba(241, 196, 15, 0.008) 60%, transparent 80%); will-change: opacity; }
+  [data-theme="light"] .site-cursor-glow-core { background: radial-gradient(circle, rgba(212, 168, 14, 0.08) 0%, rgba(212, 168, 14, 0.04) 30%, rgba(212, 168, 14, 0.008) 60%, transparent 80%); }
   .site-cursor-glow.active { opacity: 1; will-change: transform; }
   @media (prefers-reduced-motion: reduce) {
     .site-cursor-glow { transition: none; }
   }
-  .site-grain { position: absolute; inset: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.4' numOctaves='4' stitchTiles='stitch' result='noise'/%3E%3CfeColorMatrix type='matrix' values='0.5 0 0 0 0 0 0.5 0 0 0 0 0 0.5 0 0 0 0 0 1 0' in='noise'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"); background-repeat: repeat; background-size: 240px 240px; opacity: 0.09; mix-blend-mode: overlay; pointer-events: none; contain: paint; }
+  /* Pre-tinted alpha noise, no mix-blend-mode: a blended full-viewport fixed layer
+     forces the compositor to re-blend everything beneath it on every scroll frame. */
+  .site-grain { position: absolute; inset: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 -0.55'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"); background-repeat: repeat; background-size: 200px 200px; opacity: 0.06; pointer-events: none; mask-image: var(--site-fade); -webkit-mask-image: var(--site-fade); }
+  @media (max-width: 768px) { .site-grain { opacity: 0.045; } }
 </style>
 
 {showCursorGlow && (
   <script>
-    let cursorCleanup = null;
+    let cursorCleanup: AbortController | null = null;
 
     document.addEventListener("astro:page-load", () => {
       if (cursorCleanup) {
@@ -40,20 +48,36 @@ const showGrain = true;
         return;
       }
 
-      const cursorGlow = document.querySelector(".site-cursor-glow");
+      const cursorGlow = document.querySelector<HTMLElement>(".site-cursor-glow");
+      const core = cursorGlow?.querySelector<HTMLElement>(".site-cursor-glow-core");
       let ticking = false;
       let isActive = false;
+      let lastX = 0;
+      let lastY = 0;
 
-      if (!cursorGlow) return;
+      if (!cursorGlow || !core) return;
+
+      // Same falloff the container mask used to apply: full to 40% of the
+      // viewport height, 0.3 at 70%, gone at the bottom edge.
+      const fadeAt = (y: number) => {
+        const t = y / window.innerHeight;
+        if (t <= 0.4) return 1;
+        if (t <= 0.7) return 1 - ((t - 0.4) / 0.3) * 0.7;
+        return Math.max(0, 0.3 * (1 - (t - 0.7) / 0.3));
+      };
 
       document.addEventListener(
         "mousemove",
         (e) => {
+          lastX = e.clientX;
+          lastY = e.clientY;
           if (ticking) return;
           ticking = true;
           window.requestAnimationFrame(() => {
-            cursorGlow.style.setProperty("--site-cx", `${e.clientX}px`);
-            cursorGlow.style.setProperty("--site-cy", `${e.clientY}px`);
+            // Write transform / opacity directly: no custom-property
+            // invalidation, both stay compositor-only.
+            cursorGlow.style.transform = `translate3d(${lastX}px, ${lastY}px, 0)`;
+            core.style.opacity = String(fadeAt(lastY));
             if (!isActive) {
               cursorGlow.classList.add("active");
               isActive = true;

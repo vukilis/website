@@ -1,63 +1,279 @@
 ---
-const DESKTOP_PARTICLE_COUNT = 200;
-const MOBILE_PARTICLE_COUNT = 80;
-const PARTICLE_COUNT = Math.max(DESKTOP_PARTICLE_COUNT, MOBILE_PARTICLE_COUNT);
-const particles = Array.from({ length: PARTICLE_COUNT }, () => ({
-  left: Math.random() * 100,
-  top: Math.random() * 100,
-  delay: Math.random() * 8,
-  duration: Math.random() * 4 + 6,
-}));
+// Ambient gold particle field rendered on a single <canvas>.
+// Replaces ~200 individually animated DOM nodes (one compositor layer each)
+// with one layer and a frame loop that:
+//   - drops to ~30fps while idle and runs at display rate only while scrolling
+//   - pauses when the tab is hidden, in light theme, or with reduced motion
+//   - caps device pixel ratio and scales particle count with viewport area
+// Particles drift with depth-based scroll parallax and stretch into short
+// streaks proportional to scroll velocity.
+// Performance:
+//   - scroll frames are capped at ~60fps (120/144Hz screens render half)
+//   - low-power devices (Save-Data, <=4 cores or <=4GB) get fewer particles
+//     and a slower idle cadence
+//   - sprites behind solid surfaces marked [data-particles-occlude] (the blog
+//     article card) are skipped; their rects are cached, not read per frame
 ---
 
-<div class="hero-particles">
-  {particles.map((p, i) => (
-    <div
-      key={i}
-      class={`particle${i >= MOBILE_PARTICLE_COUNT ? ' particle--hide-mobile' : ''}`}
-      style={`left: ${p.left}%; top: ${p.top}%; animation-delay: ${p.delay}s; animation-duration: ${p.duration}s`}
-    />
-  ))}
-</div>
+<canvas class="hero-particles" aria-hidden="true" data-particles transition:persist="hero-particles"></canvas>
 
 <style is:global>
   .hero-particles {
     position: fixed;
     inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
     pointer-events: none;
-    overflow: hidden;
-  }
-
-  .particle {
-    position: absolute;
-    width: 2px;
-    height: 2px;
-    background: var(--color-primary);
-    border-radius: 50%;
-    opacity: 0.3;
-    animation: particleFloat 8s ease-in-out infinite;
-  }
-
-  @keyframes particleFloat {
-    0%, 100% { transform: translateY(0) translateX(0); opacity: 0.3; }
-    25% { transform: translateY(-30px) translateX(10px); opacity: 0.6; }
-    50% { transform: translateY(-15px) translateX(-10px); opacity: 0.4; }
-    75% { transform: translateY(-40px) translateX(5px); opacity: 0.5; }
-  }
-
-  @media (max-width: 768px) {
-    .particle--hide-mobile {
-      display: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .particle {
-      animation: none !important;
-    }
+    contain: strict;
   }
 
   [data-theme="light"] .hero-particles {
     display: none;
   }
 </style>
+
+<script>
+  type Particle = {
+    x: number;
+    y: number;
+    z: number; // depth 0.25..1 (parallax + size + speed)
+    size: number;
+    alpha: number;
+    phase: number;
+    speed: number;
+    sway: number;
+  };
+
+  const IDLE_FRAME_MS = 33; // ~30fps when nothing is scrolling
+  const IDLE_FRAME_MS_MOBILE = 50; // ~20fps idle on phones: slow drift reads the same, half the GPU work
+  const IDLE_FRAME_MS_LOW = 66; // ~15fps idle on low-power devices
+  const SCROLL_FRAME_MS = 15; // ~60fps cap while scrolling (with jitter headroom for 60Hz)
+
+  type Nav = Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  const nav = navigator as Nav;
+  const lowPower =
+    nav.connection?.saveData === true ||
+    (nav.deviceMemory ?? 8) <= 4 ||
+    (navigator.hardwareConcurrency ?? 8) <= 4;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const coarse = window.matchMedia('(pointer: coarse), (max-width: 768px)');
+
+  let canvas: HTMLCanvasElement | null = null;
+  let ctx: CanvasRenderingContext2D | null = null;
+  let sprite: HTMLCanvasElement | null = null;
+  let particles: Particle[] = [];
+  let width = 0;
+  let height = 0;
+  let raf = 0;
+  let last = 0;
+  let lastScroll = 0;
+  let velocity = 0;
+  let resizeTimer = 0;
+  // Solid surfaces in document coordinates: [left, top, right, bottom].
+  let occluders: [number, number, number, number][] = [];
+  let occluderEls: HTMLElement[] = [];
+  let occluderObserver: ResizeObserver | null = null;
+
+  const isLight = () => document.documentElement.getAttribute('data-theme') === 'light';
+
+  const makeSprite = () => {
+    const s = document.createElement('canvas');
+    s.width = s.height = 32;
+    const g = s.getContext('2d');
+    if (!g) return s;
+    const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, 'rgba(255, 236, 160, 1)');
+    grad.addColorStop(0.18, 'rgba(241, 196, 15, 0.9)');
+    grad.addColorStop(0.45, 'rgba(241, 196, 15, 0.22)');
+    grad.addColorStop(1, 'rgba(241, 196, 15, 0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 32, 32);
+    return s;
+  };
+
+  const seed = () => {
+    const mobile = coarse.matches;
+    const area = width * height;
+    const full = mobile
+      ? Math.min(40, Math.max(18, Math.round(area / 14000)))
+      : Math.min(90, Math.max(36, Math.round(area / 21000)));
+    const count = lowPower ? Math.round(full * 0.6) : full;
+    particles = Array.from({ length: count }, () => {
+      const z = 0.25 + Math.random() * 0.75;
+      return {
+        x: Math.random() * width,
+        y: Math.random() * height,
+        z,
+        size: (mobile ? 5 : 6) * (0.55 + z * 0.75),
+        alpha: 0.25 + Math.random() * 0.45,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.008 + Math.random() * 0.014,
+        sway: 6 + Math.random() * 14,
+      };
+    });
+  };
+
+  const resize = () => {
+    if (!canvas || !ctx) return;
+    // Soft radial sprites gain nothing from high DPR; on phones (DPR 2-3)
+    // DPR 1 clears ~2.25x fewer pixels per frame than 1.5.
+    const dpr = Math.min(window.devicePixelRatio || 1, coarse.matches ? 1 : 1.5);
+    const nextW = window.innerWidth;
+    const nextH = window.innerHeight;
+    const widthChanged = nextW !== width;
+    width = nextW;
+    height = nextH;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Mobile URL-bar show/hide only changes height: keep existing particles.
+    if (widthChanged || particles.length === 0) seed();
+  };
+
+  const measureOccluders = () => {
+    const sy = window.scrollY;
+    const sx = window.scrollX;
+    occluders = occluderEls
+      .filter((el) => el.isConnected)
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        // Inset by the corner radius so sprites still show at rounded edges.
+        return [r.left + sx + 12, r.top + sy + 12, r.right + sx - 12, r.bottom + sy - 12];
+      });
+  };
+
+  const bindOccluders = () => {
+    occluderObserver?.disconnect();
+    occluderEls = Array.from(document.querySelectorAll<HTMLElement>('[data-particles-occlude]'));
+    occluders = [];
+    if (!occluderEls.length) return;
+    // Lazy images and reveals change the card height after load.
+    occluderObserver ??= new ResizeObserver(() => measureOccluders());
+    occluderEls.forEach((el) => {
+      occluderObserver?.observe(el);
+      // Entrance transforms skew the first measurement; settle afterwards.
+      el.addEventListener('animationend', (e) => {
+        if (e.target === el) measureOccluders();
+      });
+    });
+    measureOccluders();
+    document.fonts?.ready.then(measureOccluders);
+  };
+
+  const draw = (dt: number) => {
+    if (!ctx || !sprite) return;
+    const scrollY = window.scrollY;
+    const dy = scrollY - lastScroll;
+    lastScroll = scrollY;
+    velocity += (dy - velocity) * 0.2;
+    if (Math.abs(velocity) < 0.05) velocity = 0;
+
+    const stretch = Math.min(Math.abs(velocity) * 0.6, 26);
+    const dir = velocity > 0 ? 1 : 0;
+    const wrapH = height + 40;
+
+    // Occluders in viewport coordinates for this frame.
+    const sx = window.scrollX;
+    const hidden: [number, number, number, number][] = [];
+    for (const o of occluders) {
+      const top = o[1] - scrollY;
+      const bottom = o[3] - scrollY;
+      if (bottom > 0 && top < height) hidden.push([o[0] - sx, top, o[2] - sx, bottom]);
+    }
+
+    ctx.clearRect(0, 0, width, height);
+    for (const p of particles) {
+      p.phase += p.speed * dt;
+      p.y -= 0.12 * p.z * dt; // slow upward drift
+
+      const x = p.x + Math.sin(p.phase) * p.sway;
+      const parallaxY = p.y - scrollY * p.z * 0.35;
+      const y = (((parallaxY % wrapH) + wrapH) % wrapH) - 20;
+      const s = p.size;
+      const streak = stretch * p.z;
+
+      let covered = false;
+      for (const h of hidden) {
+        if (x - s > h[0] && x + s < h[2] && y - s - streak > h[1] && y + s < h[3]) {
+          covered = true;
+          break;
+        }
+      }
+      if (covered) continue;
+
+      ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(p.phase * 1.7));
+      // Streak trails opposite the scroll direction.
+      ctx.drawImage(sprite, x - s / 2, y - s / 2 - streak * dir, s, s + streak);
+    }
+    ctx.globalAlpha = 1;
+  };
+
+  const frame = (now: number) => {
+    raf = requestAnimationFrame(frame);
+    const scrolling = velocity !== 0 || window.scrollY !== lastScroll;
+    const elapsed = now - last;
+    const idleMs = lowPower ? IDLE_FRAME_MS_LOW : coarse.matches ? IDLE_FRAME_MS_MOBILE : IDLE_FRAME_MS;
+    if (elapsed < (scrolling ? SCROLL_FRAME_MS : idleMs)) return;
+    last = now;
+    draw(Math.min(elapsed, 64) / 16.67);
+  };
+
+  const stop = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  };
+
+  const start = () => {
+    stop();
+    if (!canvas || !ctx || isLight() || document.hidden) return;
+    lastScroll = window.scrollY;
+    if (reducedMotion.matches) {
+      draw(0); // one static frame, no loop
+      return;
+    }
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  };
+
+  const bind = () => {
+    const next = document.querySelector<HTMLCanvasElement>('[data-particles]');
+    if (!next) {
+      stop();
+      canvas = null;
+      ctx = null;
+      return;
+    }
+    if (next !== canvas) {
+      canvas = next;
+      ctx = canvas.getContext('2d', { alpha: true });
+      sprite ??= makeSprite();
+      particles = [];
+      width = 0;
+      resize();
+    }
+    bindOccluders();
+    start();
+  };
+
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+  reducedMotion.addEventListener('change', start);
+  window.addEventListener(
+    'resize',
+    () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        resize();
+        measureOccluders();
+        start();
+      }, 150);
+    },
+    { passive: true }
+  );
+  new MutationObserver(start).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  });
+  document.addEventListener('astro:page-load', bind);
+  bind();
+</script>

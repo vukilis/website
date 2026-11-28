@@ -284,6 +284,8 @@ const relativePath = currentPath.replace(base.slice(0, -1), '') || '/';
   [data-theme='light'] .dropdown-link.active { background: #fff !important; }
   [data-theme='light'] .nav { background: transparent; }
   [data-theme='light'] .nav::before { background: rgba(245, 240, 229, 0.85); }
+  /* Mobile: an opaque bar instead of a live blur over the animated background. */
+  @media (max-width: 768px), (pointer: coarse) { .nav::before { background: rgb(10, 10, 10); -webkit-backdrop-filter: none; backdrop-filter: none; } [data-theme='light'] .nav::before { background: rgb(245, 240, 229); } }
   [data-theme='light'] .nav-dropdown-panel { background: rgba(245, 240, 229, 0.88); }
   [data-theme='light'] .nav-dropdown .radio-player-instance .radio-inner { background: rgba(255, 255, 255, 0.6); border-color: rgba(0, 0, 0, 0.08); }
 </style>
