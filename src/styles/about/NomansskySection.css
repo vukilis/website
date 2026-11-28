@@ -446,10 +446,9 @@
 
 /* ============================================
    DEEP-SPACE BACKDROP (.nms-sky)
-   Static still life by default: three tiled star fields, a nebula, a
-   ringed planet and a moon, faded out over long section edges so it blends
-   into the shared page wash (about/page.css). Loops (twinkle, nebula drift, planet
-   spin, comets) only run under .about-motion; scroll parallax lives in
+   Static still life by default: three tiled star fields and a nebula,
+   faded out over long section edges so it blends into the shared page
+   wash (about/page.css). Loops (twinkle, nebula drift, comets) only run under .about-motion; scroll parallax lives in
    about/motion.css. Every animated property is transform / translate /
    opacity, so nothing repaints while it moves.
    ============================================ */
@@ -511,165 +510,11 @@
   background: radial-gradient(closest-side, var(--nms-neb-b), transparent);
 }
 
-/* Planet: base sphere, a surface texture sliding inside it (one tile per
-   cycle, so the loop is seamless), terminator shading on top. The ring is
-   split in two so its back half passes behind the body.
-   The wrap sits outside the edge-faded .nms-sky and the section clips, so
-   its top keeps room for the glow (~60px) plus the float and pointer
-   lift: otherwise the glow is cut into a hard line at the section seam.
-   The scroll drift (motion.css) only ever moves it down for the same
-   reason. */
-.nms-planet-wrap {
-  position: absolute; top: max(7%, 7rem); right: 4%; z-index: 3; width: clamp(110px, 15vw, 230px); aspect-ratio: 1;
-  pointer-events: none;
-}
-.nms-planet { position: absolute; inset: 0; }
-.nms-planet-body {
-  position: absolute; inset: 0; z-index: 1; border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 32% 30%, #8ff7e2 0%, #14b8a6 22%, #0f5c55 52%, #06201f 82%);
-  box-shadow: 0 0 60px -12px rgba(0, 212, 170, 0.5);
-  opacity: 0.85;
-}
-.nms-planet-surface {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 200%;
-  background-image:
-    radial-gradient(ellipse 30% 9% at 22% 28%, rgba(255, 255, 255, 0.16), transparent 70%),
-    radial-gradient(ellipse 26% 8% at 70% 46%, rgba(0, 0, 0, 0.28), transparent 70%),
-    radial-gradient(ellipse 40% 7% at 45% 66%, rgba(241, 196, 15, 0.16), transparent 70%),
-    radial-gradient(ellipse 22% 6% at 85% 80%, rgba(255, 255, 255, 0.1), transparent 70%);
-  background-size: 50% 100%;
-}
-.nms-planet-body::after {
-  content: ''; position: absolute; inset: 0; border-radius: 50%;
-  background: radial-gradient(circle at 30% 28%, transparent 38%, rgba(0, 0, 0, 0.6) 78%);
-}
-.nms-planet-ring {
-  position: absolute; left: 50%; top: 50%; width: 175%; height: 40%;
-  translate: -50% -50%; rotate: -18deg; border-radius: 50%;
-  border: 2px solid rgba(241, 196, 15, 0.5);
-  box-shadow: 0 0 14px rgba(241, 196, 15, 0.22), inset 0 0 10px rgba(241, 196, 15, 0.16);
-}
-.nms-planet-ring::before {
-  content: ''; position: absolute; inset: 12% 7%; border-radius: 50%;
-  border: 1px solid rgba(94, 234, 212, 0.35);
-}
-.nms-planet-ring-back { z-index: 0; }
-/* clip-path is in the ring's own (pre-rotation) box: keep its near half. */
-.nms-planet-ring-front { z-index: 2; clip-path: inset(50% -2px -2px -2px); }
-
-.nms-moon-wrap { position: absolute; top: 64%; left: 5%; width: clamp(26px, 3.2vw, 48px); aspect-ratio: 1; }
-.nms-moon {
-  position: absolute; inset: 0; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fdf6d8 0%, #c9b98a 40%, #5b5136 80%);
-  box-shadow: 0 0 26px -4px rgba(241, 196, 15, 0.35);
-  opacity: 0.7;
-}
-
 /* Shooting stars exist only while the motion system runs. */
 .nms-comets { display: none; }
 
 @media (max-width: 768px) {
-  /* Planet is desktop scenery (its waypoints only exist >= 1025px); on
-     phones it just crowds the header and adds animated layers. */
-  .nms-planet-wrap { display: none; }
-  .nms-moon-wrap { top: auto; bottom: 6%; left: 4%; }
   .nms-layer-near { display: none; }
-}
-
-/* ---------- Waypoints (desktop) ----------
-   Fixed 220px planet so beacons, routes and labels share one px grid.
-   Each link is static: its dot, route and label position against the
-   planet, and hovering any of them hovers the link. Labels sit on an
-   arc round the left limb (lx from the frontmatter). The route svg maps
-   1:1 onto planet px, reaching 220px out to the left. */
-.nms-wps { display: none; }
-
-@media (min-width: 1025px) {
-  .nms-planet-wrap { width: 220px; }
-  .nms-planet-body { pointer-events: auto; }
-
-  .nms-wps { display: block; list-style: none; margin: 0; padding: 0; }
-  .nms-wp { color: inherit; text-decoration: none; }
-  .nms-wp:focus-visible { outline: none; }
-
-  /* Bridge from the planet to the label column, live only while open, so
-     the pointer can travel to a label without the fan collapsing. */
-  .nms-planet::before {
-    content: ''; position: absolute; top: 0; right: 100%; width: 220px; height: 280px;
-  }
-  .nms-planet:is(:hover, :focus-within)::before { pointer-events: auto; }
-
-  .nms-route {
-    position: absolute; left: -220px; top: 0; width: 440px; height: 280px; z-index: 3;
-    overflow: visible; pointer-events: none;
-  }
-  .nms-route path {
-    fill: none; stroke: #f1c40f; stroke-width: 1.5; stroke-linecap: round;
-    stroke-dasharray: 1; stroke-dashoffset: 1;
-    opacity: 0;
-    transition: stroke-dashoffset 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.3s ease, stroke 0.3s ease;
-  }
-  .nms-route circle { fill: #f1c40f; opacity: 0; transition: opacity 0.3s ease; }
-
-  .nms-wp-dot {
-    position: absolute; z-index: 4; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
-    background: #f1c40f; box-shadow: 0 0 0 2px rgba(6, 32, 31, 0.7), 0 0 10px rgba(241, 196, 15, 0.8);
-    pointer-events: auto; cursor: pointer;
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease;
-  }
-  /* Hit area bigger than the dot */
-  .nms-wp-dot::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
-  .nms-wp-dot::after {
-    content: ''; position: absolute; inset: 0; border-radius: 50%;
-    border: 1px solid #f1c40f; opacity: 0;
-  }
-
-  .nms-wp-label {
-    position: absolute; z-index: 4;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem;
-    padding: 0.35rem 0.7rem; border-radius: 0.5rem; white-space: nowrap;
-    background: var(--color-bg-overlay-heavy); border: 1px solid var(--color-border);
-    box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
-    translate: -6px -50%;
-    opacity: 0; pointer-events: none;
-    /* Hide a beat late, so a quick pass between beacons does not flicker. */
-    transition: opacity 0.25s ease 0.2s, translate 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.2s, border-color 0.3s ease;
-  }
-  .nms-wp-path { font-family: var(--font-mono, monospace); font-size: 0.8rem; font-weight: 700; color: var(--color-text-secondary); transition: color 0.3s ease; }
-  .nms-wp-desc { font-size: 0.7rem; letter-spacing: 0.04em; color: var(--color-text-muted); }
-
-  /* Fan open: every route draws, labels surface dimmed. */
-  .nms-planet:is(:hover, :focus-within) .nms-route path { stroke-dashoffset: 0; opacity: 0.35; }
-  .nms-planet:is(:hover, :focus-within) .nms-route circle { opacity: 0.45; }
-  /* Opaque even when dimmed (only the ink dims), so nothing behind shows through. */
-  .nms-planet:is(:hover, :focus-within) .nms-wp-label {
-    opacity: 1; translate: 0 -50%; pointer-events: auto;
-    transition-delay: 0.35s, 0.35s, 0s;
-  }
-
-  /* The beacon under the pointer (or keyboard focus) lights its route. */
-  .nms-wp:is(:hover, :focus-visible) .nms-route path { opacity: 1; stroke: #00d4aa; filter: drop-shadow(0 0 4px #00d4aa); }
-  .nms-wp:is(:hover, :focus-visible) .nms-route circle { opacity: 1; fill: #00d4aa; }
-  .nms-wp:is(:hover, :focus-visible) .nms-wp-dot { transform: scale(1.5); background: #00d4aa; }
-  .nms-wp:is(:hover, :focus-visible) .nms-wp-label {
-    opacity: 1; border-color: #00d4aa; transition-delay: 0s;
-  }
-  .nms-wp:is(:hover, :focus-visible) .nms-wp-path { color: #00d4aa; }
-  .nms-wp:focus-visible .nms-wp-dot { box-shadow: 0 0 0 2px var(--color-bg-dark), 0 0 0 4px #00d4aa; }
-  .nms-wp:focus-visible .nms-wp-label { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-
-  [data-theme="light"] .nms-wp:is(:hover, :focus-visible) .nms-wp-path { color: #00897b; }
-  [data-theme="light"] .nms-route path { stroke: #a87c00; }
-  [data-theme="light"] .nms-route circle { fill: #a87c00; }
-  [data-theme="light"] .nms-wp:is(:hover, :focus-visible) .nms-route path { stroke: #00897b; filter: none; }
-  [data-theme="light"] .nms-wp:is(:hover, :focus-visible) .nms-route circle { fill: #00897b; }
-  [data-theme="light"] .nms-wp-dot { background: #d4a80e; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8); }
-  [data-theme="light"] .nms-wp:is(:hover, :focus-visible) :is(.nms-wp-dot, .nms-wp-label) { border-color: #00897b; }
-  [data-theme="light"] .nms-wp:is(:hover, :focus-visible) .nms-wp-dot { background: #00897b; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nms-route path, .nms-route circle, .nms-wp-dot, .nms-wp-label { transition: none !important; }
 }
 
 [data-theme="light"] .nms-sky {
@@ -679,6 +524,245 @@
   --nms-neb-a: rgba(0, 137, 123, 0.1);
   --nms-neb-b: rgba(212, 168, 14, 0.12);
 }
-[data-theme="light"] .nms-planet-body { opacity: 0.7; box-shadow: 0 0 50px -14px rgba(0, 137, 123, 0.45); }
-[data-theme="light"] .nms-planet-ring { border-color: rgba(168, 124, 0, 0.55); box-shadow: none; }
-[data-theme="light"] .nms-moon { opacity: 0.55; box-shadow: none; }
+
+/* ============================================
+   SOLAR SYSTEM (.nms-system, desktop >= 1025px)
+   A 320px planet in the middle of a fixed-height scene, three tilted orbit
+   rings round it, planets riding them, and beacons on the planet that open
+   the cards. Depth comes from one stacking context (.nms-scene):
+     planet 3 · orbit rings 4 · orbiters 5 (always in front, never hidden)
+     · beacons 6
+   so nothing in between may get a transform or opacity < 1 of its own.
+   With JS (.is-live) the card grid becomes an overlay: every card sits
+   beside the planet, on the side its data-side names, hidden until its
+   beacon opens it. Below 1025px the scene is not rendered and the grid
+   stays a normal grid.
+   ============================================ */
+.nms-scene, .nms-link { display: none; }
+
+@media (min-width: 1025px) {
+  .nms-system { --nms-ease: cubic-bezier(0.16, 1, 0.3, 1); position: relative; margin-top: 1.5rem; }
+  /* The scene is the planet's box; orbits spill out of it over the whole
+     section and run behind the header (z 2). Each breakpoint has its own
+     orbit set, baked into --p1..--p3 / --w1..--h3 (LAYOUTS in the
+     component); the margin keeps the lowest labels inside the section. */
+  .nms-system { margin-bottom: 5rem; }
+  .nms-scene { display: block; position: relative; z-index: 1; height: 700px; isolation: isolate; }
+  /* Let pointers reach the planets drifting behind the title. */
+  .nms-header { pointer-events: none; }
+
+  /* ---------- Planet ---------- */
+  .nms-planet { position: absolute; left: 50%; top: 50%; z-index: 3; width: 320px; aspect-ratio: 1; margin: -160px 0 0 -160px; border-radius: 50%; }
+  /* Atmosphere halo, outside the clipped body */
+  .nms-planet::before {
+    content: ''; position: absolute; inset: -18%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(0, 212, 170, 0.22), rgba(0, 212, 170, 0.06) 70%, transparent);
+  }
+  .nms-planet-body {
+    position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+    background: radial-gradient(circle at 32% 30%, #8ff7e2 0%, #14b8a6 22%, #0f5c55 52%, #06201f 82%);
+    box-shadow: 0 0 90px -16px rgba(0, 212, 170, 0.6), inset 0 0 0 1px rgba(143, 247, 226, 0.18);
+  }
+  .nms-planet-surface {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 200%;
+    background-image:
+      radial-gradient(ellipse 30% 9% at 22% 28%, rgba(255, 255, 255, 0.16), transparent 70%),
+      radial-gradient(ellipse 26% 8% at 70% 46%, rgba(0, 0, 0, 0.28), transparent 70%),
+      radial-gradient(ellipse 40% 7% at 45% 66%, rgba(241, 196, 15, 0.16), transparent 70%),
+      radial-gradient(ellipse 22% 6% at 85% 80%, rgba(255, 255, 255, 0.1), transparent 70%),
+      radial-gradient(ellipse 18% 5% at 35% 50%, rgba(0, 0, 0, 0.18), transparent 70%);
+    background-size: 50% 100%;
+  }
+  /* Terminator shading + a faint lat/long grid, like a scanner overlay */
+  .nms-planet-body::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 28%, transparent 38%, rgba(0, 0, 0, 0.62) 78%),
+      repeating-linear-gradient(0deg, rgba(143, 247, 226, 0.07) 0 1px, transparent 1px 32px);
+  }
+
+  /* ---------- Orbit rings ----------
+     Each ring is drawn twice; clip-path (in the ring's own, pre-rotation
+     box) keeps the far half behind the planet and the near half over it. */
+  .nms-orbit-ring {
+    position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none;
+    width: var(--w1); height: var(--h1);
+    translate: -50% -50%; rotate: var(--tilt);
+    border: 1px dashed rgba(94, 234, 212, 0.2);
+  }
+  .nms-orbit-ring { z-index: 4; }
+
+  /* ---------- Orbiters ----------
+     .nms-orbit is a 0x0 box at the scene centre, so the offset-path's
+     origin is the planet centre in every engine. */
+  .nms-orbiters ul { list-style: none; margin: 0; padding: 0; }
+  .nms-orbit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .nms-orbiter {
+    position: absolute; left: 0; top: 0; z-index: 5;
+    width: var(--size); height: var(--size); border-radius: 50%;
+    color: inherit; text-decoration: none;
+    offset-path: var(--p1); offset-rotate: 0deg; offset-distance: 0%;
+    animation: nmsOrbit var(--dur) linear var(--delay) infinite;
+  }
+  /* Bigger hit area than the sphere */
+  .nms-orbiter::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
+  .nms-orbiter-body {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, var(--o1), var(--o2) 45%, var(--o3) 85%);
+    box-shadow: 0 0 18px -4px var(--o2), inset -3px -4px 8px rgba(0, 0, 0, 0.45);
+    transition: scale 0.4s var(--nms-ease), box-shadow 0.4s ease;
+  }
+  .nms-orbiter-a { --o1: #fdf6d8; --o2: #f1c40f; --o3: #5e4a05; }
+  .nms-orbiter-b { --o1: #e9d5ff; --o2: #8b5cf6; --o3: #2e1065; }
+  .nms-orbiter-c { --o1: #ccfbf1; --o2: #00d4aa; --o3: #064e3b; }
+  .nms-orbiter-d { --o1: #ecfccb; --o2: #9bd33b; --o3: #2f4a0a; }
+  .nms-orbiter-e { --o1: #fee2e2; --o2: #f87171; --o3: #5f1212; }
+  /* Small moon ring on the biggest one */
+  .nms-orbiter-b .nms-orbiter-body::after {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 175%; height: 36%;
+    translate: -50% -50%; rotate: -20deg; border-radius: 50%;
+    border: 1.5px solid rgba(233, 213, 255, 0.45);
+    clip-path: inset(50% -2px -2px -2px);
+  }
+
+  .nms-orbiter-label {
+    position: absolute; left: 50%; top: calc(100% + 8px); translate: -50% 0;
+    display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
+    padding: 0.3rem 0.6rem; border-radius: 0.5rem; white-space: nowrap; pointer-events: none;
+    background: transparent; border: 1px solid transparent;
+    transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .nms-orbiter-path { font-family: var(--font-mono, monospace); font-size: 0.72rem; font-weight: 700; color: var(--color-text-secondary); opacity: 0.75; transition: color 0.3s ease, opacity 0.3s ease; }
+  .nms-orbiter-desc { font-size: 0.66rem; letter-spacing: 0.04em; color: var(--color-text-muted); max-height: 0; overflow: hidden; opacity: 0; transition: opacity 0.3s ease, max-height 0.3s ease; }
+
+  .nms-orbiter:is(:hover, :focus-visible) { z-index: 7; }
+  .nms-orbiter:is(:hover, :focus-visible) .nms-orbiter-body { scale: 1.25; box-shadow: 0 0 26px -2px var(--o2), inset -3px -4px 8px rgba(0, 0, 0, 0.45); }
+  .nms-orbiter:is(:hover, :focus-visible) .nms-orbiter-label { background: var(--color-bg-overlay-heavy); border-color: color-mix(in srgb, var(--o2) 60%, transparent); box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.6); }
+  .nms-orbiter:is(:hover, :focus-visible) .nms-orbiter-path { color: var(--o2); opacity: 1; }
+  .nms-orbiter:is(:hover, :focus-visible) .nms-orbiter-desc { opacity: 1; max-height: 1.2em; }
+  .nms-orbiter:focus-visible { outline: none; }
+  .nms-orbiter:focus-visible .nms-orbiter-body { outline: 2px solid var(--o2); outline-offset: 4px; }
+
+  /* Everything holds still while a planet is being aimed at. */
+  .nms-scene:has(.nms-orbiter:is(:hover, :focus-visible)) .nms-orbiter { animation-play-state: paused; }
+
+  /* ---------- Beacons ---------- */
+  .nms-wps { display: block; list-style: none; margin: 0; padding: 0; }
+  .nms-wp {
+    position: absolute; z-index: 6; width: 0; height: 0;
+    color: inherit; text-decoration: none;
+  }
+  .nms-wp:focus-visible { outline: none; }
+  .nms-wp-dot {
+    position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%;
+    background: #f1c40f; box-shadow: 0 0 0 2px rgba(6, 32, 31, 0.75), 0 0 12px rgba(241, 196, 15, 0.85);
+    cursor: pointer;
+    transition: transform 0.3s var(--nms-ease), background 0.3s ease;
+  }
+  .nms-wp-dot::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
+  .nms-wp-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid #f1c40f; opacity: 0; }
+  .nms-wp-label {
+    position: absolute; top: 0; translate: 0 -50%;
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.25rem 0.55rem; border-radius: 999px; white-space: nowrap;
+    font-size: 0.66rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--color-text-secondary);
+    background: var(--color-bg-overlay-heavy); border: 1px solid var(--color-border);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, translate 0.4s var(--nms-ease), color 0.3s ease, border-color 0.3s ease;
+  }
+  .nms-wp-index { font-family: var(--font-mono, monospace); color: #f1c40f; letter-spacing: 0; }
+  /* Labels point away from the card side: left-hand beacons label to the right of the dot, and vice versa. */
+  .nms-wps li:nth-child(odd) .nms-wp-label { left: 14px; }
+  .nms-wps li:nth-child(even) .nms-wp-label { right: 14px; }
+
+  .nms-wp:is(:hover, :focus-visible, .is-active) .nms-wp-dot { transform: scale(1.45); background: #00d4aa; }
+  .nms-wp:is(:hover, :focus-visible, .is-active) .nms-wp-label { opacity: 1; color: var(--color-text); border-color: #00d4aa; }
+  .nms-wp:focus-visible .nms-wp-dot { box-shadow: 0 0 0 2px var(--color-bg-dark), 0 0 0 4px #00d4aa; }
+
+  /* ---------- Hint ---------- */
+  .nms-hint {
+    position: absolute; left: 50%; bottom: 0.5rem; translate: -50% 0; z-index: 6; margin: 0;
+    display: inline-flex; align-items: center; gap: 0.55rem;
+    font-family: var(--font-mono, monospace); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--color-text-muted);
+    transition: opacity 0.3s ease;
+  }
+  .nms-hint-dot { width: 7px; height: 7px; border-radius: 50%; background: #f1c40f; box-shadow: 0 0 8px #f1c40f; }
+  .nms-hint-coarse { display: none; }
+  .nms-system.has-open .nms-hint { opacity: 0; }
+
+  /* ---------- Link from beacon to open card ---------- */
+  .nms-link { display: block; position: absolute; inset: 0; z-index: 8; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .nms-link path { fill: none; stroke: #00d4aa; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; filter: drop-shadow(0 0 4px rgba(0, 212, 170, 0.8)); }
+  .nms-link circle { fill: #00d4aa; opacity: 0; }
+  .nms-link.is-on path { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.55s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.2s ease; }
+  .nms-link.is-on circle { opacity: 1; transition: opacity 0.2s ease 0.45s; }
+
+  /* ---------- Cards as an overlay (JS only) ---------- */
+  .nms-system.is-live .nms-grid {
+    position: absolute; inset: 0; z-index: 10; display: block; margin: 0; pointer-events: none;
+  }
+  .nms-system.is-live .nms-card {
+    position: absolute; top: 50%; width: clamp(340px, 36%, 450px);
+    translate: var(--nms-from, 0) -50%; scale: 0.96;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 0.3s ease, translate 0.5s var(--nms-ease), scale 0.5s var(--nms-ease), visibility 0s linear 0.5s;
+  }
+  .nms-system.is-live .nms-card[data-side="left"] { left: 0; --nms-from: 24px; }
+  .nms-system.is-live .nms-card[data-side="right"] { right: 0; --nms-from: -24px; }
+  .nms-system.is-live .nms-card.is-open {
+    translate: 0 -50%; scale: 1;
+    opacity: 1; visibility: visible; pointer-events: auto;
+    transition: opacity 0.3s ease, translate 0.5s var(--nms-ease), scale 0.5s var(--nms-ease), visibility 0s;
+  }
+  .nms-system.is-live .nms-card .card-inner { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 30px 70px -24px rgba(0, 0, 0, 0.85), 0 0 60px -24px var(--nms-accent); }
+  .nms-system.is-live .nms-github .terminal { max-height: 300px; }
+}
+
+@media (min-width: 1280px) {
+  .nms-orbit-ring { width: var(--w2); height: var(--h2); }
+  .nms-orbiter { offset-path: var(--p2); }
+}
+@media (min-width: 1600px) {
+  .nms-orbit-ring { width: var(--w3); height: var(--h3); }
+  .nms-orbiter { offset-path: var(--p3); }
+}
+
+/* iPad-class screens: same scene, tap to open. */
+@media (min-width: 1025px) and (hover: none) {
+  .nms-hint-fine { display: none; }
+  .nms-hint-coarse { display: inline; }
+}
+
+/* One lap of the ellipse. Planets stay fully visible the whole way; a
+   slight swell on the near side keeps a hint of depth. */
+@keyframes nmsOrbit {
+  0% { offset-distance: 0%; scale: 0.92; }
+  25% { scale: 0.86; }
+  50% { scale: 0.92; }
+  75% { scale: 1.05; }
+  100% { offset-distance: 100%; scale: 0.92; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Paused, not removed: the negative delays keep the planets spread out. */
+  .nms-orbiter { animation-play-state: paused !important; }
+  .nms-link path, .nms-link circle, .nms-wp-dot, .nms-wp-label, .nms-system .nms-card { transition: none !important; }
+}
+
+/* ---------- Light theme ---------- */
+[data-theme="light"] .nms-planet-body { box-shadow: 0 0 70px -18px rgba(0, 137, 123, 0.5); }
+[data-theme="light"] .nms-planet::before { background: radial-gradient(closest-side, rgba(0, 137, 123, 0.14), transparent); }
+[data-theme="light"] .nms-orbit-ring { border-color: rgba(0, 137, 123, 0.35); }
+[data-theme="light"] .nms-wp-dot { background: #d4a80e; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85); }
+[data-theme="light"] .nms-wp-dot::after { border-color: #a87c00; }
+[data-theme="light"] .nms-wp-index { color: #a87c00; }
+[data-theme="light"] .nms-wp:is(:hover, :focus-visible, .is-active) .nms-wp-dot { background: #00897b; }
+[data-theme="light"] .nms-wp:is(:hover, :focus-visible, .is-active) .nms-wp-label { border-color: #00897b; }
+[data-theme="light"] .nms-link path { stroke: #00897b; filter: none; }
+[data-theme="light"] .nms-link circle { fill: #00897b; }
+[data-theme="light"] .nms-hint-dot { background: #a87c00; box-shadow: none; }
+[data-theme="light"] .nms-orbiter-path { color: var(--color-text-secondary); }
+[data-theme="light"] .nms-orbiter:is(:hover, :focus-visible) .nms-orbiter-path { color: var(--o3); }
+[data-theme="light"] .nms-system.is-live .nms-card .card-inner { box-shadow: 0 1px 0 #fff inset, 0 30px 60px -26px rgba(100, 84, 21, 0.45), 0 0 40px -20px var(--nms-accent); }

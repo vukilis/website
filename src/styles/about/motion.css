@@ -672,8 +672,6 @@ main.about-page {
 .nms-stars-far { --pdx: 6px; --pdy: 4px; }
 .nms-nebula { --pdx: 10px; --pdy: 6px; }
 .nms-stars-mid { --pdx: 14px; --pdy: 9px; }
-.nms-moon { --pdx: 22px; --pdy: 14px; }
-.nms-planet { --pdx: 12px; --pdy: 8px; }
 .nms-stars-near { --pdx: 36px; --pdy: 22px; }
 .arc-stars { --pdx: 8px; --pdy: 5px; }
 .arc-pixels { --pdx: 28px; --pdy: 14px; }
@@ -686,17 +684,13 @@ main.about-page {
 .about-motion .nms-nebula-a { animation: nmsNebula 40s ease-in-out infinite alternate; }
 .about-motion .nms-nebula-b { animation: nmsNebula 46s ease-in-out -20s infinite alternate-reverse; }
 
-.about-motion .nms-planet { animation: nmsFloat 14s ease-in-out infinite; }
-.about-motion .nms-planet-surface { animation: nmsSurfacePan 70s linear infinite; }
-/* Hold the planet still while its waypoints are open. */
-.about-motion .nms-planet:is(:hover, :focus-within) { animation-play-state: paused; }
+/* The centre planet turns but stays put, so the beacon -> card line holds. */
+.about-motion .nms-planet-surface { animation: nmsSurfacePan 90s linear infinite; }
 /* Beacons ping in turn. */
 .about-motion .nms-wp-dot::after { animation: nmsPing 3.2s ease-out infinite; }
 .about-motion .nms-wps li:nth-child(2) .nms-wp-dot::after { animation-delay: -0.6s; }
 .about-motion .nms-wps li:nth-child(3) .nms-wp-dot::after { animation-delay: -1.3s; }
 .about-motion .nms-wps li:nth-child(4) .nms-wp-dot::after { animation-delay: -1.9s; }
-.about-motion .nms-wps li:nth-child(5) .nms-wp-dot::after { animation-delay: -2.5s; }
-.about-motion .nms-moon { animation: nmsFloat 10s ease-in-out -3s infinite reverse; }
 
 /* Comets: the span streaks along its own heading (rotate), head first,
    then stays dark for the rest of its cycle. */
@@ -768,10 +762,6 @@ main.about-page {
   .nms-layer-far { --d0: -16vh; --d1: 16vh; }
   .nms-layer-neb { --d0: -12vh; --d1: 12vh; }
   .nms-layer-mid { --d0: -8vh; --d1: 8vh; }
-  /* Down only: an upward drift would push the planet glow past the
-     section's clipped top edge (see NomansskySection.css). */
-  .nms-planet-wrap { --d0: 0vh; --d1: 18vh; }
-  .nms-moon-wrap { --d0: -5vh; --d1: 5vh; }
   .nms-layer-near { --d0: 8vh; --d1: -8vh; }
   .arc-stars-wrap { --d0: -10vh; --d1: 10vh; }
   /* The full sun drifts gently down as the arcade scrolls by. */
@@ -796,11 +786,6 @@ main.about-page {
 @keyframes nmsNebula {
   from { transform: none; }
   to { transform: translate3d(6%, -5%, 0) rotate(14deg) scale(1.1); }
-}
-
-@keyframes nmsFloat {
-  0%, 100% { transform: none; }
-  50% { transform: translate3d(0, -12px, 0) rotate(2deg); }
 }
 
 @keyframes nmsSurfacePan {

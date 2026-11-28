@@ -4,31 +4,68 @@ import TiltCards from '../other/TiltCards.astro';
 
 // Shooting stars: t / l = start (%), d = cycle (s), w = delay (s),
 // len = travel (px), a = heading (deg). Each streaks once per cycle.
-// Planet waypoints (desktop). x / y = beacon on the 220px planet, ly =
-// height of its label. Labels hug the planet's left limb in an arc
-// (lx follows the circle), fanned top to bottom so routes never tangle.
-const R = 110;
-const waypoints = [
-  { href: '/blog/', path: '~/blog', desc: 'Technical posts', x: 70, y: 62, ly: 18 },
-  { href: '/projects/', path: '~/projects', desc: 'IT · design · music', x: 140, y: 52, ly: 66 },
-  { href: '/homelab/', path: '~/homelab', desc: 'Status & devices', x: 96, y: 112, ly: 114 },
-  { href: '/yerbamate/', path: '~/yerbamate', desc: 'Mate reviews', x: 158, y: 140, ly: 162 },
-  { href: '/colab/', path: '~/colab', desc: 'Work with me', x: 82, y: 170, ly: 210 },
-].map((w) => ({ ...w, lx: Math.round(R - Math.sqrt(Math.max(0, R * R - (w.ly - R) ** 2)) - 22) }));
-// Leaves the beacon horizontally, eases into the label from the right.
-const route = (w: (typeof waypoints)[number]) =>
-  `M${w.x} ${w.y} C${w.x - 60} ${w.y}, ${w.lx + 40} ${w.ly}, ${w.lx} ${w.ly}`;
-
 const comets = [
   { t: 8, l: 18, d: 13, w: -2, len: 520, a: 24 },
   { t: 22, l: 58, d: 19, w: -11, len: 420, a: 32 },
   { t: 48, l: 6, d: 23, w: -17, len: 600, a: 18 },
 ];
+
+// Solar system (desktop, >= 1025px). A 320px planet sits in the middle of
+// the scene; its beacons (x / y in planet px) each open one card, on the
+// side given by `side`. Orbits are ellipses tilted by TILT; each orbiter
+// rides an offset-path round its ellipse, always in front of the planet
+// and never over it. phase = start position (0..1).
+const beacons = [
+  { card: 'nms-card-homelab', label: 'Homelab', x: 86, y: 112 },
+  { card: 'nms-card-yerba', label: 'Mate review', x: 238, y: 96 },
+  { card: 'nms-card-steam', label: 'Steam status', x: 102, y: 216 },
+  { card: 'nms-card-github', label: 'GitHub info', x: 228, y: 204 },
+];
+const TILT = -8;
+// Background orbits round the planet. Two rules hold at every desktop
+// width:
+// - Never over the planet: the closest an ellipse gets to its centre is
+//   ry, so the inner ry clears the planet (160px) plus the largest orbiter
+//   and its label (MIN_GAP). Orbiters sit above the planet anyway.
+// - Never off screen: the outer rx leaves room for an orbiter and its
+//   label inside the narrowest viewport of its breakpoint.
+// The three ellipses of one breakpoint share an ry / rx ratio and all
+// orbiters share one period: similar ellipses cover the same fraction of
+// their path in the same time, so the planets turn like spokes of one
+// wheel and their 72deg spacing (phases 0, 0.2 .. 0.8, neighbours on
+// different orbits) never closes up.
+// Breakpoints: 1025-1279, 1280-1599, >= 1600 (CSS picks --p1..--p3).
+const MIN_GAP = 245;
+const PERIOD = 150;
+const LAYOUTS = [
+  { rx: [380, 415, 450], ratio: 0.65 },
+  { rx: [440, 510, 580], ratio: 0.56 },
+  { rx: [490, 600, 710], ratio: 0.5 },
+].map((l) => ({ ...l, ry: l.rx.map((r) => Math.round(r * l.ratio)) }));
+if (LAYOUTS.some((l) => l.ry[0]! < MIN_GAP)) throw new Error('nms: inner orbit would cross the planet');
+const orbiters = [
+  { orbit: 0, href: '/blog/', path: '~/blog', desc: 'Technical posts', size: 42, phase: 0, kind: 'a' },
+  { orbit: 2, href: '/projects/', path: '~/projects', desc: 'IT · design · music', size: 58, phase: 0.2, kind: 'b' },
+  { orbit: 1, href: '/homelab/', path: '~/homelab', desc: 'Status & devices', size: 38, phase: 0.4, kind: 'c' },
+  { orbit: 2, href: '/yerbamate/', path: '~/yerbamate', desc: 'Mate reviews', size: 50, phase: 0.6, kind: 'd' },
+  { orbit: 1, href: '/colab/', path: '~/colab', desc: 'Work with me', size: 42, phase: 0.8, kind: 'e' },
+];
+const rad = (TILT * Math.PI) / 180;
+const orbitPath = (a: number, b: number) => {
+  const x = +(a * Math.cos(rad)).toFixed(2);
+  const y = +(a * Math.sin(rad)).toFixed(2);
+  const arc = `A ${a} ${b} ${TILT} 0 1`;
+  return `path('M ${-x} ${-y} ${arc} ${x} ${y} ${arc} ${-x} ${-y} Z')`;
+};
+const pathVars = (i: number) =>
+  LAYOUTS.map((l, n) => `--p${n + 1}:${orbitPath(l.rx[i]!, l.ry[i]!)}`).join(';');
+const ringVars = (i: number) =>
+  LAYOUTS.map((l, n) => `--w${n + 1}:${l.rx[i]! * 2}px;--h${n + 1}:${l.ry[i]! * 2}px`).join(';');
 ---
 
 <section class="nomanssky" id="universe" data-ab-gate data-ab-parallax>
   <!-- Deep-space backdrop: three star fields at their own depth, a nebula,
-       a moon, shooting stars (the planet sits above, it carries links). Each wrapper carries
+       shooting stars (the planet sits above, it carries links). Each wrapper carries
        the scroll parallax (ab-scrub), the inner layer the pointer parallax
        and its loop. -->
   <div class="nms-sky" aria-hidden="true">
@@ -43,37 +80,8 @@ const comets = [
         <span class="nms-comet" style={`top:${c.t}%;left:${c.l}%;--d:${c.d}s;--w:${c.w}s;--len:${c.len}px;--a:${c.a}deg`}></span>
       ))}
     </div>
-    <div class="nms-moon-wrap ab-scrub"><span class="nms-moon ab-px"></span></div>
     <div class="nms-layer nms-layer-near ab-scrub"><span class="nms-stars nms-stars-near ab-px"></span></div>
   </div>
-
-  <!-- Waypoint planet: decorative sphere carrying real links. Hovering (or
-       focusing) it fans out a route from every beacon to its page label;
-       the hovered beacon's route lights up. Beacons are desktop only. -->
-  <nav class="nms-planet-wrap ab-scrub" aria-label="Universe waypoints">
-    <div class="nms-planet ab-px">
-      <span class="nms-planet-ring nms-planet-ring-back" aria-hidden="true"></span>
-      <span class="nms-planet-body" aria-hidden="true"><span class="nms-planet-surface"></span></span>
-      <span class="nms-planet-ring nms-planet-ring-front" aria-hidden="true"></span>
-      <ul class="nms-wps">
-        {waypoints.map((w) => (
-          <li>
-            <a class="nms-wp" href={w.href}>
-              <svg class="nms-route" viewBox="-220 0 440 280" aria-hidden="true" focusable="false">
-                <path d={route(w)} pathLength="1" />
-                <circle cx={w.lx} cy={w.ly} r="2.5" />
-              </svg>
-              <span class="nms-wp-dot" style={`left:${w.x}px;top:${w.y}px`} aria-hidden="true"></span>
-              <span class="nms-wp-label" style={`top:${w.ly}px;right:${2 * R - w.lx}px`}>
-                <span class="nms-wp-path">{w.path}</span>
-                <span class="nms-wp-desc">{w.desc}</span>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  </nav>
 
   <div class="nms-content">
     <div class="nms-header">
@@ -82,10 +90,58 @@ const comets = [
       <p class="nms-sub" data-ab-reveal data-ab-delay="640">Build. Deploy. Liberate.</p>
     </div>
 
+    <!-- Solar system: the beacons on the centre planet each open one of
+         the cards below (hover, focus or click); planets orbiting it link
+         to the rest of the site. Desktop only: below 1025px, and without
+         JS, the cards stay a plain grid and the beacons are in-page links. -->
+    <div class="nms-system" data-nms-system style={`--tilt:${TILT}deg`}>
+      <div class="nms-scene">
+        {[0, 1, 2].map((i) => (
+          <span class="nms-orbit-ring" style={ringVars(i)} aria-hidden="true"></span>
+        ))}
+
+        <nav class="nms-orbiters" aria-label="Site planets">
+          <ul>
+            {orbiters.map((p) => {
+              return (
+                <li class="nms-orbit">
+                  <a class={`nms-orbiter nms-orbiter-${p.kind}`} href={p.href} style={`--size:${p.size}px;--dur:${PERIOD}s;--delay:${(-p.phase * PERIOD).toFixed(2)}s;${pathVars(p.orbit)}`}>
+                    <span class="nms-orbiter-body" aria-hidden="true"></span>
+                    <span class="nms-orbiter-label">
+                      <span class="nms-orbiter-path">{p.path}</span>
+                      <span class="nms-orbiter-desc">{p.desc}</span>
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <div class="nms-planet" aria-hidden="true">
+          <span class="nms-planet-body"><span class="nms-planet-surface"></span></span>
+        </div>
+
+        <ul class="nms-wps" aria-label="Universe beacons">
+          {beacons.map((b, i) => (
+            <li>
+              <a class="nms-wp" href={`#${b.card}`} data-nms-beacon={b.card} aria-controls={b.card} aria-expanded="false" style={`left:calc(50% - 160px + ${b.x}px);top:calc(50% - 160px + ${b.y}px)`}>
+                <span class="nms-wp-dot" aria-hidden="true"></span>
+                <span class="nms-wp-label"><span class="nms-wp-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>{b.label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <p class="nms-hint" aria-hidden="true"><span class="nms-hint-dot"></span><span class="nms-hint-fine">Hover a beacon to scan it</span><span class="nms-hint-coarse">Tap a beacon to scan it</span></p>
+      </div>
+
+      <svg class="nms-link" aria-hidden="true" focusable="false"><path pathLength="1" /><circle r="3" /></svg>
+
     <div class="nms-grid">
 
       <!-- Homelab -->
-      <article class="nms-card nms-homelab" data-ab-reveal data-ab-gate data-particles-occlude>
+      <article class="nms-card nms-homelab" id="nms-card-homelab" data-side="left" data-ab-reveal data-ab-gate data-particles-occlude>
         <div class="card-inner">
           <div class="card-glare"></div>
           <div class="nms-fx" aria-hidden="true"><span class="nms-ring"></span><span class="nms-aura"></span><span class="nms-spot"></span></div>
@@ -118,7 +174,7 @@ const comets = [
       </article>
 
       <!-- Yerba Mate -->
-      <article class="nms-card nms-yerba" data-ab-reveal data-ab-gate data-particles-occlude>
+      <article class="nms-card nms-yerba" id="nms-card-yerba" data-side="right" data-ab-reveal data-ab-gate data-particles-occlude>
         <div class="card-inner">
           <div class="card-glare"></div>
           <div class="nms-fx" aria-hidden="true"><span class="nms-ring"></span><span class="nms-aura"></span><span class="nms-spot"></span></div>
@@ -154,7 +210,7 @@ const comets = [
       </article>
 
       <!-- Steam Status -->
-      <article class="nms-card nms-steam" data-ab-reveal data-ab-gate data-particles-occlude>
+      <article class="nms-card nms-steam" id="nms-card-steam" data-side="left" data-ab-reveal data-ab-gate data-particles-occlude>
         <div class="card-inner">
           <div class="card-glare"></div>
           <div class="nms-fx" aria-hidden="true"><span class="nms-ring"></span><span class="nms-aura"></span><span class="nms-spot"></span></div>
@@ -196,7 +252,7 @@ const comets = [
       </article>
 
       <!-- GitHub Terminal -->
-      <article class="nms-card nms-github" data-ab-reveal data-ab-gate data-particles-occlude>
+      <article class="nms-card nms-github" id="nms-card-github" data-side="right" data-ab-reveal data-ab-gate data-particles-occlude>
         <div class="card-inner">
           <div class="card-glare"></div>
           <div class="nms-fx" aria-hidden="true"><span class="nms-ring"></span><span class="nms-aura"></span><span class="nms-spot"></span></div>
@@ -223,7 +279,187 @@ const comets = [
       </article>
 
     </div>
+    </div>
   </div>
 </section>
 
 <TiltCards />
+
+<!-- Beacon <-> card wiring (desktop). Hover or focus a beacon to open its
+     card; it stays open while the pointer is on the beacon or the card and
+     closes a beat after leaving. A click pins it until Escape, a click
+     elsewhere or another beacon. When idle, the cards open by themselves
+     one after another (autoplay below). A line is drawn from the beacon to the
+     open card. Below 1025px nothing runs and the beacons are plain links. -->
+<script>
+  const DESKTOP = '(min-width: 1025px)';
+
+  function initNmsSystem() {
+    const sys = document.querySelector<HTMLElement>('[data-nms-system]');
+    if (!sys || sys.dataset.ready) return;
+    sys.dataset.ready = 'true';
+    sys.classList.add('is-live');
+
+    const mq = window.matchMedia(DESKTOP);
+    const beacons = Array.from(sys.querySelectorAll<HTMLAnchorElement>('[data-nms-beacon]'));
+    const link = sys.querySelector<SVGSVGElement>('.nms-link');
+    const linkPath = link?.querySelector('path');
+    const linkDot = link?.querySelector('circle');
+    let active: HTMLAnchorElement | null = null;
+    let pinned = false;
+    let timer = 0;
+
+    const cardOf = (b: HTMLAnchorElement) => document.getElementById(b.dataset.nmsBeacon || '');
+
+    function drawLink(b: HTMLAnchorElement, card: HTMLElement) {
+      if (!link || !linkPath || !linkDot) return;
+      const box = sys!.getBoundingClientRect();
+      const dot = (b.querySelector('.nms-wp-dot') || b).getBoundingClientRect();
+      const x0 = dot.left + dot.width / 2 - box.left;
+      const y0 = dot.top + dot.height / 2 - box.top;
+      // Layout box (offset*), not the rect: the card is still easing in.
+      const left = card.dataset.side === 'left';
+      const x1 = left ? card.offsetLeft + card.offsetWidth : card.offsetLeft;
+      const y1 = Math.min(Math.max(y0, card.offsetTop + 40), card.offsetTop + card.offsetHeight - 40);
+      const pull = (left ? -1 : 1) * Math.max(40, Math.abs(x1 - x0) * 0.45);
+      link.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+      linkPath.setAttribute('d', `M${x0} ${y0} C${x0 + pull} ${y0}, ${x1 - pull} ${y1}, ${x1} ${y1}`);
+      linkDot.setAttribute('cx', String(x1));
+      linkDot.setAttribute('cy', String(y1));
+      // Restart the draw-in.
+      link.classList.remove('is-on');
+      void link.getBoundingClientRect();
+      link.classList.add('is-on');
+    }
+
+    function open(b: HTMLAnchorElement) {
+      window.clearTimeout(timer);
+      if (active === b) return;
+      close(false);
+      const card = cardOf(b);
+      if (!card) return;
+      active = b;
+      b.setAttribute('aria-expanded', 'true');
+      b.classList.add('is-active');
+      card.classList.add('is-open');
+      sys!.classList.add('has-open');
+      drawLink(b, card);
+    }
+
+    function close(resetPin = true) {
+      window.clearTimeout(timer);
+      if (resetPin) pinned = false;
+      if (!active) return;
+      const card = cardOf(active);
+      active.setAttribute('aria-expanded', 'false');
+      active.classList.remove('is-active');
+      card?.classList.remove('is-open');
+      sys!.classList.remove('has-open');
+      link?.classList.remove('is-on');
+      active = null;
+    }
+
+    const later = () => {
+      window.clearTimeout(timer);
+      if (!pinned) timer = window.setTimeout(() => close(), 320);
+    };
+    const keep = () => window.clearTimeout(timer);
+    const inOpen = (el: EventTarget | null) =>
+      el instanceof Node && !!active && (active.contains(el) || !!cardOf(active)?.contains(el));
+
+    beacons.forEach((b) => {
+      const card = cardOf(b);
+      b.addEventListener('pointerenter', (e) => { if (mq.matches && e.pointerType === 'mouse') open(b); });
+      b.addEventListener('pointerleave', (e) => { if (mq.matches && e.pointerType === 'mouse') later(); });
+      b.addEventListener('focus', () => { if (mq.matches) open(b); });
+      b.addEventListener('click', (e) => {
+        if (!mq.matches) return; // plain in-page link on small screens
+        e.preventDefault();
+        if (active === b && pinned) { close(); return; }
+        open(b);
+        pinned = true;
+      });
+      card?.addEventListener('pointerenter', () => { if (active === b) keep(); });
+      card?.addEventListener('pointerleave', (e) => { if (active === b && e.pointerType === 'mouse') later(); });
+    });
+
+    // ---------- Autoplay ----------
+    // While nobody is using the scene, the next card opens every few
+    // seconds. Pointer or focus inside the system (or a pinned card) stops
+    // it; a manual hover simply replaces the auto-opened card (open()
+    // closes the previous one). It picks up again a moment after the
+    // pointer / focus leaves. Off for reduced motion, hidden tabs and
+    // while the section is off screen.
+    const AUTO_EVERY = 4500;
+    const AUTO_IDLE = 2500;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let autoTimer = 0;
+    let autoIdx = -1;
+    let onscreen = false;
+    let hovering = false;
+    let focused = false;
+
+    const canAuto = () =>
+      mq.matches && !reduce.matches && onscreen && !hovering && !focused && !pinned && !document.hidden;
+
+    function autoStep() {
+      const from = active ? beacons.indexOf(active) : autoIdx;
+      autoIdx = (from + 1) % beacons.length;
+      open(beacons[autoIdx]!);
+    }
+
+    function schedule(delay = AUTO_EVERY) {
+      window.clearTimeout(autoTimer);
+      if (!canAuto()) return;
+      autoTimer = window.setTimeout(() => {
+        if (!canAuto()) return;
+        autoStep();
+        schedule();
+      }, delay);
+    }
+    const stopAuto = () => window.clearTimeout(autoTimer);
+
+    sys.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovering = true; stopAuto(); } });
+    sys.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hovering = false; schedule(AUTO_IDLE); } });
+    sys.addEventListener('focusin', () => { focused = true; stopAuto(); });
+    sys.addEventListener('focusout', (e) => {
+      if (e.relatedTarget instanceof Node && sys.contains(e.relatedTarget)) return;
+      focused = false;
+      schedule(AUTO_IDLE);
+    });
+    document.addEventListener('visibilitychange', () => schedule(AUTO_IDLE));
+    mq.addEventListener('change', () => schedule(AUTO_IDLE));
+    new IntersectionObserver(([entry]) => {
+      onscreen = !!entry?.isIntersecting;
+      if (onscreen) schedule(1200);
+      else { stopAuto(); if (!pinned) close(); }
+    }, { threshold: 0.35 }).observe(sys);
+
+    sys.addEventListener('focusout', (e) => {
+      if (!mq.matches || inOpen(e.relatedTarget)) return;
+      if (e.relatedTarget instanceof Node && beacons.some((b) => b.contains(e.relatedTarget as Node))) return;
+      close();
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (active && !inOpen(e.target)) { close(); schedule(AUTO_IDLE); }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !active) return;
+      const b = active;
+      const fromCard = cardOf(b)?.contains(document.activeElement);
+      close();
+      if (fromCard) b.focus({ preventScroll: true });
+      schedule(AUTO_IDLE);
+    });
+
+    window.addEventListener('resize', () => {
+      if (!mq.matches) close();
+      else if (active) { const c = cardOf(active); if (c) drawLink(active, c); }
+    }, { passive: true });
+  }
+
+  initNmsSystem();
+  document.addEventListener('astro:page-load', initNmsSystem);
+</script>
