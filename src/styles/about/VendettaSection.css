@@ -20,19 +20,64 @@
 }
 .v-mask-bg img { width: min(80vw, 600px); height: auto; }
 
-.v-rose {
+/* ============================================
+   ROSE GARDEN
+   Five roses at different depths: --rw size, --ro opacity, --depth
+   parallax strength (pointer + scroll), --rt resting tilt. The bloom,
+   sway, glow and falling petals are motion-only (about/motion.css);
+   here the garden is a calm, fully bloomed still life.
+   ============================================ */
+.v-rose-defs {
   position: absolute;
-  width: 50px;
-  opacity: 0.25;
-  pointer-events: none;
-  animation: roseFloat 8s ease-in-out infinite;
-  will-change: transform;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
-.v-rose-1 { top: 15%; left: 8%; animation-delay: 0s; }
-.v-rose-2 { bottom: 20%; right: 10%; animation-delay: -4s; width: 40px; }
+
+.v-rose {
+  --rw: 50px;
+  --ro: 0.4;
+  --depth: 0.6;
+  --rt: 0deg;
+  position: absolute;
+  z-index: 1;
+  width: var(--rw);
+  opacity: var(--ro);
+  rotate: var(--rt);
+  pointer-events: none;
+  /* Pointer parallax: VendettaSection writes --px / --py (-1..1). */
+  translate:
+    calc(var(--px, 0) * var(--depth) * -22px)
+    calc(var(--py, 0) * var(--depth) * -14px);
+  transition: translate 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: roseFloat 9s ease-in-out infinite;
+}
+.v-rose > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.v-rose-1 { --rw: 68px; --ro: 0.6;  --depth: 1;    --rt: -10deg; top: 13%;  left: 6%; }
+.v-rose-2 { --rw: 58px; --ro: 0.52; --depth: 0.8;  --rt: 12deg;  bottom: 15%; right: 7%; animation-delay: -4s; }
+.v-rose-3 { --rw: 36px; --ro: 0.3;  --depth: 0.45; --rt: 7deg;   top: 21%;  right: 13%; animation-delay: -2s; }
+.v-rose-4 { --rw: 42px; --ro: 0.34; --depth: 0.55; --rt: -5deg;  bottom: 8%; left: 14%; animation-delay: -6s; }
+.v-rose-5 { --rw: 28px; --ro: 0.22; --depth: 0.3;  --rt: 15deg;  top: 52%;  left: 2.5%; animation-delay: -1s; }
+
 @keyframes roseFloat {
-  0%,100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-20px) rotate(5deg); }
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-14px) rotate(2.5deg); }
+}
+
+/* Falling petals only exist while the motion system runs. */
+.v-petals { display: none; }
+
+@media (max-width: 768px) {
+  .v-rose-3, .v-rose-5 { display: none; }
+  .v-rose-1 { --rw: 44px; --ro: 0.4; top: calc(var(--nav-height, 64px) + 0.5rem); left: 3%; }
+  .v-rose-2 { --rw: 38px; --ro: 0.36; bottom: 6%; right: 4%; }
+  .v-rose-4 { --rw: 28px; --ro: 0.26; bottom: 3%; left: 6%; }
 }
 
 .v-content {
@@ -129,7 +174,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .v-rose { animation: none; will-change: auto; }
+  .v-rose { animation: none; transition: none; }
 }
 
 [data-theme="light"] .v-mask-bg {
@@ -139,7 +184,7 @@
   filter: grayscale(1) brightness(0.2);
 }
 [data-theme="light"] .v-rose {
-  opacity: 0.15;
+  opacity: calc(var(--ro) * 0.7);
 }
 [data-theme="light"] .v-num {
   background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent-purple) 100%);

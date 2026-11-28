@@ -158,9 +158,18 @@
   );
 }
 
-@media (max-width: 768px) {
+/* Touch / narrow: no tilt, so no 3D context, no promoted layers, and no
+   redundant rounded clip on the artwork (.card-media already clips it). */
+@media (max-width: 768px), (pointer: coarse) {
+  .arcade,
   .game-card, .show-card, .movie-card, .club-tilt {
     perspective: none;
+  }
+
+  .card-bg { border-radius: 0; }
+
+  .game-card .card-inner, .show-card .card-inner, .movie-card .card-inner, .club-tilt .card-inner {
+    box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.5);
   }
 
   .game-card .card-inner, .show-card .card-inner, .movie-card .card-inner, .club-tilt .card-inner {

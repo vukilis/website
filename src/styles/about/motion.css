@@ -118,11 +118,147 @@ main.about-page {
    one by one while their numbers count up.
    ============================================ */
 
-.about-motion .v-rose-1 {
-  animation: roseFloat 8s ease-in-out infinite, abFadeFrom 1.8s ease 0.9s backwards;
+/* ---------- Rose garden ----------
+   Each rose blooms on its own beat (--rd, set inline): the stem draws up
+   from the soil, thorns and leaves unfold off it, the sepals open and the
+   petals unfurl outer → inner. Then it lives: the plant sways from its
+   base, the head nods against it, the glow behind the bloom breathes and
+   the whole rose floats. Golden petals drift down through the hero.
+   SVG internals use transform-box so origins are in viewBox units. */
+.about-motion .v-rose {
+  animation:
+    roseFloat 9s ease-in-out calc(var(--rd, 0s) * -3) infinite,
+    abFadeFrom 0.6s ease var(--rd, 0s) backwards;
 }
-.about-motion .v-rose-2 {
-  animation: roseFloat 8s ease-in-out -4s infinite, abFadeFrom 1.8s ease 1.1s backwards;
+
+.about-motion .vr-plant {
+  transform-box: view-box;
+  transform-origin: 60px 240px;
+  animation: vrSway 7s ease-in-out calc(var(--rd, 0s) + 2.4s) infinite;
+}
+
+.about-motion .vr-stem {
+  stroke-dasharray: 1;
+  animation: vrDraw 1.3s var(--ab-snap) var(--rd, 0s) backwards;
+}
+
+.about-motion .vr-thorns {
+  animation: abFadeFrom 0.6s ease calc(var(--rd, 0s) + 0.8s) backwards;
+}
+
+.about-motion .vr-leaf {
+  transform-box: fill-box;
+  animation: vrLeaf 1s var(--ab-expo) backwards;
+}
+.about-motion .vr-leaf-l {
+  --lr: 1;
+  transform-origin: 100% 25%;
+  animation-delay: calc(var(--rd, 0s) + 0.45s);
+}
+.about-motion .vr-leaf-r {
+  --lr: -1;
+  transform-origin: 0% 25%;
+  animation-delay: calc(var(--rd, 0s) + 0.75s);
+}
+
+.about-motion .vr-head {
+  transform-box: view-box;
+  transform-origin: 60px 110px;
+  animation: vrNod 5.5s ease-in-out calc(var(--rd, 0s) + 2.8s) infinite;
+}
+
+.about-motion .vr-sepals {
+  transform-box: view-box;
+  transform-origin: 60px 110px;
+  animation: vrSepals 0.8s var(--ab-expo) calc(var(--rd, 0s) + 1s) backwards;
+}
+
+.about-motion .vr-petal {
+  --dir: -1;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: vrBloom 1.2s var(--ab-expo) calc(var(--rd, 0s) + 1.1s + var(--i, 0) * 95ms) backwards;
+}
+.about-motion .vr-petal:nth-of-type(even) { --dir: 1; }
+
+.about-motion .vr-glow {
+  transform-box: view-box;
+  transform-origin: 60px 64px;
+  opacity: 0.7;
+  animation:
+    vrGlowIn 1.6s var(--ab-expo) calc(var(--rd, 0s) + 1.3s) backwards,
+    vrGlow 4.5s ease-in-out calc(var(--rd, 0s) + 2.9s) infinite;
+}
+
+/* Petals: the span falls (linear, so the pace is steady), its ::before
+   swings side to side and tumbles in 3D. Sizes double as depth. */
+.about-motion .v-petals {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+  translate:
+    calc(var(--px, 0) * -10px)
+    calc(var(--py, 0) * -6px);
+  transition: translate 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.about-motion .v-petal {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--s);
+  height: calc(var(--s) * 1.3);
+  opacity: 0;
+  animation: vPetalFall var(--d) linear var(--w) infinite;
+}
+.about-motion .v-petal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 0 50% 50%;
+  background:
+    radial-gradient(circle at 30% 30%, #fff1c2 0%, #f1c40f 45%, #b8860b 100%);
+  animation: vPetalFlutter calc(var(--d) / 4) ease-in-out var(--w) infinite alternate;
+}
+
+/* Touch / narrow screens: keep scrolling on the compositor.
+   - SVG-internal transforms (sway, nod, glow pulse) are painted on the
+     main thread every frame, so they stop once the bloom has played; the
+     rose wrapper's float (an HTML layer) keeps it alive.
+   - Fewer petals, 2D tumble only, and a transform-only fall: opacity is
+     static and the off-screen start / end are clipped by the container.
+   - No pointer parallax transitions to track. */
+@media (max-width: 768px), (pointer: coarse) {
+  .about-motion :is(.vr-plant, .vr-head) { animation: none; }
+  .about-motion .vr-glow {
+    animation: vrGlowIn 1.6s var(--ab-expo) calc(var(--rd, 0s) + 1.3s) backwards;
+  }
+  .about-motion :is(.v-rose, .v-petals) { transition: none; }
+
+  .about-motion .v-petal:nth-child(n + 6) { display: none; }
+  .about-motion .v-petal {
+    opacity: var(--po);
+    animation-name: vPetalFallM;
+  }
+  .about-motion .v-petal::before { animation-name: vPetalFlutterM; }
+}
+
+@keyframes vPetalFallM {
+  from { transform: translate3d(0, -40px, 0); }
+  to { transform: translate3d(0, calc(100cqh + 40px), 0); }
+}
+
+@keyframes vPetalFlutterM {
+  from { transform: translateX(calc(var(--sw) * -0.4)) rotate(0deg); }
+  to { transform: translateX(calc(var(--sw) * 0.4)) rotate(calc(var(--r) * 160deg)); }
+}
+
+[data-theme="light"] .about-motion .v-petal::before {
+  background: radial-gradient(circle at 30% 30%, #f1c40f 0%, #d4a80e 50%, #8b6914 100%);
 }
 
 .about-motion .v-card {
@@ -197,9 +333,9 @@ main.about-page {
   background: linear-gradient(
     to bottom,
     transparent 72%,
-    color-mix(in srgb, var(--color-primary) 10%, transparent) calc(100% - 18px),
-    color-mix(in srgb, var(--color-primary) 45%, transparent) calc(100% - 3px),
-    var(--color-primary) calc(100% - 1.5px),
+    color-mix(in srgb, var(--nms-accent, var(--color-primary)) 10%, transparent) calc(100% - 18px),
+    color-mix(in srgb, var(--nms-accent, var(--color-primary)) 45%, transparent) calc(100% - 3px),
+    var(--nms-accent, var(--color-primary)) calc(100% - 1.5px),
     transparent
   );
   opacity: 0;
@@ -209,13 +345,14 @@ main.about-page {
   animation: abScanY 1.15s var(--ab-wipe) calc(var(--stagger, 0ms) + 80ms) backwards;
 }
 
-.about-motion .nms-card.is-in .card-inner > :not(.card-glare) {
+.about-motion .nms-card.is-in .card-inner > :not(.card-glare, .nms-fx) {
   animation: abRiseSm 0.8s var(--ab-expo) backwards;
 }
-.about-motion .nms-card.is-in .card-inner > :nth-child(2) { animation-delay: calc(var(--stagger, 0ms) + 380ms); }
-.about-motion .nms-card.is-in .card-inner > :nth-child(3) { animation-delay: calc(var(--stagger, 0ms) + 470ms); }
-.about-motion .nms-card.is-in .card-inner > :nth-child(4) { animation-delay: calc(var(--stagger, 0ms) + 560ms); }
-.about-motion .nms-card.is-in .card-inner > :nth-child(5) { animation-delay: calc(var(--stagger, 0ms) + 650ms); }
+/* Children: glare, fx, head, title, media, description */
+.about-motion .nms-card.is-in .card-inner > :nth-child(3) { animation-delay: calc(var(--stagger, 0ms) + 380ms); }
+.about-motion .nms-card.is-in .card-inner > :nth-child(4) { animation-delay: calc(var(--stagger, 0ms) + 470ms); }
+.about-motion .nms-card.is-in .card-inner > :nth-child(5) { animation-delay: calc(var(--stagger, 0ms) + 560ms); }
+.about-motion .nms-card.is-in .card-inner > :nth-child(6) { animation-delay: calc(var(--stagger, 0ms) + 650ms); }
 
 /* ============================================
    ARCADE CARDS (games / shows / movies / clubs)
@@ -238,6 +375,11 @@ main.about-page {
 /* ---------- Mobile: shorter travel, no 3D ---------- */
 @media (max-width: 768px), (pointer: coarse) {
   .about-motion .nms-card.is-in { animation-name: abCardRiseFlat; }
+  /* The clip-path unveil and its scan beam repaint the whole card on the
+     main thread every frame, which lands mid-scroll. The flat rise and the
+     child stagger (both compositor-only) carry the entrance on their own. */
+  .about-motion .nms-card.is-in .card-inner { animation: none; }
+  .about-motion .nms-card .card-inner::after { display: none; }
   .about-motion :is(.game-card, .show-card, .movie-card, .club-card-wrapper).is-in .card-inner {
     animation-name: abCardRiseFlat;
   }
@@ -299,8 +441,8 @@ main.about-page {
     animation-timeline: --ab-hero;
     animation-range: exit 0% exit 100%;
   }
-  .about-motion .v-rose-1 > svg { --ab-rose-drift: 22vh; }
-  .about-motion .v-rose-2 > svg { --ab-rose-drift: 12vh; }
+  /* Far roses (low --depth) lag the most. */
+  .about-motion .v-rose > svg { --ab-rose-drift: calc(6vh + (1 - var(--depth)) * 20vh); }
 
   /* Section headers drift up and dim as they leave the top */
   .about-motion :is(.nms-header, .arcade-header) {
@@ -342,6 +484,27 @@ main.about-page {
     animation-timeline: auto, --ab-card;
     animation-range: normal, cover 0% cover 100%;
   }
+
+  /* Phones stack the arcade into one column of 8 cards: eight scroll-linked
+     artwork layers, scaled up and clipped by a rounded frame, recomposite on
+     every scroll frame. Keep the one-shot settle, drop the drift. */
+  @media (max-width: 768px), (pointer: coarse) {
+    .about-motion :is(.game-card, .show-card, .movie-card, .club-card-wrapper) { view-timeline: none; }
+    .about-motion :is(.game-card, .show-card, .movie-card, .club-card-wrapper) .card-bg {
+      scale: none;
+      animation-name: none;
+      animation-timeline: auto;
+    }
+    .about-motion :is(.game-card, .show-card, .movie-card, .club-card-wrapper).is-in .card-bg {
+      animation-name: abImgSettle;
+      animation-duration: 1.3s;
+      animation-timing-function: var(--ab-expo);
+      animation-delay: var(--stagger, 0ms);
+      animation-fill-mode: backwards;
+      animation-timeline: auto;
+      animation-range: normal;
+    }
+  }
 }
 
 /* ---------- Keyframes ---------- */
@@ -353,6 +516,60 @@ main.about-page {
 
 @keyframes abRoseDrift {
   to { translate: 0 var(--ab-rose-drift, 16vh); }
+}
+
+@keyframes vrDraw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes vrLeaf {
+  from { opacity: 0; transform: scale(0) rotate(calc(var(--lr, 1) * 40deg)); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes vrSepals {
+  from { opacity: 0; transform: scale(0.2); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes vrBloom {
+  0% { opacity: 0; transform: scale(0.1) rotate(calc(var(--dir) * 45deg)); }
+  40% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes vrSway {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(2.5deg); }
+  75% { transform: rotate(-2.5deg); }
+}
+
+@keyframes vrNod {
+  0%, 100% { transform: none; }
+  33% { transform: rotate(-2.5deg) scale(1.025); }
+  66% { transform: rotate(2deg) scale(0.99); }
+}
+
+@keyframes vrGlowIn {
+  from { opacity: 0; transform: scale(0.3); }
+}
+
+@keyframes vrGlow {
+  0%, 100% { opacity: 0.7; transform: none; }
+  50% { opacity: 1; transform: scale(1.14); }
+}
+
+@keyframes vPetalFall {
+  0% { opacity: 0; transform: translate3d(0, -40px, 0); }
+  8% { opacity: var(--po); }
+  90% { opacity: var(--po); }
+  100% { opacity: 0; transform: translate3d(0, calc(100cqh + 40px), 0); }
+}
+
+@keyframes vPetalFlutter {
+  from { transform: translateX(calc(var(--sw) * -0.5)) rotate3d(1, 0.4, 0, 0deg) rotate(0deg); }
+  to { transform: translateX(calc(var(--sw) * 0.5)) rotate3d(1, 0.4, 0, calc(var(--r) * 170deg)) rotate(calc(var(--r) * 100deg)); }
 }
 
 @keyframes abHeaderOut {
