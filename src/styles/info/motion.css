@@ -106,10 +106,10 @@
 
 .info-progress {
   position: fixed;
-  top: var(--nav-height);
+  top: 0;
   left: 0;
   right: 0;
-  z-index: 40;
+  z-index: 1001;
   height: 2px;
   pointer-events: none;
   transform-origin: 0 50%;

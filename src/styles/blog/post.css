@@ -37,11 +37,11 @@
 /* ---------- Reading progress (driven by the TOC tracker) ---------- */
 .post-progress {
   position: fixed;
-  top: var(--nav-height);
+  top: 0;
   left: 0;
   right: 0;
   height: 2px;
-  z-index: 40;
+  z-index: 1001;
   pointer-events: none;
 }
 

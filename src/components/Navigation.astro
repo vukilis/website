@@ -2,419 +2,493 @@
 import ThemeToggle from './other/ThemeToggle.astro';
 import RadioPlayer from './other/RadioPlayer.astro';
 
-// Navigation component — Linux Terminal Theme
+// Navigation — terminal styled: the bar is a shell prompt, links are paths,
+// and the "more" panel and mobile drawer are terminal windows.
 const base = import.meta.env.BASE_URL;
 const currentPath = Astro.url.pathname;
 const relativePath = currentPath.replace(base.slice(0, -1), '') || '/';
+const section = relativePath.split('/').filter(Boolean)[0];
+const cwd = section ? `~/${section}` : '~';
+
+const icons: Record<string, string> = {
+  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  blog: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/>',
+  projects: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  colab: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  homelab: '<rect x="3" y="3" width="18" height="6" rx="1"/><rect x="3" y="15" width="18" height="6" rx="1"/><path d="M7 6h.01M7 18h.01M11 6h6M11 18h6"/>',
+  yerbamate: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19.2 2.96c1.4 1 2 5.04 2 7.04 0 5.52-4.48 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6"/>',
+  about: '<path d="M5 9c0-2 2-3 4-3 1.5 0 2.5.5 3 1 .5-.5 1.5-1 3-1 2 0 4 1 4 3v3c0 4-3 7-7 7s-7-3-7-7V9z"/><path d="M9.5 11h.01M14.5 11h.01"/><path d="M9.5 15.5c1 .8 1.7 1 2.5 1s1.5-.2 2.5-1"/>',
+};
+
+type NavItem = { key: string; label: string; href: string; desc: string; active: boolean };
+
+const isActive = (prefix: string) => (prefix === '/' ? relativePath === '/' : relativePath.startsWith(prefix));
+
+const primary: NavItem[] = [
+  { key: 'home', label: 'home', href: base, desc: 'start here', active: isActive('/') },
+  { key: 'blog', label: 'blog', href: `${base}blog/`, desc: 'technical posts & notes', active: isActive('/blog') },
+  { key: 'projects', label: 'projects', href: `${base}projects/`, desc: 'it, design & music work', active: isActive('/projects') },
+  { key: 'colab', label: 'colab', href: `${base}colab/`, desc: 'devops & web design services', active: isActive('/colab') },
+];
+
+const extra: NavItem[] = [
+  { key: 'homelab', label: 'homelab', href: `${base}homelab/`, desc: 'servers, status & network map', active: isActive('/homelab') },
+  { key: 'yerbamate', label: 'yerbamate', href: `${base}yerbamate/`, desc: 'reviews of every mate i drink', active: isActive('/yerbamate') },
+  { key: 'about', label: 'about', href: `${base}about/`, desc: 'who is behind the terminal', active: isActive('/about') },
+];
+
+const meta = [
+  { label: 'rss', href: `${base}rss/` },
+  { label: 'privacy', href: `${base}privacy/` },
+  { label: 'terms', href: `${base}terms/` },
+];
+
+const moreActive = extra.some((item) => item.active);
 ---
 
-<nav class="nav">
-  <div class="nav-container">
-    <a href={base} class="logo">
-      <span class="logo-text">VUK1LIS</span>
+<header class="nav" id="site-nav">
+  <div class="nav-shell">
+    <a href={base} class="nav-brand" aria-label="Vuk1lis, home">
+      <span class="nt-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="nav-prompt" aria-hidden="true"><span class="ps-user">vuk1lis</span><span class="ps-at">@</span><span class="ps-host">web</span><span class="ps-sep">:</span><span class="ps-path">{cwd}</span><span class="ps-sign">$</span><span class="nt-cursor"></span></span>
     </a>
 
-    <div class="nav-right">
-      <div class="nav-links">
-        <a href={base} class:list={['nav-link', { active: relativePath === '/' }]}>
-          <span class="link-prefix" aria-hidden="true">~/</span>home
-        </a>
-        <a href={`${base}blog/`} class:list={['nav-link', { active: relativePath.startsWith('/blog') }]}>
-          <span class="link-prefix" aria-hidden="true">~/</span>blog
-        </a>
-        <a href={`${base}projects/`} class:list={['nav-link', { active: relativePath.startsWith('/projects') }]}>
-          <span class="link-prefix" aria-hidden="true">~/</span>projects
-        </a>
-        <a href={`${base}colab/`} class:list={['nav-link', { active: relativePath.startsWith('/colab') }]}>
-          <span class="link-prefix" aria-hidden="true">~/</span>colab
-        </a>
-
-        <!-- Terminal-style dropdown -->
-        <div class="nav-dropdown" id="nav-dropdown">
-          <button 
-            class:list={['nav-dropdown-toggle', { active: relativePath.startsWith('/homelab') || relativePath.startsWith('/yerbamate') || relativePath.startsWith('/about') }]}
-            aria-expanded="false" 
-            aria-haspopup="true" 
-            aria-label="More pages"
+    <nav class="nav-primary" aria-label="Main">
+      <ul class="nav-track" id="nav-track">
+        <li class="nav-indicator" aria-hidden="true"></li>
+        {primary.map((item) => (
+          <li>
+            <a href={item.href} class:list={['nav-link', { active: item.active }]} aria-current={item.active ? 'page' : undefined}>
+              <span class="nav-link-prefix" aria-hidden="true">~/</span>{item.label}
+            </a>
+          </li>
+        ))}
+        <li class="nav-more" id="nav-more">
+          <button
+            type="button"
+            class:list={['nav-link', 'nav-more-toggle', { active: moreActive }]}
+            aria-expanded="false"
+            aria-controls="nav-more-panel"
           >
-            <span class="link-prefix" aria-hidden="true">~/</span>
-            <span>more</span>
-            <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
+            <span class="nav-link-prefix" aria-hidden="true">~/</span>more
+            <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
-          
-          <div class="nav-dropdown-panel" aria-label="More navigation">
-            <!-- Terminal window chrome -->
-            <div class="dropdown-header">
-              <div class="window-dots">
-                <span class="dot dot-red"></span>
-                <span class="dot dot-yellow"></span>
-                <span class="dot dot-green"></span>
-              </div>
-              <span class="window-title">more.sh</span>
-              <div class="window-spacer"></div>
+
+          <div class="nav-panel nt-window" id="nav-more-panel" inert>
+            <div class="nt-bar" aria-hidden="true">
+              <span class="nt-dots"><i></i><i></i><i></i></span>
+              <span class="nt-title">vuk1lis@web: ~/more</span>
+              <span class="nt-shell">zsh</span>
             </div>
-            
-            <div class="dropdown-body">
-              <div class="dropdown-prompt">
-                <span class="prompt-user">vuk1lis</span><span class="prompt-at">@</span><span class="prompt-host">web</span>:<span class="prompt-path">~/nav</span>$ <span class="prompt-cmd">ls extra/</span>
-              </div>
+            <div class="nt-body">
+              <p class="nt-line"><span class="nt-ps">$</span> ls -la ~/more</p>
+              <p class="nt-total" aria-hidden="true">total {extra.length}</p>
+              <ul class="nt-ls">
+                {extra.map((item) => (
+                  <li>
+                    <a href={item.href} class:list={['nt-entry', { active: item.active }]} aria-current={item.active ? 'page' : undefined}>
+                      <span class="nt-perm" aria-hidden="true">drwxr-xr-x</span>
+                      <span class="nt-icon" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={icons[item.key]} /></span>
+                      <span class="nt-name">{item.label}/</span>
+                      <span class="nt-comment"># {item.desc}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
 
-              <div class="dropdown-links-group">
-                <a href={`${base}homelab/`} class:list={['dropdown-link', { active: relativePath.startsWith('/homelab') }]}>
-                  <span class="dropdown-icon" aria-hidden="true">
-                    <span class="dropdown-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" >
-                        <rect x="3" y="3" width="18" height="6" rx="1" />
-                        <rect x="3" y="15" width="18" height="6" rx="1" />
-                        <path d="M7 6h.01M7 18h.01" />
-                        <path d="M11 6h6M11 18h6" />
-                      </svg>
-                    </span>
-
-                  </span>
-                  <span class="dropdown-name">~/homelab</span>
-                </a>
-                
-                <a href={`${base}yerbamate/`} class:list={['dropdown-link', { active: relativePath.startsWith('/yerbamate') }]}>
-                  <span class="dropdown-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19.2 2.96c1.4 1 2 5.04 2 7.04 0 5.52-4.48 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6"/></svg>
-                  </span>
-                  <span class="dropdown-name">~/yerbamate</span>
-                </a>
-
-                <a href={`${base}about/`} class:list={['dropdown-link', { active: relativePath.startsWith('/about') }]}>
-                  <span class="dropdown-icon" aria-hidden="true">
-                    <svg viewBox="0 3 20 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8c0-2 2-3 4-3 1.5 0 2.5.5 3 1 .5-.5 1.5-1 3-1 2 0 4 1 4 3v3c0 4-3 7-7 7s-7-3-7-7V8z"/><path d="M9 10h.01M15 10h.01"/><path d="M9 15c1 1 2 1 3 1s2 0 3-1"/></svg>
-                  </span>
-                  <span class="dropdown-name">~/about</span>
-                </a>
-              </div>
-
-              <div class="dropdown-radio-wrapper">
-                <div class="dropdown-radio-header">audio_system</div>
+              <p class="nt-line"><span class="nt-ps">$</span> ./radio --stream lofi</p>
+              <div class="nt-radio">
                 <RadioPlayer />
               </div>
-              
-              <div class="dropdown-footer">
-                <span class="prompt-user">vuk1lis</span><span class="prompt-at">@</span><span class="prompt-host">web</span>:<span class="prompt-path">~/nav</span>$ <span class="blinking-cursor">_</span>
-              </div>
+
+              <p class="nt-line nt-meta"><span class="nt-ps">$</span> cat {meta.map((m) => <a href={m.href}>{m.label}</a>)}</p>
+              <p class="nt-line nt-last"><span class="nt-ps">$</span> <span class="nt-cursor"></span><kbd>esc</kbd></p>
             </div>
           </div>
-        </div>
-      </div>
+        </li>
+      </ul>
+    </nav>
 
-      <div class="nav-divider" aria-hidden="true"></div>
-
-      <div class="nav-actions">
-        <ThemeToggle />
-
-        <button class="mobile-menu-btn" aria-label="Toggle menu" id="mobile-menu-btn" aria-expanded="false">
-          <span class="hamburger" aria-hidden="true">
-            <span class="hamburger-line"></span>
-            <span class="hamburger-line"></span>
-            <span class="hamburger-line"></span>
-          </span>
-        </button>
-      </div>
+    <div class="nav-actions">
+      <ThemeToggle />
+      <button type="button" class="nav-burger" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+        <span class="nav-burger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
     </div>
   </div>
-</nav>
+</header>
 
-<!-- Mobile menu overlay -->
-<div class="mobile-menu" id="mobile-menu">
-  <div class="mobile-menu-content">
-    <div class="mobile-header">
-      <span class="prompt">$</span> ls -la <span class="path">~/nav</span>
+<div class="mobile-menu" id="mobile-menu" inert>
+  <nav class="mobile-menu-inner nt-window" aria-label="Mobile">
+    <div class="nt-bar" aria-hidden="true">
+      <span class="nt-dots"><i></i><i></i><i></i></span>
+      <span class="nt-title">vuk1lis@web: ~</span>
+      <span class="nt-shell">zsh</span>
     </div>
-    <a href={base} class:list={['mobile-nav-link', { active: relativePath === '/' }]}>
-      <span class="perm">drwxr-xr-x</span> <span class="link-name">home</span>
-    </a>
-    <a href={`${base}blog/`} class:list={['mobile-nav-link', { active: relativePath.startsWith('/blog') }]}>
-      <span class="perm">drwxr-xr-x</span> <span class="link-name">blog</span>
-    </a>
-    <a href={`${base}projects/`} class:list={['mobile-nav-link', { active: relativePath.startsWith('/projects') }]}>
-      <span class="perm">drwxr-xr-x</span> <span class="link-name">projects</span>
-    </a>
-    <a href={`${base}colab/`} class:list={['mobile-nav-link', { active: relativePath.startsWith('/colab') }]}>
-      <span class="perm">drwxr-xr-x</span> <span class="link-name">colab</span>
-    </a>
-    <a href={`${base}homelab/`} class:list={['mobile-nav-link', { active: relativePath.startsWith('/homelab') }]}>
-      <span class="perm">drwxr-xr-x</span> <span class="link-name">homelab</span>
-    </a>
-    <a href={`${base}yerbamate/`} class:list={['mobile-nav-link', { active: relativePath.startsWith('/yerbamate') }]}>
-      <span class="perm">drwxr-xr-x</span> <span class="link-name">yerbamate</span>
-    </a>
-    <a href={`${base}about/`} class:list={['mobile-nav-link', { active: relativePath.startsWith('/about') }]}>
-      <span class="perm">drwxr-xr-x</span> <span class="link-name">about</span>
-    </a>
+    <div class="nt-body">
+      <p class="nt-line"><span class="nt-ps">$</span> ls -la ~/</p>
+      <p class="nt-total" aria-hidden="true">total {primary.length + extra.length}</p>
+      <ul class="nt-ls">
+        {[...primary, ...extra].map((item) => (
+          <li>
+            <a href={item.href} class:list={['nt-entry', 'mobile-link', { active: item.active }]} aria-current={item.active ? 'page' : undefined}>
+              <span class="nt-perm" aria-hidden="true">drwxr-xr-x</span>
+              <span class="nt-icon" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={icons[item.key]} /></span>
+              <span class="nt-name">{item.label}/</span>
+              <span class="nt-comment"># {item.desc}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
 
-    <!-- Mobile Radio Player -->
-    <div class="mobile-radio-wrapper">
-      <RadioPlayer class="compact" />
+      <p class="nt-line"><span class="nt-ps">$</span> ./radio --stream lofi</p>
+      <div class="nt-radio">
+        <RadioPlayer class="compact" />
+      </div>
+
+      <p class="nt-line nt-meta"><span class="nt-ps">$</span> cat {meta.map((m) => <a href={m.href} class="mobile-link">{m.label}</a>)}</p>
+      <p class="nt-line nt-last"><span class="nt-ps">$</span> <span class="nt-cursor"></span></p>
     </div>
-    
-    <div class="mobile-footer">
-      <span class="prompt">$</span> <span class="cursor">_</span>
-    </div>
-  </div>
+  </nav>
 </div>
 
 <style is:global>
-  .nav { position: fixed; top: 0px; left: 0; right: 0; z-index: 1000; height: var(--nav-height); padding: 0 1.5rem; background: transparent; border-bottom: 1px solid var(--color-border); font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace; align-content: center; animation: .5s ease-out slideDown; }
-  .nav::before { content: ''; position: absolute; inset: 0; background: rgba(10, 10, 10, 0.85); -webkit-backdrop-filter: blur(16px) saturate(120%); backdrop-filter: blur(16px) saturate(120%); z-index: -1; }
-  .nav::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--color-primary), transparent); opacity: 0.6; transition: all 0.3s ease; }
-  body.radio-loading .nav::after { opacity: 1; background: linear-gradient(90deg, transparent, var(--color-primary), transparent); animation: navLoadingPulse 1s ease-in-out infinite; }
-  body.radio-playing .nav::after { opacity: 1; background: linear-gradient(90deg, transparent, #4ade80, var(--color-primary), #4ade80, transparent); background-size: 200% 100%; animation: navAudioWave 2.5s linear infinite; }
-  body.radio-error .nav::after { opacity: 1; background: linear-gradient(90deg, transparent, #f87171, transparent); box-shadow: 0 0 8px rgba(248, 113, 113, 0.3); }
+  .nav {
+    --term-font: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, monospace;
+    --term-bg: color-mix(in srgb, var(--color-bg-darker) 82%, transparent);
+    --term-bg-solid: var(--color-bg-darker);
+    --nt-bar: var(--color-bg-card);
+    --nt-line: color-mix(in srgb, var(--color-primary) 28%, transparent);
+    --term-green: #4ade80;
+    --term-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    height: var(--nav-height);
+    padding: 0.5rem 1rem 0;
+    pointer-events: none;
+    font-family: var(--term-font);
+    animation: navDrop 0.5s var(--term-ease) both;
+  }
+  .mobile-menu { --term-font: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, monospace; --term-bg-solid: var(--color-bg-darker); --nt-bar: var(--color-bg-card); --nt-line: color-mix(in srgb, var(--color-primary) 28%, transparent); --term-green: #4ade80; --term-ease: cubic-bezier(0.16, 1, 0.3, 1); }
+
+  /* Bar: a single terminal line */
+  .nav-shell {
+    position: relative;
+    max-width: 1200px; height: calc(var(--nav-height) - 0.75rem);
+    margin: 0 auto; padding: 0 0.45rem 0 0.85rem;
+    /* Links sit in a fixed centre column, so they never shift with the prompt length. */
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem;
+    pointer-events: auto;
+    border-radius: 10px;
+    background: var(--term-bg);
+    border: 1px solid var(--color-border-hover);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 4%, transparent), 0 14px 34px -22px rgba(0, 0, 0, 0.8);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .nav.scrolled .nav-shell { background: color-mix(in srgb, var(--color-bg-darker) 94%, transparent); border-color: var(--nt-line); }
+  /* Faint scanlines */
+  .nav-shell::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(0deg, color-mix(in srgb, #fff 2.5%, transparent) 0 1px, transparent 1px 3px); }
+
+  /* Radio state along the bottom edge */
+  .nav-shell::after {
+    content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
+    opacity: 0.4; transition: opacity 0.3s ease; pointer-events: none;
+  }
+  body.radio-loading .nav-shell::after { opacity: 1; animation: navLoadingPulse 1s ease-in-out infinite; }
+  body.radio-playing .nav-shell::after { opacity: 1; background: linear-gradient(90deg, transparent, var(--term-green), var(--color-primary), var(--term-green), transparent); background-size: 200% 100%; animation: navAudioWave 2.5s linear infinite; }
+  body.radio-error .nav-shell::after { opacity: 1; background: linear-gradient(90deg, transparent, #f87171, transparent); }
+
+  /* Window dots */
+  .nt-dots { display: inline-flex; gap: 6px; flex-shrink: 0; }
+  .nt-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f56; }
+  .nt-dots i:nth-child(2) { background: #ffbd2e; }
+  .nt-dots i:nth-child(3) { background: #27c93f; }
+  body.radio-playing .nav-brand .nt-dots i:nth-child(3) { box-shadow: 0 0 8px #27c93f; }
+
+  /* Brand: the shell prompt */
+  .nav-brand { justify-self: start; max-width: 100%; display: flex; align-items: center; gap: 0.85rem; min-width: 0; padding: 0.3rem 0.4rem; border-radius: 6px; text-decoration: none; font-size: 0.88rem; font-weight: 600; white-space: nowrap; }
+  .nav-prompt { display: inline-flex; align-items: center; min-width: 0; overflow: hidden; }
+  .ps-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .ps-user { color: var(--color-primary); font-weight: 800; }
+  .ps-at, .ps-sep { color: var(--color-text-muted); }
+  .ps-host { color: var(--color-text); font-weight: 700; }
+  .ps-path { color: var(--color-accent-purple); }
+  .ps-sign { color: var(--color-text-dim); margin: 0 0.45rem 0 0.1rem; }
+  .nav-brand:hover .ps-host { color: var(--color-primary-hover); }
+  .nt-cursor { display: inline-block; width: 0.55em; height: 1.05em; vertical-align: -0.15em; background: var(--color-primary); animation: navBlink 1.1s step-end infinite; }
+
+  /* Links: paths */
+  .nav-track { position: relative; display: flex; align-items: center; gap: 0.1rem; margin: 0; padding: 0; list-style: none; }
+  .nav-track > li:not(.nav-indicator) { position: relative; z-index: 1; }
+  .nav-indicator {
+    position: absolute; z-index: 0; top: 0; bottom: 0; left: 0;
+    width: var(--ind-w, 0); transform: translateX(var(--ind-x, 0));
+    border-radius: 5px; opacity: 0;
+    background: var(--color-primary-soft);
+    box-shadow: inset 0 0 0 1px var(--nt-line);
+    transition: transform 0.35s var(--term-ease), width 0.35s var(--term-ease), opacity 0.2s ease;
+    pointer-events: none;
+  }
+  .nav-indicator::after { content: ''; position: absolute; left: 0.6rem; right: 0.6rem; bottom: 3px; height: 2px; background: var(--color-primary); }
+  .nav-track.is-ready .nav-indicator.is-visible { opacity: 1; }
+  .nav-link {
+    display: flex; align-items: center;
+    padding: 0.45rem 0.75rem; border: 0; border-radius: 5px; background: transparent;
+    color: var(--color-text-dim); font: inherit; font-size: 0.86rem; font-weight: 500;
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: color 0.15s ease;
+  }
+  .nav-link-prefix { color: var(--color-primary); opacity: 0.55; transition: opacity 0.15s ease; }
+  .nav-link:hover, .nav-link[aria-expanded='true'] { color: var(--color-text); }
+  .nav-link:hover .nav-link-prefix, .nav-link.active .nav-link-prefix { opacity: 1; }
+  .nav-link.active { color: var(--color-text); font-weight: 700; }
+  .nav-track:not(.is-ready) .nav-link.active { background: var(--color-primary-soft); box-shadow: inset 0 0 0 1px var(--nt-line); }
+  .nav-chevron, .nt-icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .nav-chevron { width: 13px; height: 13px; margin-left: 0.3rem; stroke-width: 2.5; opacity: 0.7; transition: transform 0.3s var(--term-ease); }
+  .nav-more-toggle[aria-expanded='true'] .nav-chevron { transform: rotate(180deg); }
+  .nav-link:focus-visible, .nav-brand:focus-visible, .nav-burger:focus-visible, .nt-entry:focus-visible, .nt-meta a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+  /* Terminal window (more panel + mobile drawer) */
+  .nt-window {
+    font-family: var(--term-font);
+    border-radius: 10px; overflow: hidden;
+    background: var(--term-bg-solid);
+    border: 1px solid var(--color-border-hover);
+    box-shadow: 0 30px 60px -22px rgba(0, 0, 0, 0.75), 0 0 0 1px color-mix(in srgb, var(--color-primary) 6%, transparent), 0 0 40px -16px var(--color-shadow);
+  }
+  .nt-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0.85rem; background: var(--nt-bar); border-bottom: 1px solid var(--color-border); }
+  .nt-title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 0.7rem; color: var(--color-text-dim); white-space: nowrap; }
+  .nt-shell { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); }
+  .nt-body { padding: 0.8rem 0.9rem 0.85rem; font-size: 0.8rem; color: var(--color-text-secondary); }
+  .nt-line { margin: 0; color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nt-line + .nt-total, .nt-ls + .nt-line, .nt-radio + .nt-line { margin-top: 0.7rem; }
+  .nt-ps { color: var(--term-green); font-weight: 700; }
+  .nt-total { margin: 0.3rem 0 0.25rem; font-size: 0.72rem; color: var(--color-text-muted); }
+  .nt-ls { margin: 0 -0.45rem; padding: 0; list-style: none; }
+
+  .nt-entry {
+    display: grid; grid-template-columns: auto auto 1fr; grid-template-areas: 'perm icon name' 'perm icon comment';
+    align-items: center; column-gap: 0.7rem;
+    padding: 0.4rem 0.45rem; border-radius: 4px;
+    text-decoration: none; color: var(--color-text-secondary);
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+  .nt-perm { grid-area: perm; font-size: 0.72rem; color: var(--color-text-muted); }
+  .nt-icon { grid-area: icon; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; color: var(--color-accent-purple); }
+  .nt-icon svg { width: 16px; height: 16px; }
+  .nt-name { grid-area: name; font-weight: 700; color: var(--color-primary); }
+  .nt-comment { grid-area: comment; font-size: 0.7rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Selection-style highlight like a TUI file picker */
+  .nt-entry:hover, .nt-entry.active { background: var(--color-primary); }
+  .nt-window .nt-entry:hover *, .nt-window .nt-entry.active * { color: #0b0b0c; }
+  .nt-entry.active .nt-name::after { content: '  ← you are here'; font-weight: 500; font-size: 0.7rem; }
+
+  .nt-radio { margin-top: 0.4rem; }
+  .nt-radio .radio-player-instance .radio-inner { background: var(--nt-bar); border: 1px dashed var(--color-border-hover); border-radius: 6px; padding: 0.5rem 0.75rem; }
+
+  .nt-meta a { color: var(--color-accent-purple); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; border-radius: 3px; }
+  .nt-meta a + a { margin-left: 1ch; }
+  .nt-meta a:hover { color: var(--color-primary); }
+  .nt-last { display: flex; align-items: center; gap: 0.5ch; }
+  .nt-last kbd { margin-left: auto; padding: 0.05rem 0.4rem; border-radius: 4px; font: inherit; font-size: 0.65rem; color: var(--color-text-muted); border: 1px solid var(--color-border-hover); }
+
+  .nav-panel {
+    position: absolute; top: calc(100% + 0.75rem); right: -0.4rem; width: 420px;
+    opacity: 0; visibility: hidden; transform: translateY(-8px); transform-origin: top right;
+    transition: opacity 0.2s ease, transform 0.3s var(--term-ease), visibility 0s linear 0.3s;
+  }
+  .nav-more.open .nav-panel { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  /* Entries print in one after another */
+  .nav-more .nt-ls li, .mobile-menu .nt-ls li { opacity: 0; transition: opacity 0.01s linear; }
+  .nav-more.open .nt-ls li, .mobile-menu.open .nt-ls li { opacity: 1; }
+  .nav-more.open .nt-ls li:nth-child(1), .mobile-menu.open .nt-ls li:nth-child(1) { transition-delay: 0.05s; }
+  .nav-more.open .nt-ls li:nth-child(2), .mobile-menu.open .nt-ls li:nth-child(2) { transition-delay: 0.1s; }
+  .nav-more.open .nt-ls li:nth-child(3), .mobile-menu.open .nt-ls li:nth-child(3) { transition-delay: 0.15s; }
+  .mobile-menu.open .nt-ls li:nth-child(4) { transition-delay: 0.2s; }
+  .mobile-menu.open .nt-ls li:nth-child(5) { transition-delay: 0.25s; }
+  .mobile-menu.open .nt-ls li:nth-child(6) { transition-delay: 0.3s; }
+  .mobile-menu.open .nt-ls li:nth-child(7) { transition-delay: 0.35s; }
+
+  /* Actions */
+  .nav-actions { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 0.5rem; }
+  .nav-burger {
+    display: none; place-items: center; width: 2.4rem; height: 2.2rem; padding: 0; border-radius: 6px;
+    color: var(--color-text); background: var(--nt-bar); border: 1px solid var(--color-border-hover); cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .nav-burger:hover { border-color: var(--color-primary); }
+  .nav-burger[aria-expanded='true'] { background: var(--color-primary-soft); border-color: var(--nt-line); }
+  .nav-burger-lines { display: flex; flex-direction: column; gap: 4px; width: 16px; }
+  .nav-burger-lines span { display: block; height: 2px; background: currentColor; transition: transform 0.35s var(--term-ease), opacity 0.2s ease; transform-origin: center; }
+  .nav-burger[aria-expanded='true'] .nav-burger-lines span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .nav-burger[aria-expanded='true'] .nav-burger-lines span:nth-child(2) { opacity: 0; }
+  .nav-burger[aria-expanded='true'] .nav-burger-lines span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+  /* Mobile drawer */
+  .mobile-menu {
+    display: none; position: fixed; z-index: 999; inset: var(--nav-height) 0 0;
+    padding: 0.5rem 0.6rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; overscroll-behavior: contain;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0s linear 0.3s;
+  }
+  .mobile-menu.open { opacity: 1; visibility: visible; transition-delay: 0s; }
+  .mobile-menu::before { content: ''; position: fixed; inset: 0; z-index: -1; background: color-mix(in srgb, var(--color-bg-dark) 75%, transparent); }
+  .mobile-menu-inner { max-width: 520px; margin: 0 auto; transform: translateY(-10px); transition: transform 0.4s var(--term-ease); }
+  .mobile-menu.open .mobile-menu-inner { transform: none; }
+  .mobile-menu .nt-entry { padding-block: 0.5rem; }
+
+  @keyframes navDrop { from { transform: translateY(-110%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes navBlink { 50% { opacity: 0; } }
   @keyframes navAudioWave { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
   @keyframes navLoadingPulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
-  .nav-container { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 100%; }
-  .logo { display: flex; align-items: center; gap: 0.35rem; font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace; font-size: 1.1rem; font-weight: 800; text-decoration: none; letter-spacing: 0.05em; }
-  .logo .logo-text { color: var(--color-text); transition: color 0.2s ease; }
-  .logo:hover .logo-text { color: var(--color-primary-hover); }
-  body.radio-playing .logo .logo-text { display: inline-block; will-change: transform; animation: logoScalePulse 3.5s ease-in-out infinite alternate; }
-  @keyframes logoScalePulse { 0% { transform: scale(1); } 100% { transform: scale(1.04); } }
-  body.radio-playing .logo:hover .logo-text { animation: logoScalePulse 3.5s ease-in-out infinite alternate; }
-  .nav-right { display: flex; align-items: center; gap: 1.25rem; }
-  .nav-links { display: flex; align-items: center; gap: 0.25rem; }
-  .nav-link { color: var(--color-text-dim); text-decoration: none; font-weight: 500; font-size: 0.9rem; padding: 0.5rem 1rem; position: relative; transition: all 0.2s ease; border-radius: .875rem; display: flex; align-items: center; gap: 0.15rem; text-transform: none; }
-  .nav-link .link-prefix { color: var(--color-primary); opacity: 0.7; transition: opacity 0.2s ease; }
-  .nav-link:hover { color: var(--color-text); background: var(--color-bg-elevated); }
-  .nav-link:hover .link-prefix { opacity: 1; }
-  .nav-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-  .nav-link.active { color: var(--color-text); background: var(--color-primary-soft); border: 1px solid rgba(241, 196, 15, 0.3); font-weight: 600; }
-  .nav-link.active .link-prefix { color: var(--color-primary-hover); opacity: 1; }
-  .nav-dropdown { position: relative; }
-  .nav-dropdown-toggle { display: flex; align-items: center; gap: 0.15rem; color: var(--color-text-dim); background: transparent; border: 1px solid transparent; font-family: inherit; font-weight: 500; font-size: 0.9rem; padding: 0.5rem 1rem; border-radius: .875rem; cursor: pointer; transition: all 0.2s ease; }
-  .nav-dropdown-toggle .link-prefix { color: var(--color-primary); opacity: 0.7; transition: opacity 0.2s ease; }
-  .nav-dropdown-toggle:hover { color: var(--color-text); background: var(--color-bg-elevated); }
-  .nav-dropdown-toggle:hover .link-prefix { opacity: 1; }
-  .nav-dropdown-toggle.active { color: var(--color-text); background: var(--color-primary-soft); border: 1px solid rgba(241, 196, 15, 0.3); font-weight: 600; }
-  .nav-dropdown-toggle.active .link-prefix { color: var(--color-primary-hover);}
-  .nav-dropdown-toggle[aria-expanded="true"] { color: var(--color-text); background: var(--color-bg-elevated); border-color: var(--color-border); }
-  .dropdown-chevron { width: 14px; height: 14px; margin-left: 0.15rem; transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1); opacity: 0.7; }
-  .nav-dropdown-toggle[aria-expanded="true"] .dropdown-chevron { transform: rotate(180deg); }
-  .nav-dropdown-panel { position: absolute; top: calc(100% + 0.75rem); right: 0; width: 360px; background: rgba(10, 10, 10, 0.88); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); border: 1px solid var(--color-border); border-radius: 16px; overflow: hidden; opacity: 0; pointer-events: none; transform: translateY(-12px) scale(0.96); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); z-index: 1001; box-shadow: 0 0 0 1px rgba(241, 196, 15, 0.05), 0 25px 60px -15px rgba(0, 0, 0, 0.6), 0 0 40px -10px rgba(241, 196, 15, 0.08); }
-  .nav-dropdown.open .nav-dropdown-panel { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
-  .dropdown-header { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; background: var(--color-bg-elevated); border-bottom: 1px solid var(--color-border); }
-  .window-dots { display: flex; gap: 6px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: block; }
-  .dot-red { background: #ff5f56; box-shadow: 0 0 4px rgba(255, 95, 86, 0.4); }
-  .dot-yellow { background: #ffbd2e; box-shadow: 0 0 4px rgba(255, 189, 46, 0.4); }
-  .dot-green { background: #27c93f; box-shadow: 0 0 4px rgba(39, 201, 63, 0.4); }
-  .window-title { font-size: 0.7rem; color: var(--color-text-dim); opacity: 0.7; font-weight: 500; letter-spacing: 0.02em; }
-  .window-spacer { flex: 1; }
-  .dropdown-body { padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
-  .dropdown-prompt { font-size: 0.7rem; color: var(--color-text-dim); opacity: 0.8; margin-bottom: 0.25rem; padding: 0 0.5rem; white-space: nowrap; overflow: hidden; }
-  .dropdown-links-group { display: flex; flex-direction: column; gap: 0.2rem; }
-  .dropdown-link { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.85rem; color: var(--color-text-secondary); text-decoration: none; font-size: 0.85rem; border-radius: 10px; border: 1px solid transparent; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap; position: relative; opacity: 0; transform: translateX(-8px); }
-  .nav-dropdown.open .dropdown-link { opacity: 1; transform: translateX(0); }
-  .nav-dropdown.open .dropdown-link:nth-child(1) { transition-delay: 0.08s; }
-  .nav-dropdown.open .dropdown-link:nth-child(2) { transition-delay: 0.16s; }
-  .nav-dropdown.open .dropdown-link:nth-child(3) { transition-delay: 0.24s; }
-  .dropdown-icon { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: var(--color-bg-elevated); color: var(--color-accent-purple); transition: all 0.2s ease; flex-shrink: 0; font-size: 0.85rem; }
-  .dropdown-link:hover .dropdown-icon { background: var(--color-primary-soft); color: var(--color-primary); box-shadow: 0 0 12px rgba(241, 196, 15, 0.2); }
-  .dropdown-name { transition: color 0.2s ease; font-weight: 500; }
-  .dropdown-link:hover { background: var(--color-bg-elevated); border-color: var(--color-border); color: var(--color-text); }
-  .dropdown-link:hover .dropdown-name { color: var(--color-text); }
-  .dropdown-link.active { background: var(--color-primary-soft); border-color: rgba(241, 196, 15, 0.25); }
-  .dropdown-link.active .dropdown-name { color: var(--color-accent-cyan); font-weight: 600; }
-  .dropdown-link.active .dropdown-icon { background: var(--color-primary-soft); color: var(--color-accent-purple); }
-  .dropdown-radio-wrapper { margin-top: 0.25rem; padding-top: 0.75rem; border-top: 1px dashed var(--color-border); display: flex; flex-direction: column; gap: 0.5rem; }
-  .dropdown-radio-header { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-text-dim); opacity: 0.5; padding: 0 0.5rem; }
-  .nav-dropdown .radio-player-instance .radio-inner { background: var(--color-bg-elevated); border: 1px solid var(--color-border); border-radius: 10px; padding: 0.5rem 0.75rem; }
-  .dropdown-footer { font-size: 0.7rem; color: var(--color-text-dim); opacity: 0.6; margin-top: 0.5rem; padding: 0 0.5rem; white-space: nowrap; overflow: hidden; }
-  .prompt-user { color: var(--color-accent-purple); font-weight: 600; }
-  .prompt-at { color: var(--color-text-dim); }
-  .prompt-host { color: var(--color-accent-purple); font-weight: 600; }
-  .prompt-path { color: var(--color-accent-purple); }
-  .prompt-cmd { color: var(--color-accent-purple); font-weight: 500; }
-  .blinking-cursor { color: var(--color-primary); animation: blink 1.2s step-end infinite; }
-  .nav-divider { width: 1px; height: 20px; background: var(--color-border); }
-  .nav-actions { display: flex; align-items: center; gap: 0.5rem; }
-  .mobile-menu-btn { display: none; background: transparent; border: 1px solid var(--color-border); color: var(--color-text); cursor: pointer; padding: 0.5rem; border-radius: 6px; width: 2.5rem; height: 2.5rem; align-items: center; justify-content: center; transition: all 0.2s ease; }
-  .mobile-menu-btn:hover { color: var(--color-text); border-color: var(--color-primary); }
-  .hamburger { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 20px; height: 20px; gap: 5px; }
-  .hamburger-line { display: block; width: 20px; height: 2px; background: currentColor; border-radius: 1px; transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease; transform-origin: center; }
-  .mobile-menu-btn.menu-open .hamburger-line:nth-child(1) { transform: translateY(7px) rotate(45deg); }
-  .mobile-menu-btn.menu-open .hamburger-line:nth-child(2) { opacity: 0; transform: scaleX(0); }
-  .mobile-menu-btn.menu-open .hamburger-line:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
-  .mobile-menu { display: none; position: fixed; inset: 0; top: calc(var(--nav-height)); background: var(--color-bg-overlay-heavy); -webkit-backdrop-filter: blur(24px) saturate(120%); backdrop-filter: blur(24px) saturate(120%); z-index: 999; opacity: 0; pointer-events: none; transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1), transform 0.35s cubic-bezier(0.4, 0, 0.2, 1); transform: translateY(10px) scale(0.99); overscroll-behavior: none; touch-action: none; overflow: hidden; font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace; }
-  .mobile-menu::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--color-primary), transparent); opacity: 0.5; }
-  .mobile-menu.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
-  .mobile-menu-content { display: flex; flex-direction: column; padding: 2rem; gap: 0.5rem; max-width: 500px; margin: 0 auto; height: 100%; overflow: hidden; }
-  .mobile-header { color: var(--color-text-dim); font-size: 0.85rem; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--color-border); }
-  .mobile-header .prompt { color: var(--color-primary); }
-  .mobile-header .path { color: var(--color-accent-blue); }
-  .mobile-nav-link { display: flex; align-items: center; gap: 1rem; padding: 0.875rem 1rem; color: var(--color-text-secondary); text-decoration: none; font-size: 1rem; border-radius: 8px; transition: all 0.2s ease; opacity: 0; transform: translateX(-10px); }
-  .mobile-menu.open .mobile-nav-link { opacity: 1; transform: translateX(0); }
-  .mobile-menu.open .mobile-nav-link:nth-child(2) { transition-delay: 0.06s; }
-  .mobile-menu.open .mobile-nav-link:nth-child(3) { transition-delay: 0.12s; }
-  .mobile-menu.open .mobile-nav-link:nth-child(4) { transition-delay: 0.18s; }
-  .mobile-menu.open .mobile-nav-link:nth-child(5) { transition-delay: 0.24s; }
-  .mobile-menu.open .mobile-nav-link:nth-child(6) { transition-delay: 0.30s; }
-  .mobile-menu.open .mobile-nav-link:nth-child(7) { transition-delay: 0.36s; }
-  .mobile-menu.open .mobile-nav-link:nth-child(8) { transition-delay: 0.42s; }
-  .mobile-nav-link .perm { color: var(--color-text-dim); font-size: 0.75rem; min-width: 100px; }
-  .mobile-nav-link .link-name { color: var(--color-text-secondary); transition: color 0.2s ease; }
-  .mobile-nav-link:hover { background: var(--color-bg-elevated); }
-  .mobile-nav-link:hover .link-name { color: var(--color-primary); }
-  .mobile-nav-link.active { background: var(--color-primary-soft); border: 1px solid rgba(241, 196, 15, 0.25); }
-  .mobile-nav-link.active .link-name { color: var(--color-primary-hover); font-weight: 600; }
-  .mobile-radio-wrapper { display: flex; justify-content: center; padding-top: 0.7rem; border-top: 1px solid var(--color-border); }
-  @media (max-width: 768px) {
-    .nav-dropdown .radio-player-instance { display: none; }
+
+  @media (max-width: 1100px) { .nav-brand .nt-dots { display: none; } }
+  @media (max-width: 960px) and (min-width: 769px) {
+    .ps-at, .ps-host { display: none; }
+    .nav-link { padding-inline: 0.55rem; }
   }
-  .mobile-footer { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--color-border); color: var(--color-text-dim); font-size: 0.9rem; }
-  .mobile-footer .prompt { color: var(--color-primary); }
-  .mobile-footer .cursor { color: var(--color-primary); animation: blink 1s step-end infinite; }
-  @keyframes slideDown { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
   @media (max-width: 768px) {
-    .nav { padding: 0 1rem; }
-    .nav-links { display: none; }
-    .nav-divider { display: none; }
-    .mobile-menu-btn { display: flex; }
+    .nav { padding-inline: 0.6rem; }
+    .nav-primary { display: none; }
+    .nav-burger { display: grid; }
     .mobile-menu { display: block; }
-    .top-bar { padding: 0.5rem 1rem; }
   }
-  [data-theme='light'] .nav-link .link-prefix, .nav-dropdown-toggle .link-prefix { color: var(--color-text); }
-  [data-theme='light'] .nav-dropdown-toggle.active .link-prefix { color: var(--color-text); }
-  [data-theme='light'] .dropdown-link.active { background: #fff !important; }
-  [data-theme='light'] .nav { background: transparent; }
-  [data-theme='light'] .nav::before { background: rgba(245, 240, 229, 0.85); }
-  /* Mobile: an opaque bar instead of a live blur over the animated background. */
-  @media (max-width: 768px), (pointer: coarse) { .nav::before { background: rgb(10, 10, 10); -webkit-backdrop-filter: none; backdrop-filter: none; } [data-theme='light'] .nav::before { background: rgb(245, 240, 229); } }
-  [data-theme='light'] .nav-dropdown-panel { background: rgba(245, 240, 229, 0.88); }
-  [data-theme='light'] .nav-dropdown .radio-player-instance .radio-inner { background: rgba(255, 255, 255, 0.6); border-color: rgba(0, 0, 0, 0.08); }
+  @media (max-width: 380px) { .ps-at, .ps-host { display: none; } }
+  @media (max-width: 420px) { .nt-perm { display: none; } }
+  /* Phones: opaque bar instead of live blur over the animated background. */
+  @media (max-width: 768px), (pointer: coarse) {
+    .nav-shell, .nav.scrolled .nav-shell { background: var(--color-bg-darker); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav, .nt-cursor, body.radio-playing .nav-shell::after, body.radio-loading .nav-shell::after { animation: none; }
+    .nav-indicator, .nav-panel, .nt-ls li, .mobile-menu, .mobile-menu-inner, .nav-burger-lines span { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+  }
+
+  [data-theme='light'] .nav-shell { box-shadow: 0 12px 30px -22px rgba(60, 45, 0, 0.45); }
+  [data-theme='light'] .nav-shell::before { background: none; }
+  [data-theme='light'] .ps-user, [data-theme='light'] .nt-name, [data-theme='light'] .nav-link-prefix { color: #8a6a00; }
+  [data-theme='light'] .nt-ps { color: #15803d; }
+  [data-theme='light'] .nt-window { box-shadow: 0 30px 60px -24px rgba(60, 45, 0, 0.35); }
+  [data-theme='light'] .nav-indicator { background: color-mix(in srgb, var(--color-primary) 22%, #fff); }
 </style>
 
 <script>
+  let controller: AbortController | null = null;
+
   document.addEventListener('astro:page-load', () => {
-    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-    const mobileMenu = document.getElementById('mobile-menu');
-    const clock = document.getElementById('top-clock');
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
 
-    // Clock
-    if (clock) {
-      const updateClock = () => {
-        clock.textContent = new Date().toLocaleTimeString('en-US', { hour12: false });
+    const nav = document.getElementById('site-nav');
+    if (!nav) return;
+
+    // Solid bar once the page scrolls.
+    const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true, signal });
+
+    // Sliding indicator: rests on the active item, follows hover/focus.
+    const track = document.getElementById('nav-track');
+    const indicator = track?.querySelector<HTMLElement>('.nav-indicator');
+    if (track && indicator) {
+      const items = Array.from(track.querySelectorAll<HTMLElement>('.nav-link'));
+      const activeItem = () => items.find((el) => el.classList.contains('active')) ?? null;
+      const moveTo = (el: HTMLElement | null) => {
+        indicator.classList.toggle('is-visible', Boolean(el));
+        if (!el) return;
+        const box = el.getBoundingClientRect();
+        const origin = track.getBoundingClientRect().left + track.clientLeft;
+        indicator.style.setProperty('--ind-x', `${box.left - origin}px`);
+        indicator.style.setProperty('--ind-w', `${box.width}px`);
       };
-      updateClock();
-      setInterval(updateClock, 1000);
+      const rest = () => moveTo(activeItem());
+
+      // Place without animating on first paint, then enable transitions.
+      indicator.style.transition = 'none';
+      rest();
+      track.classList.add('is-ready');
+      requestAnimationFrame(() => indicator.style.removeProperty('transition'));
+
+      items.forEach((el) => {
+        el.addEventListener('pointerenter', () => moveTo(el), { signal });
+        el.addEventListener('focus', () => moveTo(el), { signal });
+      });
+      track.addEventListener('pointerleave', rest, { signal });
+      track.addEventListener('focusout', (e) => {
+        if (!track.contains(e.relatedTarget as Node | null)) rest();
+      }, { signal });
+      window.addEventListener('resize', rest, { signal });
+      document.fonts?.ready.then(() => { if (!signal.aborted) rest(); });
     }
 
-    // Desktop dropdown
-    const dropdown = document.getElementById('nav-dropdown');
-    const dropdownToggle = dropdown?.querySelector('.nav-dropdown-toggle');
-    const dropdownPanel = dropdown?.querySelector('.nav-dropdown-panel');
-
-    if (dropdown && dropdownToggle && dropdownPanel) {
-      dropdownToggle.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = dropdown.classList.toggle('open');
-        dropdownToggle.setAttribute('aria-expanded', String(isOpen));
-      });
-
-      // Close when clicking a link
-      dropdownPanel.querySelectorAll('.dropdown-link').forEach(link => {
-        link.addEventListener('click', () => {
-          dropdown.classList.remove('open');
-          dropdownToggle.setAttribute('aria-expanded', 'false');
-        });
-      });
-
-      // Close when clicking outside
-      document.addEventListener('click', (e) => {
-        if (!dropdown.contains(e.target)) {
-          dropdown.classList.remove('open');
-          dropdownToggle.setAttribute('aria-expanded', 'false');
-        }
-      });
-
-      // Close on Escape
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && dropdown.classList.contains('open')) {
-          dropdown.classList.remove('open');
-          dropdownToggle.setAttribute('aria-expanded', 'false');
-        }
-      });
+    // Desktop "more" panel.
+    const more = document.getElementById('nav-more');
+    const moreToggle = more?.querySelector<HTMLButtonElement>('.nav-more-toggle');
+    const morePanel = document.getElementById('nav-more-panel');
+    const setMore = (open: boolean, returnFocus = false) => {
+      if (!more || !moreToggle || !morePanel) return;
+      more.classList.toggle('open', open);
+      moreToggle.setAttribute('aria-expanded', String(open));
+      morePanel.inert = !open;
+      if (!open && returnFocus) moreToggle.focus();
+    };
+    if (more && moreToggle && morePanel) {
+      moreToggle.addEventListener('click', () => setMore(!more.classList.contains('open')), { signal });
+      morePanel.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMore(false), { signal }));
+      document.addEventListener('pointerdown', (e) => {
+        if (more.classList.contains('open') && !more.contains(e.target as Node)) setMore(false);
+      }, { signal });
+      more.addEventListener('focusout', (e) => {
+        if (more.classList.contains('open') && !more.contains(e.relatedTarget as Node | null)) setMore(false);
+      }, { signal });
     }
 
-    if (mobileMenuBtn && mobileMenu) {
-      const preventScroll = (e) => e.preventDefault();
-
-      mobileMenuBtn.addEventListener('click', () => {
-        const isOpen = mobileMenu.classList.toggle('open');
-        mobileMenuBtn.classList.toggle('menu-open', isOpen);
-        mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
-
-        if (isOpen) {
-          const scrollY = window.scrollY;
-          const html = document.documentElement;
-          const body = document.body;
-
-          html.style.overflow = 'hidden';
-          html.style.height = '100%';
-          html.style.overscrollBehavior = 'none';
-          html.style.touchAction = 'none';
-
-          body.style.position = 'fixed';
-          body.style.top = `-${scrollY}px`;
-          body.style.width = '100%';
-          body.style.height = '100%';
-          body.style.overscrollBehavior = 'none';
-
-          mobileMenu.addEventListener('touchmove', preventScroll, { passive: false });
-          document.addEventListener('touchmove', preventScroll, { passive: false });
-        } else {
-          const scrollY = Math.abs(parseInt(document.body.style.top || '0', 10));
-          const html = document.documentElement;
-
-          html.style.overflow = '';
-          html.style.height = '';
-          html.style.overscrollBehavior = '';
-          html.style.touchAction = '';
-
-          document.body.style.position = '';
-          document.body.style.top = '';
-          document.body.style.width = '';
-          document.body.style.height = '';
-          document.body.style.overscrollBehavior = '';
-
-          mobileMenu.removeEventListener('touchmove', preventScroll);
-          document.removeEventListener('touchmove', preventScroll);
-          window.scrollTo(0, scrollY);
-        }
-      });
-
-      const mobileLinks = mobileMenu.querySelectorAll('.mobile-nav-link');
-      mobileLinks.forEach(link => {
-        link.addEventListener('click', () => {
-          mobileMenu.classList.remove('open');
-          mobileMenuBtn.classList.remove('menu-open');
-          mobileMenuBtn.setAttribute('aria-expanded', 'false');
-
-          const scrollY = Math.abs(parseInt(document.body.style.top || '0', 10));
-          const html = document.documentElement;
-
-          html.style.overflow = '';
-          html.style.height = '';
-          html.style.overscrollBehavior = '';
-          html.style.touchAction = '';
-
-          document.body.style.position = '';
-          document.body.style.top = '';
-          document.body.style.width = '';
-          document.body.style.height = '';
-          document.body.style.overscrollBehavior = '';
-
-          mobileMenu.removeEventListener('touchmove', preventScroll);
-          document.removeEventListener('touchmove', preventScroll);
-          window.scrollTo(0, scrollY);
-        });
-      });
+    // Mobile drawer.
+    const burger = document.getElementById('mobile-menu-btn') as HTMLButtonElement | null;
+    const drawer = document.getElementById('mobile-menu');
+    let savedScroll = 0;
+    const lockScroll = (lock: boolean) => {
+      const { style } = document.body;
+      if (lock) {
+        savedScroll = window.scrollY;
+        document.documentElement.style.overflow = 'hidden';
+        Object.assign(style, { position: 'fixed', top: `-${savedScroll}px`, width: '100%' });
+      } else {
+        document.documentElement.style.overflow = '';
+        Object.assign(style, { position: '', top: '', width: '' });
+        window.scrollTo(0, savedScroll);
+      }
+    };
+    const isDrawerOpen = () => Boolean(drawer?.classList.contains('open'));
+    const setDrawer = (open: boolean, returnFocus = false) => {
+      if (!burger || !drawer || open === isDrawerOpen()) return;
+      drawer.classList.toggle('open', open);
+      drawer.inert = !open;
+      burger.setAttribute('aria-expanded', String(open));
+      burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      lockScroll(open);
+      if (open) drawer.querySelector<HTMLElement>('.mobile-link')?.focus({ preventScroll: true });
+      else if (returnFocus) burger.focus();
+    };
+    if (burger && drawer) {
+      burger.addEventListener('click', () => setDrawer(!isDrawerOpen()), { signal });
+      drawer.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setDrawer(false), { signal }));
+      drawer.addEventListener('click', (e) => { if (e.target === drawer) setDrawer(false, true); }, { signal });
+      const desktop = window.matchMedia('(min-width: 769px)');
+      desktop.addEventListener('change', (e) => { if (e.matches) setDrawer(false); }, { signal });
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (more?.classList.contains('open')) setMore(false, true);
+      if (isDrawerOpen()) setDrawer(false, true);
+    }, { signal });
+
+    // Leave no locked scroll behind on navigation.
+    document.addEventListener('astro:before-swap', () => { if (isDrawerOpen()) setDrawer(false); }, { signal, once: true });
   });
 </script>
