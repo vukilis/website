@@ -1,0 +1,92 @@
+---
+// Global "V" monogram behind every page (the original Cinzel glyph).
+// Performance contract: the glyph is rasterised once onto its own layer;
+// afterwards only `opacity` (breathing) and a small 2D `transform` (sway)
+// animate, both on the compositor. No 3D perspective, filters or blend modes.
+// An opacity fade-in plays on every page load and client-side navigation.
+---
+
+<div class="vendetta-bg" aria-hidden="true">
+  <div class="v-reveal">
+    <div class="v-monogram">
+      <span>V</span>
+    </div>
+  </div>
+</div>
+<script is:inline>
+  // While the first-visit loader is still on screen, hold the fade until it lifts.
+  if (document.getElementById('app-loader')) {
+    document.currentScript.previousElementSibling.classList.add('v-wait');
+  }
+</script>
+
+<style is:global>
+  .vendetta-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+    contain: strict;
+  }
+
+  /* Fade-in on every load. The element is re-created on each navigation, so
+     it replays; .v-wait (set while the 2s first-visit loader is up) delays it
+     until the loader lifts. */
+  .v-reveal {
+    position: absolute;
+    inset: 0;
+    animation: vReveal 2.4s ease-out 0.15s backwards;
+  }
+  .v-wait .v-reveal { animation-delay: 2.1s; }
+
+  @keyframes vReveal {
+    from { opacity: 0; }
+  }
+
+  .v-monogram {
+    position: absolute;
+    left: 50%;
+    top: 60%;
+    font-family: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif;
+    font-size: clamp(40rem, 95vw, 110rem);
+    font-weight: 900;
+    line-height: 0.8;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(241, 196, 15, 0.06);
+    transform: translate3d(-50%, -50%, 0);
+    animation:
+      vBreathe 14s ease-in-out infinite,
+      vSway 32s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+  }
+  .v-monogram span {
+    display: block;
+    background: radial-gradient(ellipse at 50% 30%, rgba(241, 196, 15, 0.04), transparent 60%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  [data-theme="light"] .v-monogram { -webkit-text-stroke: 1px rgba(212, 168, 14, 0.12); }
+  [data-theme="light"] .v-monogram span { background-image: radial-gradient(ellipse at 50% 30%, rgba(212, 168, 14, 0.05), transparent 60%); }
+
+  /* Slow, shallow breathing: never fully fades, so there is no "blink". */
+  @keyframes vBreathe {
+    0%, 100% { opacity: 0.7; }
+    50% { opacity: 1; }
+  }
+  /* A barely-there drift and lean instead of the old 3D tilt. */
+  @keyframes vSway {
+    from { transform: translate3d(-50%, -50%, 0) rotate(-0.8deg); }
+    to { transform: translate3d(-50%, -51.5%, 0) rotate(0.8deg); }
+  }
+
+  /* Touch / small screens: breathing only. */
+  @media (pointer: coarse), (max-width: 768px) {
+    .v-monogram { animation: vBreathe 14s ease-in-out infinite; will-change: opacity; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .v-reveal,
+    .v-monogram { animation: none !important; will-change: auto; }
+  }
+</style>

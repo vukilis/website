@@ -388,10 +388,6 @@ const accentStart = manifestoWords.findIndex((word) => word === 'all');
   @keyframes marqueeDriftReverse { from { transform: translate3d(-16vw, 0, 0); } to { transform: translate3d(0, 0, 0); } }
   @keyframes headerParallax { from { translate: 0 28px; } to { translate: 0 -28px; } }
 
-  /* ============ V FOR VENDETTA ATMOSPHERE ============ */
-  .vendetta-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-
-  /* Giant 3D V monogram is now global (defined in src/styles/global.css) */
 /* ============ SECTION HEADING ============ */
   .section-header { display: flex; flex-direction: column; text-align: center; margin-bottom: 3.5rem; position: relative; }
   .eyebrow { display: inline-block; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.8rem; color: var(--color-accent-purple); letter-spacing: 0.1em; margin-bottom: 0.75rem; text-transform: lowercase; text-shadow: 0 0 12px rgba(241, 196, 15, 0.4); }
@@ -521,7 +517,6 @@ const accentStart = manifestoWords.findIndex((word) => word === 'all');
   [data-theme="light"] .btn-secondary { border-color: rgba(100, 84, 21, 0.25); }
   [data-theme="light"] .btn-secondary:hover { border-color: transparent; }
   [data-theme="light"] .stat-flame { background: radial-gradient(ellipse at center, rgba(212, 168, 14, 0.5) 0%, transparent 70%); }
-  [data-theme="light"] .vendetta-mask { filter: drop-shadow(0 0 30px rgba(212, 168, 14, 0.3)); opacity: 0.08; }
 </style>
 
 <script>
