@@ -196,7 +196,8 @@ const moreActive = extra.some((item) => item.active);
     background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
     opacity: 0.4; transition: opacity 0.3s ease; pointer-events: none;
   }
-  body.radio-loading .nav-shell::after { opacity: 1; animation: navLoadingPulse 1s ease-in-out infinite; }
+  /* Tuning: a short light segment sweeps along the edge. */
+  body.radio-loading .nav-shell::after { opacity: 1; background: linear-gradient(90deg, transparent, var(--color-primary-hover), transparent) no-repeat; background-size: 32% 100%; animation: navTuning 1.5s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
   body.radio-playing .nav-shell::after { opacity: 1; background: linear-gradient(90deg, transparent, var(--term-green), var(--color-primary), var(--term-green), transparent); background-size: 200% 100%; animation: navAudioWave 2.5s linear infinite; }
   body.radio-error .nav-shell::after { opacity: 1; background: linear-gradient(90deg, transparent, #f87171, transparent); }
 
@@ -343,7 +344,7 @@ const moreActive = extra.some((item) => item.active);
   @keyframes navDrop { from { transform: translateY(-110%); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes navBlink { 50% { opacity: 0; } }
   @keyframes navAudioWave { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
-  @keyframes navLoadingPulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+  @keyframes navTuning { from { background-position: -60% 0; } to { background-position: 160% 0; } }
 
   @media (max-width: 1100px) { .nav-brand .nt-dots { display: none; } }
   @media (max-width: 960px) and (min-width: 769px) {
@@ -364,6 +365,7 @@ const moreActive = extra.some((item) => item.active);
   }
   @media (prefers-reduced-motion: reduce) {
     .nav, .nt-cursor, body.radio-playing .nav-shell::after, body.radio-loading .nav-shell::after { animation: none; }
+    body.radio-loading .nav-shell::after { background-size: 100% 100%; }
     .nav-indicator, .nav-panel, .nt-ls li, .mobile-menu, .mobile-menu-inner, .nav-burger-lines span { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
   }
 
