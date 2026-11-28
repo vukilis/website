@@ -5,6 +5,7 @@ import MusicHeader from '../../../components/music/MusicHeader.astro';
 import MusicFilterBar from '../../../components/music/MusicFilterBar.astro';
 import MusicCard from '../../../components/music/MusicCard.astro';
 import MusicModal from '../../../components/music/MusicModal.astro';
+import ProjectsMotion from '../../../components/projects/ProjectsMotion.astro';
 import { getCollection } from 'astro:content';
 import '../../../styles/music/layout.css';
 
@@ -17,6 +18,12 @@ for (const t of tracks) {
     categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
   }
 }
+
+const stats = [
+  { label: 'Tracks', value: tracks.length },
+  { label: 'Genres', value: new Set(tracks.flatMap(t => (t.data.tags ?? []).map(tag => tag.toLowerCase()))).size },
+  { label: 'Since', value: Math.min(...tracks.map(t => t.data.year)), count: false },
+];
 
 const categories = [
   { id: "all", label: "All Tracks", count: tracks.length },
@@ -36,8 +43,9 @@ const categories = [
   <Navigation />
 
   <main class="design-page" id="main-content">
+    <ProjectsMotion />
     <div class="container">
-      <MusicHeader />
+      <MusicHeader stats={stats} />
 
       <MusicFilterBar categories={categories} />
 
@@ -112,6 +120,10 @@ const categories = [
           }
         }
 
+        function reflow() {
+          document.dispatchEvent(new CustomEvent('projects:reflow'));
+        }
+
         function setSort(nextSort) {
           currentSort = nextSort;
           updateSortUI();
@@ -120,6 +132,7 @@ const categories = [
           } else {
             restoreOriginalOrder();
           }
+          reflow();
         }
 
         filterChips.forEach(function(chip) {
@@ -135,6 +148,7 @@ const categories = [
             chip.setAttribute('aria-selected', 'true');
             applyFilter();
             if (currentSort) applySort();
+            reflow();
           });
         });
 

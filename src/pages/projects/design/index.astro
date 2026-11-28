@@ -5,6 +5,7 @@ import DesignHeader from '../../../components/design/DesignHeader.astro';
 import DesignFilterBar from '../../../components/design/DesignFilterBar.astro';
 import DesignArtworkCard from '../../../components/design/DesignArtworkCard.astro';
 import ArtworkModal from '../../../components/design/ArtworkModal.astro';
+import ProjectsMotion from '../../../components/projects/ProjectsMotion.astro';
 import { getCollection } from 'astro:content';
 import '../../../styles/design/layout.css';
 
@@ -24,6 +25,12 @@ for (const i of items) {
   }
 }
 
+const stats = [
+  { label: 'Arts', value: items.length },
+  { label: 'Videos', value: items.filter(i => i.data.type === 'VIDEO').length },
+  { label: 'Since', value: Math.min(...items.map(i => i.data.year)), count: false },
+];
+
 const categories = [
   { id: "all", label: "All Works", count: items.length },
   ...Array.from(new Set(items.flatMap(i => i.data.cat))).map(cat => ({
@@ -42,8 +49,9 @@ const categories = [
   <Navigation />
 
   <main class="design-page" id="main-content">
+    <ProjectsMotion />
     <div class="container">
-      <DesignHeader />
+      <DesignHeader stats={stats} />
 
       <DesignFilterBar categories={categories} />
 
@@ -112,6 +120,7 @@ const categories = [
           chip.classList.add('active');
           chip.setAttribute('aria-selected', 'true');
           applyFilter();
+          document.dispatchEvent(new CustomEvent('projects:reflow'));
         });
       });
 

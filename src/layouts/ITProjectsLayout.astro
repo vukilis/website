@@ -4,7 +4,8 @@ import Navigation from '../components/Navigation.astro';
 import ProjectFilter from '../components/projects/ProjectFilter.astro';
 import ProjectCard from '../components/projects/ProjectCard.astro';
 import Pagination from '../components/other/Pagination.astro';
-import Icon from '../components/other/Icon.astro';
+import ProjectsMotion from '../components/projects/ProjectsMotion.astro';
+import ITHeader from '../components/projects/ITHeader.astro';
 import '../styles/projects/layout.css';
 import '../styles/projects/filter.css';
 
@@ -13,13 +14,20 @@ interface Props {
   allProjectsForFilter: any[];
   activeCategory: string | undefined;
   title: string;
+  categoryName?: string | undefined;
   subtitle: string;
   paginationBaseUrl: string;
   noResultsExtra?: string;
   keywords?: string;
 }
 
-const { page, allProjectsForFilter, activeCategory, title, subtitle, paginationBaseUrl, noResultsExtra, keywords } = Astro.props;
+const { page, allProjectsForFilter, activeCategory, categoryName, subtitle, paginationBaseUrl, noResultsExtra, keywords } = Astro.props;
+
+const stats = [
+  { label: 'Projects', value: allProjectsForFilter.length },
+  { label: 'Active', value: allProjectsForFilter.filter((p) => p.data.status === 'active').length },
+  { label: 'Open source', value: allProjectsForFilter.filter((p) => p.data.github).length },
+];
 ---
 
 <BaseLayout title="IT Projects | Vuk1lis"
@@ -29,20 +37,10 @@ const { page, allProjectsForFilter, activeCategory, title, subtitle, paginationB
   <Navigation />
 
   <main class="projects-page" id="main-content">
+    <ProjectsMotion />
     <div class="container">
 
-      <header class="projects-header">
-        <div class="header-top-nav">
-          <a href="/projects/" class="back-link">
-            <Icon name="arrow-left" /> Back to Projects
-          </a>
-        </div>
-
-        <h1 class="page-title">{title}</h1>
-        <p class="page-subtitle">
-          {subtitle}
-        </p>
-      </header>
+      <ITHeader category={categoryName} subtitle={subtitle} stats={stats} />
 
       <ProjectFilter allProjects={allProjectsForFilter} activeCategory={activeCategory} baseUrl="/projects/it/" />
 

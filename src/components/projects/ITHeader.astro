@@ -1,0 +1,97 @@
+---
+import '../../styles/projects/showcase-header.css';
+import Icon from '../other/Icon.astro';
+
+interface Props {
+  category?: string | undefined;
+  subtitle: string;
+  stats: { label: string; value: number; count?: boolean }[];
+}
+
+const { category, subtitle, stats } = Astro.props;
+---
+<header class="design-header showcase showcase--it">
+  <div class="header-top-nav">
+    <a href="/projects/" class="back-link">
+      <svg class="back-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      Back to Projects
+    </a>
+  </div>
+
+  <section class="showcase-hero" aria-labelledby="it-title">
+    <div class="showcase-bg" aria-hidden="true">
+      <span class="showcase-aura"></span>
+      <span class="showcase-gridlines"></span>
+      <span class="showcase-watermark">&lt;IT/&gt;</span>
+      <svg class="showcase-deco" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1">
+        <circle cx="100" cy="100" r="92" stroke-dasharray="2 6"/>
+        <circle cx="100" cy="100" r="58"/>
+        <path d="M100 42 L150 129 L50 129 Z" stroke-dasharray="3 4"/>
+        <path d="M100 42 V100 M150 129 L100 100 M50 129 L100 100"/>
+        <circle cx="100" cy="100" r="9"/>
+        <circle cx="100" cy="100" r="3" fill="currentColor"/>
+        <circle cx="100" cy="42" r="5" fill="currentColor"/>
+        <circle cx="150" cy="129" r="5" fill="currentColor"/>
+        <circle cx="50" cy="129" r="5" fill="currentColor"/>
+        <circle cx="100" cy="8" r="2.5" fill="currentColor"/>
+      </svg>
+    </div>
+
+    <div class="showcase-main">
+      <div class="header-titles">
+        <div class="proj-ornament proj-ornament--start" aria-hidden="true">
+          <span class="proj-ornament-glyph">&gt;<span class="proj-caret"></span></span>
+          <span class="showcase-kicker">{category ? 'Projects / IT / Category' : 'Projects / IT'}</span>
+        </div>
+        <h1 class="page-title" id="it-title">
+          IT Projects{category
+            ? <span class="title-sub"> / {category}</span>
+            : <span class="title-dot">.</span>}
+        </h1>
+        <p class="page-subtitle">{subtitle}</p>
+        <dl class="showcase-stats">
+          {stats.map((s, i) => (
+            <div class="showcase-stat" style={`--i:${i}`}>
+              <dt>{s.label}</dt>
+              <dd data-count={s.count === false ? undefined : s.value}>{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div class="intro-cards">
+        <div class="intro-card">
+          <div class="intro-card-icon"><Icon name="server" /></div>
+          <div class="intro-card-content">
+            <span class="intro-card-title">Linux &amp; Windows</span>
+            <span class="intro-card-text">Tooling, scripts and automation</span>
+          </div>
+        </div>
+        <div class="intro-card">
+          <div class="intro-card-icon"><Icon name="network-wired" /></div>
+          <div class="intro-card-content">
+            <span class="intro-card-title">Homelab &amp; Web</span>
+            <span class="intro-card-text">Self-hosted experiments and web apps</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="intro-highlight">
+    <div class="intro-highlight-icon">
+      <Icon name="github" style="brands" />
+    </div>
+    <div class="intro-highlight-content">
+      <div class="intro-highlight-header">
+        <span class="intro-highlight-title">Open Source First</span>
+        <a href="https://github.com/vukilis" target="_blank" rel="noopener noreferrer" class="intro-highlight-link">
+          GitHub <Icon name="arrow-up-right-from-square" />
+        </a>
+      </div>
+      <p class="intro-highlight-text">
+        Most of these projects are public. Browse the code, open an issue, or fork whatever helps your own setup.
+      </p>
+    </div>
+  </div>
+</header>

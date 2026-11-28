@@ -1,43 +1,75 @@
 ---
-import '../../styles/music/header.css';
+import '../../styles/projects/showcase-header.css';
 import Icon from '../other/Icon.astro';
+
+interface Props {
+  stats: { label: string; value: number; count?: boolean }[];
+}
+
+const { stats } = Astro.props;
 ---
-<header class="design-header">
+<header class="design-header showcase">
   <div class="header-top-nav">
     <a href="/projects/" class="back-link">
-      <Icon name="arrow-left" /> Back to Projects
+      <svg class="back-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      Back to Projects
     </a>
   </div>
 
-  <div class="header-main-content">
-    <div class="header-titles">
-      <h1 class="page-title">Music</h1>
-      <p class="page-subtitle">
-        Song writing, AI sound design and music projects.
-      </p>
+  <section class="showcase-hero" aria-labelledby="music-title">
+    <div class="showcase-bg" aria-hidden="true">
+      <span class="showcase-aura"></span>
+      <span class="showcase-gridlines"></span>
+      <span class="showcase-watermark">MUSIC</span>
+      <svg class="showcase-deco" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1">
+        <circle cx="100" cy="100" r="94"/>
+        <circle cx="100" cy="100" r="80" stroke-dasharray="1 4"/>
+        <circle cx="100" cy="100" r="66"/>
+        <circle cx="100" cy="100" r="52" stroke-dasharray="1 4"/>
+        <circle cx="100" cy="100" r="30"/>
+        <circle cx="100" cy="100" r="4" fill="currentColor"/>
+        <path d="M100 6 A94 94 0 0 1 178 50" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
     </div>
 
-    <div class="intro-cards">
-      <div class="intro-card">
-        <div class="intro-card-icon">
-          <Icon name="music" />
+    <div class="showcase-main">
+      <div class="header-titles">
+        <div class="proj-ornament proj-ornament--start" aria-hidden="true">
+          <span class="proj-ornament-glyph proj-eq"><i></i><i></i><i></i><i></i></span>
+          <span class="showcase-kicker">Projects / Music</span>
         </div>
-        <div class="intro-card-content">
-          <span class="intro-card-title">Expression</span>
-          <span class="intro-card-text">A moment of inspiration</span>
-        </div>
+        <h1 class="page-title" id="music-title">Music<span class="title-dot">.</span></h1>
+        <p class="page-subtitle">
+          Song writing, AI sound design and music projects.
+        </p>
+        <dl class="showcase-stats">
+          {stats.map((s, i) => (
+            <div class="showcase-stat" style={`--i:${i}`}>
+              <dt>{s.label}</dt>
+              <dd data-count={s.count === false ? undefined : s.value}>{s.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-      <div class="intro-card">
-        <div class="intro-card-icon">
-          <Icon name="wand-magic-sparkles" />
+
+      <div class="intro-cards">
+        <div class="intro-card">
+          <div class="intro-card-icon"><Icon name="music" /></div>
+          <div class="intro-card-content">
+            <span class="intro-card-title">Expression</span>
+            <span class="intro-card-text">A moment of inspiration</span>
+          </div>
         </div>
-        <div class="intro-card-content">
-          <span class="intro-card-title">AI</span>
-          <span class="intro-card-text">Helping me create music</span>
+        <div class="intro-card">
+          <div class="intro-card-icon"><Icon name="wand-magic-sparkles" /></div>
+          <div class="intro-card-content">
+            <span class="intro-card-title">AI</span>
+            <span class="intro-card-text">Helping me create music</span>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
   <div class="intro-highlight">
     <div class="intro-highlight-icon">

@@ -1,0 +1,489 @@
+/* ============================================
+   SHOWCASE HEADER (design + music)
+   A framed hero panel: aura, faint grid, outlined watermark word and a slow
+   per-page ornament behind the title, stats and intro tiles, followed by the
+   highlight ribbon. Everything decorative is static paint or a transform on
+   its own box, so it stays on the compositor.
+   ============================================ */
+
+.showcase {
+  --sc-gold: var(--color-primary);
+  --sc-line: rgba(241, 196, 15, 0.18);
+  --sc-panel: linear-gradient(160deg, color-mix(in srgb, var(--color-bg-card) 92%, transparent) 0%, color-mix(in srgb, var(--color-bg-darker) 88%, transparent) 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 1200px;
+  margin: 0 auto 2.75rem;
+}
+
+[data-theme="light"] .showcase {
+  --sc-line: rgba(212, 168, 14, 0.28);
+  --sc-panel: linear-gradient(160deg, #fffdf6 0%, var(--color-bg-darker) 100%);
+}
+
+/* ---------- Hero panel ---------- */
+.showcase-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  border: 1px solid var(--sc-line);
+  border-radius: 1.5rem;
+  background: var(--sc-panel);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 30px 60px -40px rgba(0, 0, 0, 0.8);
+}
+
+/* Gold hairline along the top edge */
+.showcase-hero::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--sc-gold), transparent);
+  opacity: 0.7;
+}
+
+[data-theme="light"] .showcase-hero {
+  box-shadow: inset 0 1px 0 #fff, 0 24px 50px -36px rgba(107, 79, 0, 0.35);
+}
+
+.showcase-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.showcase-aura {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(42rem 26rem at 0% 0%, rgba(241, 196, 15, 0.13), transparent 65%),
+    radial-gradient(30rem 20rem at 100% 100%, rgba(241, 196, 15, 0.07), transparent 70%);
+}
+
+.showcase-gridlines {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(241, 196, 15, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(241, 196, 15, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 90% at 75% 40%, #000 10%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 90% at 75% 40%, #000 10%, transparent 75%);
+}
+
+[data-theme="light"] .showcase-gridlines {
+  background-image:
+    linear-gradient(rgba(107, 79, 0, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(107, 79, 0, 0.07) 1px, transparent 1px);
+}
+
+/* Huge outlined word, bottom right */
+.showcase-watermark {
+  position: absolute;
+  right: -0.04em;
+  bottom: -0.22em;
+  font-family: var(--font-heading);
+  font-size: clamp(5rem, 16vw, 13rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(241, 196, 15, 0.16);
+  white-space: nowrap;
+  user-select: none;
+}
+
+[data-theme="light"] .showcase-watermark { -webkit-text-stroke-color: rgba(107, 79, 0, 0.14); }
+
+/* Per-page ornament (geometry / vinyl), top right */
+.showcase-deco {
+  position: absolute;
+  top: -3.5rem;
+  right: -3rem;
+  width: clamp(12rem, 26vw, 19rem);
+  height: auto;
+  color: var(--sc-gold);
+  opacity: 0.35;
+}
+
+[data-theme="light"] .showcase-deco { color: var(--color-accent-purple); opacity: 0.22; }
+
+/* ---------- Layout ---------- */
+.showcase-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: center;
+}
+
+.showcase .header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: left;
+}
+
+.showcase-kicker {
+  font-family: var(--font-heading);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+}
+
+.showcase .page-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(3rem, 7.5vw, 5.25rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  color: var(--color-text);
+}
+
+.showcase .title-dot { color: var(--sc-gold); }
+
+/* Category pages: "IT Projects / Linux" keeps the full heading, the
+   category reads as a lighter gold suffix. */
+.showcase .title-sub {
+  font-size: 0.55em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--sc-gold);
+  white-space: nowrap;
+}
+
+[data-theme="light"] .showcase .title-sub { color: var(--color-accent-purple); }
+
+.showcase .page-subtitle {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--color-text-dim);
+}
+
+/* ---------- Stats ---------- */
+.showcase-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 0;
+  margin: 0.75rem 0 0;
+}
+
+.showcase-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.15rem;
+  padding: 0 1.5rem;
+  border-left: 1px solid var(--sc-line);
+}
+
+.showcase-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.showcase-stat dd {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, var(--color-primary-hover), var(--color-primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme="light"] .showcase-stat dd {
+  background: linear-gradient(180deg, var(--color-primary-hover), var(--color-accent-purple));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.showcase-stat dt {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Intro tiles ---------- */
+.showcase .intro-cards {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.showcase .intro-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--color-bg-card) 72%, transparent);
+  color: var(--color-text-dim);
+  text-align: left;
+  transition: transform 0.4s cubic-bezier(0.34, 1.45, 0.64, 1), border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.showcase .intro-card:hover {
+  transform: translateX(4px);
+  border-color: rgba(241, 196, 15, 0.38);
+  background: color-mix(in srgb, var(--color-bg-card) 88%, transparent);
+  box-shadow: 0 14px 30px -20px var(--color-shadow);
+}
+
+.showcase .intro-card-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 0.8rem;
+  background: linear-gradient(135deg, rgba(241, 196, 15, 0.22), rgba(241, 196, 15, 0.06));
+  border: 1px solid rgba(241, 196, 15, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 160, 0.2);
+  color: var(--color-primary);
+  font-size: 1rem;
+  transition: transform 0.4s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.showcase .intro-card:hover .intro-card-icon { transform: rotate(-8deg) scale(1.08); }
+
+[data-theme="light"] .showcase .intro-card-icon { color: var(--color-accent-purple); }
+
+.showcase .intro-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.showcase .intro-card-title {
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.showcase .intro-card-text {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Highlight ribbon ---------- */
+.showcase .intro-highlight {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.1rem 1.35rem 1.1rem 1.5rem;
+  border: 1px solid rgba(241, 196, 15, 0.25);
+  border-radius: 1rem;
+  background: linear-gradient(120deg, rgba(241, 196, 15, 0.1), rgba(241, 196, 15, 0.03) 60%);
+  color: var(--color-text);
+  text-align: left;
+}
+
+/* Gold accent bar on the leading edge */
+.showcase .intro-highlight::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.9rem;
+  bottom: 0.9rem;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--color-primary-hover), var(--color-primary));
+  box-shadow: 0 0 14px var(--color-shadow);
+}
+
+[data-theme="light"] .showcase .intro-highlight {
+  background: linear-gradient(120deg, rgba(241, 196, 15, 0.16), rgba(241, 196, 15, 0.05) 60%);
+  border-color: rgba(212, 168, 14, 0.35);
+}
+
+.showcase .intro-highlight-icon {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, rgba(241, 196, 15, 0.28), rgba(241, 196, 15, 0.1));
+  border: 1px solid rgba(241, 196, 15, 0.4);
+  color: var(--color-primary);
+  font-size: 1.05rem;
+}
+
+[data-theme="light"] .showcase .intro-highlight-icon { color: var(--color-accent-purple); }
+
+.showcase .intro-highlight-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.showcase .intro-highlight-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.showcase .intro-highlight-title {
+  font-family: var(--font-heading);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.showcase .intro-highlight-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid rgba(241, 196, 15, 0.35);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-accent-purple);
+  text-decoration: none;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.showcase .intro-highlight-link:hover {
+  background: rgba(241, 196, 15, 0.14);
+  border-color: rgba(241, 196, 15, 0.6);
+  color: var(--color-text);
+}
+
+.showcase .intro-highlight-text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--color-text-dim);
+}
+
+.showcase .intro-highlight-text a {
+  color: var(--color-accent-purple);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.showcase .intro-highlight-text a:hover { text-decoration: underline; }
+
+.showcase :is(.intro-highlight-link, .intro-highlight-text a):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.showcase .header-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Motion hooks (armed by ProjectsMotion) ---------- */
+.projects-motion .showcase-hero {
+  animation: pmPop 1s var(--pm-expo) 0.05s backwards;
+}
+
+.projects-motion .showcase-watermark {
+  animation: scWatermarkIn 1.6s var(--pm-expo) 0.3s backwards;
+}
+
+.projects-motion .showcase-deco {
+  animation: scSpin 90s linear infinite;
+}
+
+.projects-motion .showcase-stat {
+  animation: pmRise 0.8s var(--pm-expo) backwards;
+  animation-delay: calc(0.7s + var(--i, 0) * 0.1s);
+}
+
+@supports (animation-timeline: view()) {
+  /* Watermark drifts sideways as the header scrolls away (`translate`
+     property, so it composes with the entrance `transform`). */
+  .projects-motion .showcase-bg {
+    animation: scDrift linear both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+}
+
+@keyframes scWatermarkIn {
+  from { opacity: 0; transform: translate3d(8%, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes scSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes scDrift {
+  to { translate: -6% 0; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .showcase-main { grid-template-columns: 1fr; }
+  .showcase .intro-cards { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+  .showcase { gap: 1rem; margin-bottom: 2rem; }
+  .showcase-hero { border-radius: 1.15rem; }
+  .showcase-deco { width: 11rem; top: -3rem; right: -3.5rem; }
+  .showcase-stat { padding: 0 1rem; }
+  .showcase .intro-highlight { flex-direction: column; gap: 0.75rem; }
+  .projects-motion .showcase-deco { animation: none; }
+}
+
+@media (max-width: 520px) {
+  .showcase .intro-cards { grid-template-columns: 1fr; }
+
+  /* Keep the three stats on one row with dividers intact */
+  .showcase-stats {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+  }
+
+  .showcase-stat { padding: 0 0.8rem; }
+  .showcase-stat dt { font-size: 0.6rem; letter-spacing: 0.1em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase .intro-card,
+  .showcase .intro-card-icon { transition: none; }
+  .showcase .intro-card:hover,
+  .showcase .intro-card:hover .intro-card-icon { transform: none; }
+}
