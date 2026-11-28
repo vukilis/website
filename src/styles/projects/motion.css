@@ -1,0 +1,492 @@
+/* ============================================
+   PROJECTS MOTION SYSTEM
+   Scoped to `main.projects-motion` (added by ProjectsMotion.astro) so the
+   pages render fully static without JS or with reduced motion.
+   - Entrances: IntersectionObserver toggles `.is-in` (+ `.is-settling` while
+     the long entrance transition runs, so hover transitions stay intact).
+   - Scrubbed effects: CSS scroll-driven animations (progressive).
+   Only transform / opacity animate, so it stays on the compositor.
+   ============================================ */
+
+main {
+  --pm-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --pm-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --pm-snap: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* The motion system replaces the old whole-page fade (one big layer). */
+main.projects-motion { animation: none; }
+
+/* Held behind the first-visit loader: every intro keyframe waits on frame 0. */
+.projects-motion.pm-hold *,
+.projects-motion.pm-hold *::before,
+.projects-motion.pm-hold *::after {
+  animation-play-state: paused !important;
+}
+
+/* ---------- Scroll progress (scroll-driven only) ---------- */
+.proj-progress {
+  position: fixed;
+  top: var(--nav-height);
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 40;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, transparent, var(--color-primary) 30%, var(--color-accent-purple));
+  box-shadow: 0 0 12px var(--color-shadow);
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .proj-progress {
+    display: block;
+    animation: pmProgress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+/* ---------- Header ornament ---------- */
+.proj-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  margin: 0 auto 1rem;
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.proj-ornament::before,
+.proj-ornament::after {
+  content: '';
+  width: clamp(2.5rem, 10vw, 5.5rem);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-primary));
+}
+
+.proj-ornament::after {
+  background: linear-gradient(90deg, var(--color-primary), transparent);
+}
+
+/* Left-aligned headers (design / music): one trailing line only */
+.proj-ornament--start {
+  justify-content: flex-start;
+  margin: 0 0 0.35rem;
+}
+
+.proj-ornament--start::before { display: none; }
+
+[data-theme="light"] .proj-ornament { color: var(--color-accent-purple); }
+
+/* Music: tiny equalizer instead of a glyph */
+.proj-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 0.9rem;
+}
+
+.proj-eq i {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: 50% 100%;
+  transform: scaleY(0.4);
+}
+
+.projects-motion .proj-eq i {
+  animation: pmEq 1.1s ease-in-out infinite alternate;
+}
+
+.projects-motion .proj-eq i:nth-child(2) { animation-delay: -0.35s; animation-duration: 0.9s; }
+.projects-motion .proj-eq i:nth-child(3) { animation-delay: -0.7s; animation-duration: 1.25s; }
+.projects-motion .proj-eq i:nth-child(4) { animation-delay: -0.2s; animation-duration: 0.8s; }
+
+/* Blinking terminal caret (IT) */
+.proj-caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 2px;
+  margin-left: 1px;
+  vertical-align: -1px;
+  background: currentColor;
+}
+
+.projects-motion .proj-caret { animation: pmCaret 1s steps(1) infinite; }
+
+/* ---------- Header entrance ---------- */
+.projects-motion .back-link {
+  animation: pmSlideIn 0.8s var(--pm-expo) 0.05s backwards;
+}
+
+.projects-motion .proj-ornament::before,
+.projects-motion .proj-ornament::after {
+  animation: pmLineIn 1.1s var(--pm-snap) 0.15s backwards;
+}
+
+.projects-motion .proj-ornament::before { transform-origin: 100% 50%; }
+.projects-motion .proj-ornament::after { transform-origin: 0 50%; }
+
+.proj-ornament-glyph {
+  display: inline-flex;
+  align-items: center;
+}
+
+.projects-motion .proj-ornament-glyph {
+  animation: pmGlyphIn 1s var(--pm-spring) 0.05s backwards;
+}
+
+.projects-motion .page-title {
+  position: relative;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+/* Left-aligned headers (design / music) keep the title at the start */
+.projects-motion .header-titles .page-title {
+  margin-inline: 0;
+  animation: pmTitleWipe 1.2s cubic-bezier(0.7, 0, 0.2, 1) 0.2s backwards;
+}
+
+/* Gold scanline riding the wipe edge (same language as the blog header). */
+.projects-motion .page-title::after {
+  content: '';
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  left: 0;
+  width: 100%;
+  background: linear-gradient(90deg, transparent 70%, rgba(241, 196, 15, 0.28) calc(100% - 3px), var(--color-primary) calc(100% - 2px));
+  opacity: 0;
+  animation: pmTitleScan 1.2s cubic-bezier(0.7, 0, 0.2, 1) 0.2s backwards;
+  pointer-events: none;
+}
+
+.projects-motion .page-subtitle {
+  animation: pmRise 0.9s var(--pm-expo) 0.6s backwards;
+}
+
+.projects-motion .intro-card {
+  animation: pmPop 0.9s var(--pm-expo) backwards;
+}
+.projects-motion .intro-card:nth-child(1) { animation-delay: 0.55s; }
+.projects-motion .intro-card:nth-child(2) { animation-delay: 0.67s; }
+
+.projects-motion .intro-highlight {
+  animation: pmRise 1s var(--pm-expo) 0.75s backwards;
+}
+
+/* Sweep of light across the highlight banner, once, after it lands. */
+.projects-motion .intro-highlight::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(241, 196, 15, 0.16) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: pmSweep 1.6s var(--pm-snap) 1.2s both;
+  pointer-events: none;
+}
+
+.projects-motion .header-note {
+  animation: pmFade 0.8s ease 0.95s backwards;
+}
+
+/* Filter controls cascade in after the header */
+.projects-motion .filter-label,
+.projects-motion .sort-controls { animation: pmFade 0.8s ease 0.8s backwards; }
+
+.projects-motion .filter-pill,
+.projects-motion .filter-chip {
+  animation: pmPillIn 0.7s var(--pm-spring) backwards;
+}
+.projects-motion :is(.filter-pill, .filter-chip):nth-child(1) { animation-delay: 0.8s; }
+.projects-motion :is(.filter-pill, .filter-chip):nth-child(2) { animation-delay: 0.85s; }
+.projects-motion :is(.filter-pill, .filter-chip):nth-child(3) { animation-delay: 0.9s; }
+.projects-motion :is(.filter-pill, .filter-chip):nth-child(4) { animation-delay: 0.95s; }
+.projects-motion :is(.filter-pill, .filter-chip):nth-child(5) { animation-delay: 1s; }
+.projects-motion :is(.filter-pill, .filter-chip):nth-child(n + 6) { animation-delay: 1.05s; }
+
+/* ============================================
+   CARD REVEALS
+   Hidden pre-state lives on :not(.is-in); the entrance transition lives on
+   .is-settling (removed by JS once landed).
+   ============================================ */
+
+.projects-motion :is(.category-card, .project-card, .art-card, .music-card).is-settling {
+  transition:
+    opacity 0.8s var(--pm-expo),
+    transform 1.1s var(--pm-expo);
+  transition-delay: var(--stagger, 0ms);
+}
+
+/* ---- Projects index: cards deal in from depth, fanned outwards ---- */
+.projects-motion .category-card:not(.is-in) {
+  opacity: 0;
+  transform: perspective(1400px) translate3d(0, 90px, -160px) rotateX(16deg) rotateY(var(--fan, 0deg));
+}
+.projects-motion .card-anim-0 { --fan: 14deg; }
+.projects-motion .card-anim-2 { --fan: -14deg; }
+
+/* Only while settling, so the cards' own hover transitions apply after. */
+.projects-motion .category-card.is-settling :is(.category-title, .category-description, .category-arrow, .cc-chips, .cc-top) {
+  transition: opacity 0.7s var(--pm-expo), transform 0.9s var(--pm-expo);
+}
+
+.projects-motion .category-card:not(.is-in) :is(.cc-chips, .cc-top) {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+}
+
+.projects-motion .category-card.is-settling .cc-top { transition-delay: calc(var(--stagger, 0ms) + 250ms); }
+.projects-motion .category-card.is-settling .cc-chips { transition-delay: calc(var(--stagger, 0ms) + 500ms); }
+
+.projects-motion .category-card:not(.is-in) .category-title,
+.projects-motion .category-card:not(.is-in) .category-description {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+}
+
+.projects-motion .category-card:not(.is-in) .category-arrow {
+  opacity: 0;
+  transform: translate3d(-16px, 0, 0) scale(0.6);
+}
+
+.projects-motion .category-card.is-settling .category-title { transition-delay: calc(var(--stagger, 0ms) + 350ms); }
+.projects-motion .category-card.is-settling .category-description { transition-delay: calc(var(--stagger, 0ms) + 450ms); }
+.projects-motion .category-card.is-settling .category-arrow { transition-delay: calc(var(--stagger, 0ms) + 560ms); }
+
+/* ---- IT: cards rise and tip upright, image settles, tags pop ---- */
+.projects-motion .project-card:not(.is-in) {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(0, 64px, 0) rotateX(14deg) scale(0.95);
+  transform-origin: 50% 100%;
+}
+
+.projects-motion .project-card:not(.is-in) .project-image img {
+  transform: scale(1.22);
+}
+
+.projects-motion .project-card.is-settling .project-image img {
+  transition: transform 1.5s var(--pm-expo) var(--stagger, 0ms);
+}
+
+.projects-motion .project-card:not(.is-in) :is(.tag, .category) {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0) scale(0.85);
+}
+
+.projects-motion .project-card.is-settling :is(.tag, .category) {
+  transition: opacity 0.5s ease, transform 0.6s var(--pm-spring);
+  transition-delay: calc(var(--stagger, 0ms) + 380ms);
+}
+.projects-motion .project-card.is-settling :is(.tag, .category):nth-child(2) { transition-delay: calc(var(--stagger, 0ms) + 420ms); }
+.projects-motion .project-card.is-settling :is(.tag, .category):nth-child(3) { transition-delay: calc(var(--stagger, 0ms) + 460ms); }
+.projects-motion .project-card.is-settling :is(.tag, .category):nth-child(4) { transition-delay: calc(var(--stagger, 0ms) + 500ms); }
+.projects-motion .project-card.is-settling :is(.tag, .category):nth-child(n + 5) { transition-delay: calc(var(--stagger, 0ms) + 540ms); }
+
+/* ---- Design: artworks drop in like scattered prints and straighten ---- */
+.projects-motion .art-card:not(.is-in) {
+  opacity: 0;
+  transform: translate3d(0, 56px, 0) rotate(var(--tilt, 0deg)) scale(0.88);
+}
+
+.projects-motion .art-card.is-settling {
+  transition:
+    opacity 0.7s var(--pm-expo),
+    transform 1.2s var(--pm-spring),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+  transition-delay: var(--stagger, 0ms);
+}
+
+.projects-motion .art-card:not(.is-in) .ambient-glow {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.3);
+}
+
+.projects-motion .art-card.is-settling .ambient-glow {
+  transition: opacity 1s ease, transform 1.4s var(--pm-expo);
+  transition-delay: calc(var(--stagger, 0ms) + 250ms);
+}
+
+/* ---- Music: cards rise on a beat, cover settles, latest gets a shine ---- */
+.projects-motion .music-card:not(.is-in) {
+  opacity: 0;
+  transform: translate3d(0, 60px, 0) scale(0.92);
+}
+
+.projects-motion .music-card.is-settling {
+  transition:
+    opacity 0.7s var(--pm-expo),
+    transform 1s var(--pm-spring);
+  transition-delay: var(--stagger, 0ms);
+}
+
+.projects-motion .music-card:not(.is-in) .card-thumb {
+  transform: scale(1.2);
+}
+
+.projects-motion .music-card.is-settling .card-thumb {
+  transition: transform 1.5s var(--pm-expo) var(--stagger, 0ms);
+}
+
+.projects-motion .music-card--latest .card-visual::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+
+.projects-motion .music-card--latest.is-settling .card-visual::after {
+  animation: pmSweep 1.3s var(--pm-snap) both;
+  animation-delay: calc(var(--stagger, 0ms) + 500ms);
+}
+
+/* ---------- Pagination dock (IT) ---------- */
+.projects-motion .pagination-wrap[data-blog-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 30px, 0) scale(0.96);
+  transition: opacity 0.7s var(--pm-expo), transform 0.9s var(--pm-expo);
+}
+
+.projects-motion .pagination-wrap.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.projects-motion .pagination-wrap[data-blog-reveal] .pagination-meter-fill { transform: scaleX(0); }
+
+.projects-motion .pagination-wrap.is-in .pagination-meter-fill {
+  transform: scaleX(var(--progress, 1));
+  transition-delay: 0.35s;
+  transition-duration: 1s;
+}
+
+/* ---------- Scroll scrubs (progressive) ---------- */
+@supports (animation-timeline: view()) {
+  /* Header drifts up and dims as it leaves */
+  .projects-motion :is(.projects-header, .design-header) {
+    animation: pmHeaderOut linear both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+
+  /* Category scenes parallax inside their card frame */
+  .projects-motion .category-card .animated-scene {
+    animation: pmParallax linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+}
+
+/* ---------- Mobile: lighter transforms ---------- */
+@media (max-width: 768px), (pointer: coarse) {
+  .projects-motion :is(.project-card, .music-card):not(.is-in) {
+    transform: translate3d(0, 36px, 0) scale(0.97);
+  }
+
+  .projects-motion .category-card:not(.is-in) {
+    transform: translate3d(0, 48px, 0) scale(0.96);
+  }
+
+  .projects-motion .art-card:not(.is-in) {
+    transform: translate3d(0, 36px, 0) rotate(calc(var(--tilt, 0deg) * 0.5)) scale(0.94);
+  }
+
+  .projects-motion :is(.project-card, .music-card):not(.is-in) :is(img, .card-thumb) {
+    transform: scale(1.1);
+  }
+
+  .projects-motion .proj-eq i { animation: none; }
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes pmProgress { to { transform: scaleX(1); } }
+
+@keyframes pmTitleWipe {
+  from { clip-path: inset(-20% 100% -20% 0); }
+  to { clip-path: inset(-20% 0 -20% 0); }
+}
+
+@keyframes pmTitleScan {
+  0% { transform: translateX(-100%); opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+
+@keyframes pmLineIn {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes pmGlyphIn {
+  from { opacity: 0; transform: scale(0.2) rotate(-90deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pmSlideIn {
+  from { opacity: 0; transform: translate3d(-18px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pmRise {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pmFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pmPop {
+  from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pmPillIn {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pmSweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(110%); }
+}
+
+@keyframes pmEq {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes pmCaret {
+  50% { opacity: 0; }
+}
+
+@keyframes pmHeaderOut {
+  to { opacity: 0.15; transform: translate3d(0, -40px, 0) scale(0.97); }
+}
+
+@keyframes pmParallax {
+  from { transform: scale(1.12) translate3d(0, 4%, 0); }
+  to { transform: scale(1.12) translate3d(0, -4%, 0); }
+}
+
+/* ---------- Reduced motion: everything static ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .proj-progress { display: none !important; }
+  .proj-eq i,
+  .proj-caret { animation: none !important; }
+}

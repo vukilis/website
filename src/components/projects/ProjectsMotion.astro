@@ -1,0 +1,215 @@
+---
+// Scroll and entrance motion for the projects pages (/projects/, IT, design,
+// music). Progressive: without JS or with reduced motion the page is static.
+// Filter / sort scripts dispatch `projects:reflow` so the visible cards replay
+// their staggered entrance.
+import '../../styles/projects/motion.css';
+---
+
+<div class="proj-progress" aria-hidden="true"></div>
+<!-- Render this as the first child of the page <main>: it arms the motion
+     state synchronously, before the cards are parsed, so they never flash
+     visible and then hide. -->
+<script is:inline>
+  (function () {
+    var s = document.currentScript;
+    var page = s && s.closest('main');
+    if (!page) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    page.classList.add('projects-motion');
+    page.setAttribute('data-motion-start', String(performance.now()));
+    // First visit: the site loader covers the page for ~2s. Hold the intro
+    // (paused at its first frame) until it lifts, so it is not played unseen.
+    if (!document.documentElement.classList.contains('app-ready')) {
+      page.classList.add('pm-hold');
+      var release = function () {
+        if (!page.classList.contains('pm-hold')) return;
+        page.classList.remove('pm-hold');
+        page.setAttribute('data-motion-start', String(performance.now()));
+        document.dispatchEvent(new CustomEvent('projects:release'));
+      };
+      document.addEventListener('app:ready', release, { once: true });
+      // Fallback in case app:ready never arrives (loader is ~2s).
+      setTimeout(release, 2800);
+    }
+    // Watchdog: if the controller never runs, drop the hidden entrance state.
+    setTimeout(function () {
+      if (!page.hasAttribute('data-motion-live')) page.classList.remove('projects-motion', 'pm-hold');
+    }, 5000);
+  })();
+</script>
+
+<script>
+  const CARD_SELECTOR = '.category-card, .project-card, .art-card, .music-card';
+  const STAGGER_MS = 85;
+  const MAX_STAGGER_STEPS = 6;
+  const SETTLE_MS = 1500;
+  // Cards on screen during the intro wait for the header / filter cascade.
+  const CARDS_AFTER_INTRO_MS = 900;
+
+  let introStart = 0;
+  let cardObserver: IntersectionObserver | null = null;
+  let liveObserver: IntersectionObserver | null = null;
+  let revealObserver: IntersectionObserver | null = null;
+  let countObserver: IntersectionObserver | null = null;
+  const COUNT_MS = 1300;
+  const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+
+  const animateCount = (el: HTMLElement) => {
+    const target = Number(el.dataset.count);
+    if (!Number.isFinite(target) || el.dataset.counted === 'true') return;
+    el.dataset.counted = 'true';
+    const begin = performance.now();
+    const step = (now: number) => {
+      const t = Math.min((now - begin) / COUNT_MS, 1);
+      el.textContent = String(Math.round(target * easeOutCubic(t)));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    el.textContent = '0';
+    requestAnimationFrame(step);
+  };
+
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const noHover = () => window.matchMedia('(hover: none), (max-width: 768px)').matches;
+
+  const getPage = () => document.querySelector<HTMLElement>('main.projects-motion');
+
+  const visibleCards = (page: HTMLElement) =>
+    Array.from(page.querySelectorAll<HTMLElement>(CARD_SELECTOR)).filter(
+      (card) => card.style.display !== 'none'
+    );
+
+  const reveal = (el: HTMLElement, delay: number) => {
+    el.style.setProperty('--stagger', `${Math.round(delay)}ms`);
+    el.classList.add('is-in', 'is-settling');
+    // The long entrance transition only lives while settling, so the cards'
+    // own hover transitions are untouched afterwards.
+    window.setTimeout(() => {
+      el.classList.remove('is-settling');
+      el.style.removeProperty('--stagger');
+    }, delay + SETTLE_MS);
+  };
+
+  const observeCards = (page: HTMLElement) => {
+    cardObserver?.disconnect();
+    cardObserver = new IntersectionObserver(
+      (entries) => {
+        const entering = entries
+          .filter((e) => e.isIntersecting)
+          .sort(
+            (a, b) =>
+              a.boundingClientRect.top - b.boundingClientRect.top ||
+              a.boundingClientRect.left - b.boundingClientRect.left
+          );
+        const introWait = Math.max(0, CARDS_AFTER_INTRO_MS - (performance.now() - introStart));
+        entering.forEach((entry, i) => {
+          const el = entry.target as HTMLElement;
+          reveal(el, introWait + Math.min(i, MAX_STAGGER_STEPS) * STAGGER_MS);
+          cardObserver?.unobserve(el);
+        });
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -5% 0px' }
+    );
+
+    visibleCards(page).forEach((card, i) => {
+      // Alternating settle angle for the design gallery "scatter".
+      card.style.setProperty('--tilt', `${i % 2 ? 3 : -3}deg`);
+      if (!card.classList.contains('is-in')) cardObserver?.observe(card);
+    });
+  };
+
+  // Touch devices have no hover: play each category scene once in view.
+  const observeLive = (page: HTMLElement) => {
+    liveObserver?.disconnect();
+    if (!noHover()) return;
+    const scenes = page.querySelectorAll<HTMLElement>('.category-card');
+    if (!scenes.length) return;
+    liveObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-live');
+          liveObserver?.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.55 }
+    );
+    scenes.forEach((el) => liveObserver?.observe(el));
+  };
+
+  const replayCards = () => {
+    const page = getPage();
+    if (!page) return;
+    visibleCards(page).forEach((card) => {
+      card.classList.remove('is-in', 'is-settling');
+      card.style.removeProperty('--stagger');
+    });
+    // Commit the hidden state before observing again so transitions fire.
+    void document.body.offsetHeight;
+    introStart = 0;
+    observeCards(page);
+  };
+
+  const disconnectAll = () => {
+    cardObserver?.disconnect();
+    liveObserver?.disconnect();
+    revealObserver?.disconnect();
+    countObserver?.disconnect();
+  };
+
+  const init = () => {
+    disconnectAll();
+    const page = document.querySelector<HTMLElement>('main.projects-motion');
+    if (!page) return;
+
+    if (reducedMotion() || !('IntersectionObserver' in window)) {
+      page.classList.remove('projects-motion');
+      return;
+    }
+
+    page.setAttribute('data-motion-live', '');
+
+    const start = () => {
+      const armedAt = Number(page.getAttribute('data-motion-start'));
+      introStart = Number.isFinite(armedAt) && armedAt > 0 ? armedAt : performance.now();
+      observeCards(page);
+      observeLive(page);
+
+      countObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            animateCount(entry.target as HTMLElement);
+            countObserver?.unobserve(entry.target);
+          });
+        },
+        { threshold: 0.6 }
+      );
+      page.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => countObserver?.observe(el));
+    };
+
+    if (page.classList.contains('pm-hold')) {
+      // The inline arming script lifts the hold on app:ready; start after it.
+      document.addEventListener('projects:release', () => requestAnimationFrame(start), { once: true });
+    } else {
+      start();
+    }
+
+    // One-shot reveals for other blocks (pagination dock).
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-in');
+          revealObserver?.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.3 }
+    );
+    page.querySelectorAll<HTMLElement>('[data-blog-reveal]').forEach((el) => revealObserver?.observe(el));
+  };
+
+  document.addEventListener('projects:reflow', replayCards);
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', disconnectAll);
+</script>

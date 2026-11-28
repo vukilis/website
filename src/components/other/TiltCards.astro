@@ -29,16 +29,24 @@
         // getBoundingClientRect / style write for every pointer event.
         let frame = 0;
         let lastEvent: MouseEvent | null = null;
+        // The card rect is read once per hover (and after scroll / resize),
+        // not every frame: reading layout right after the previous frame's
+        // style writes forces a synchronous reflow.
+        let rect: DOMRect | null = null;
+        const invalidate = () => { rect = null; };
 
         function onEnter() {
           inner.classList.add('tilt-active');
+          rect = null;
+          window.addEventListener('scroll', invalidate, { passive: true });
+          window.addEventListener('resize', invalidate, { passive: true });
         }
 
         function apply() {
           frame = 0;
           const e = lastEvent;
           if (!e) return;
-          const rect = card.getBoundingClientRect();
+          if (!rect) rect = card.getBoundingClientRect();
           const x = e.clientX - rect.left;
           const y = e.clientY - rect.top;
           const cx = rect.width / 2;
@@ -76,6 +84,9 @@
           if (frame) cancelAnimationFrame(frame);
           frame = 0;
           lastEvent = null;
+          rect = null;
+          window.removeEventListener('scroll', invalidate);
+          window.removeEventListener('resize', invalidate);
           inner.classList.remove('tilt-active');
           inner.style.transform = 'rotateX(0) rotateY(0) translateZ(0)';
           inner.style.boxShadow = '';
