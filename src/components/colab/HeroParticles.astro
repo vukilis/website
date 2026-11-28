@@ -13,6 +13,8 @@
 //     and a slower idle cadence
 //   - sprites behind solid surfaces marked [data-particles-occlude] (the blog
 //     article card) are skipped; their rects are cached, not read per frame
+//   - a page marked [data-particles-off-touch] hides the field on touch /
+//     narrow screens (it already runs its own backdrops)
 ---
 
 <canvas class="hero-particles" aria-hidden="true" data-particles transition:persist="hero-particles"></canvas>
@@ -226,7 +228,12 @@
 
   const start = () => {
     stop();
-    if (!canvas || !ctx || isLight() || document.hidden) return;
+    if (!canvas || !ctx) return;
+    // Pages with their own animated backdrops (/about/) opt out on touch /
+    // narrow screens: a second full-screen layer redrawn every scroll frame.
+    const optOut = coarse.matches && document.querySelector('[data-particles-off-touch]') !== null;
+    canvas.hidden = optOut;
+    if (optOut || isLight() || document.hidden) return;
     lastScroll = window.scrollY;
     if (reducedMotion.matches) {
       draw(0); // one static frame, no loop
