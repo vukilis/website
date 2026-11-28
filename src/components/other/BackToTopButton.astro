@@ -1,6 +1,10 @@
 ---
 import IconArrowNarrowUp from "../../assets/icons/IconArrowNarrowUp.svg";
 import "../../styles/BackToTopButton.css";
+
+// Rounded square traced clockwise from the top centre so progress starts at 12 o'clock.
+const ringPath =
+  "M28 1.5H37.5A17 17 0 0 1 54.5 18.5V37.5A17 17 0 0 1 37.5 54.5H18.5A17 17 0 0 1 1.5 37.5V18.5A17 17 0 0 1 18.5 1.5Z";
 ---
 
 <div id="btt-btn-container" class="btt-container">
@@ -9,22 +13,22 @@ import "../../styles/BackToTopButton.css";
     class="btt-button"
     type="button"
     tabindex="-1"
-    aria-label="Go back to top"
-    title="Go back to top"
+    aria-label="Back to top"
+    title="Back to top"
     data-button="back-to-top"
   >
-    <!-- Progress Ring -->
-    <span id="progress-indicator" class="progress-indicator" aria-hidden="true"></span>
+    <span class="btt-glow" aria-hidden="true"></span>
 
-    <!-- Inner button background -->
-    <span class="button-background" aria-hidden="true"></span>
+    <!-- Progress ring traced along the rounded square -->
+    <svg class="btt-ring" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+      <path class="btt-ring-track" d={ringPath} pathLength="100" />
+      <path class="btt-ring-fill" d={ringPath} pathLength="100" data-btt-ring />
+    </svg>
 
-    <!-- Content -->
-    <IconArrowNarrowUp class="arrow-icon" aria-hidden="true" />
-
-    <span class="button-label">top</span>
-
-    <span class="sr-only">Go back to top</span>
+    <span class="btt-face" aria-hidden="true">
+      <span class="btt-percent"><span data-btt-percent>0</span><small>%</small></span>
+      <IconArrowNarrowUp class="btt-arrow" />
+    </span>
   </button>
 </div>
 
@@ -32,22 +36,21 @@ import "../../styles/BackToTopButton.css";
   let backToTopCleanup: AbortController | null = null;
 
   function initBackToTop() {
-    if (backToTopCleanup) {
-      backToTopCleanup.abort();
-    }
-
+    backToTopCleanup?.abort();
     backToTopCleanup = new AbortController();
     const { signal } = backToTopCleanup;
 
     const root = document.documentElement;
     const container = document.querySelector<HTMLElement>("#btt-btn-container");
     const button = document.querySelector<HTMLButtonElement>("[data-button='back-to-top']");
-    const progress = document.querySelector<HTMLElement>("#progress-indicator");
+    const percentEl = document.querySelector<HTMLElement>("[data-btt-percent]");
 
-    if (!container || !button || !progress) return;
+    const ring = document.querySelector<SVGPathElement>("[data-btt-ring]");
+
+    if (!container || !button || !percentEl || !ring) return;
 
     let ticking = false;
-    let lastProgress = -1;
+    let lastPercent = -1;
     let visible = false;
 
     function update() {
@@ -56,24 +59,24 @@ import "../../styles/BackToTopButton.css";
       const ratio = total > 0 ? Math.min(scroll / total, 1) : 0;
       const percent = Math.round(ratio * 100);
 
-      if (percent !== lastProgress) {
-        const degrees = percent * 3.6;
-        progress.style.background = `conic-gradient(var(--btt-accent) ${degrees}deg, transparent ${degrees}deg)`;
-        lastProgress = percent;
+      if (percent !== lastPercent) {
+        ring!.style.strokeDashoffset = String(100 - percent);
+        percentEl!.textContent = String(percent);
+        button!.classList.toggle("is-complete", percent >= 99);
+        lastPercent = percent;
       }
 
-      const shouldShow = ratio > 0.2;
-
+      const shouldShow = ratio > 0.15;
       if (shouldShow !== visible) {
-        container.classList.toggle("visible", shouldShow);
-        button.tabIndex = shouldShow ? 0 : -1;
+        container!.classList.toggle("visible", shouldShow);
+        button!.tabIndex = shouldShow ? 0 : -1;
+        container!.toggleAttribute("inert", !shouldShow);
         visible = shouldShow;
       }
     }
 
     function scrollHandler() {
       if (ticking) return;
-
       ticking = true;
       requestAnimationFrame(() => {
         update();
@@ -85,14 +88,15 @@ import "../../styles/BackToTopButton.css";
       "click",
       () => {
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        window.scrollTo({
-          top: 0,
-          behavior: reduce ? "auto" : "smooth",
-        });
+        button.classList.remove("is-launching");
+        void button.offsetWidth;
+        button.classList.add("is-launching");
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
       },
       { signal }
     );
 
+    button.addEventListener("animationend", () => button.classList.remove("is-launching"), { signal });
     document.addEventListener("scroll", scrollHandler, { passive: true, signal });
     window.addEventListener("resize", scrollHandler, { passive: true, signal });
 
