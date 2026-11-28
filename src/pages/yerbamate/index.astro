@@ -1,47 +1,50 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Navigation from '../../components/Navigation.astro';
 import MateCard from '../../components/mate/MateCard.astro';
 import MateFilterBar from '../../components/mate/MateFilterBar.astro';
 import MateHeader from '../../components/mate/MateHeader.astro';
+import MateLeaves from '../../components/mate/MateLeaves.astro';
+import MateMotion from '../../components/mate/MateMotion.astro';
+import { capitalize } from '../../components/mate/mateMeta';
 import '../../styles/mate/layout.css';
-import '../../styles/mate/filter.css';
 
-const entries = (await getCollection('yerbaMate', ({ data }) => !data.draft)).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const entries = (await getCollection('yerbaMate', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
 
-const categoryCounts = new Map();
+const categoryCounts = new Map<string, number>();
 for (const e of entries) {
-  categoryCounts.set(e.data.category, (categoryCounts.get(e.data.category) || 0) + 1);
+  categoryCounts.set(e.data.category, (categoryCounts.get(e.data.category) ?? 0) + 1);
 }
 
 const categories = [
   { id: 'all', label: 'All', count: entries.length },
-  ...Array.from(new Set(entries.map(e => e.data.category))).map(cat => ({
-    id: cat,
-    label: cat.charAt(0).toUpperCase() + cat.slice(1),
-    count: categoryCounts.get(cat) ?? 0,
-  })),
+  ...Array.from(categoryCounts, ([cat, count]) => ({ id: cat.toLowerCase(), label: capitalize(cat), count })),
 ];
 
-const rendered = await Promise.all(
-  entries.map(async (entry) => ({ entry, Content: (await render(entry)).Content }))
-);
+const average = entries.length
+  ? entries.reduce((sum, e) => sum + (Number(e.data.rating) || 0), 0) / entries.length
+  : 0;
 ---
 
 <BaseLayout title="Yerba Mate Reviews | Vuk1lis" description="Welcome to my personal archive of Yerba Mate reviews. As a European who has fallen in love with the vibrant culture of Argentina 🇦🇷 and the unique ritual of drinking mate 🧉, I want to share my honest impressions with you. I am here to help you cut through all the options and find the mate that actually suits your taste, so you can just skip the guesswork and get straight to the good stuff." keywords="vukilis, yerba mate, mate reviews, argentina, yerba mate reviews, mate tea, south american tea, traditional drink, mate culture, herbal tea, mate rating, mate comparison, best yerba mate, mate types, mate flavors, yerba mate guide, mate blog, tea reviews, mate recommendations, authentic mate">
   <Navigation />
   <main class="yerba-review-page">
-    <div class="yerba-particles">
-      <canvas id="leafCanvas"></canvas>
-    </div>
+    <MateMotion />
+    <MateLeaves />
 
     <div class="container">
-      <MateHeader />
-      <MateFilterBar {categories} />
-      <div class="reviews-list" id="reviews-list">
-        {rendered.map(({ entry }, i) => {
-          return (
+      <MateHeader reviews={entries.length} average={average} />
+
+      <section aria-labelledby="mate-reviews-title">
+        <div class="mate-section-head" data-mate-reveal>
+          <h2 class="mate-section-title" id="mate-reviews-title">The <span>collection</span></h2>
+        </div>
+        <MateFilterBar {categories} />
+        <div class="reviews-list" id="reviews-list">
+          {entries.map((entry, i) => (
             <MateCard
               image={entry.data.image}
               name={entry.data.name}
@@ -52,304 +55,77 @@ const rendered = await Promise.all(
               slug={entry.id}
               index={i}
             />
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      </section>
     </div>
   </main>
 </BaseLayout>
 
-<script is:inline>
-  (function() {
-    function init() {
-      var cards = Array.from(document.querySelectorAll('.mate-card'));
-      var filterChips = document.querySelectorAll('.filter-chip');
-      var sortBtn = document.getElementById('rating-sort-btn');
-      var clearSortBtn = document.getElementById('rating-clear-sort-btn');
-      var currentFilter = 'all';
-      var currentSort = null;
-      var originalOrder = cards.slice();
+<script>
+  function init() {
+    const grid = document.getElementById('reviews-list');
+    if (!grid || grid.dataset.bound) return;
+    grid.dataset.bound = 'true';
 
-      function showClearButton() {
-        if (clearSortBtn) clearSortBtn.hidden = false;
-      }
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>('.mate-card'));
+    const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('.filter-chip'));
+    const sortBtn = document.getElementById('rating-sort-btn');
+    const clearBtn = document.getElementById('rating-clear-sort-btn');
+    const status = document.getElementById('mate-filter-status');
+    const original = cards.slice();
+    let filter = 'all';
+    let sort: 'rating-desc' | 'rating-asc' | null = null;
 
-      function hideClearButton() {
-        if (clearSortBtn) clearSortBtn.hidden = true;
-      }
+    const rating = (el: HTMLElement) => Number(el.dataset.rating || 0);
 
-      function applyFilter() {
-        cards.forEach(function(card) {
-          var cat = (card.getAttribute('data-category') || '').toLowerCase();
-          var matches = currentFilter === 'all' || cat === currentFilter;
-          card.style.display = matches ? 'flex' : 'none';
-        });
-      }
-
-      function applySort() {
-        var grid = document.getElementById('reviews-list');
-        if (!grid) return;
-        var visible = cards.filter(function(c) { return c.style.display !== 'none'; });
-        visible.sort(function(a, b) {
-          var ra = parseInt(a.getAttribute('data-rating') || '0', 10);
-          var rb = parseInt(b.getAttribute('data-rating') || '0', 10);
-          return currentSort === 'rating-desc' ? rb - ra : ra - rb;
-        });
-        visible.forEach(function(card) { grid.appendChild(card); });
-      }
-
-      function restoreOriginalOrder() {
-        var grid = document.getElementById('reviews-list');
-        if (!grid) return;
-        originalOrder.forEach(function(card) { grid.appendChild(card); });
-      }
-
-      function updateSortUI() {
-        sortBtn.classList.toggle('active', !!currentSort);
-        if (currentSort === 'rating-asc') {
-          sortBtn.setAttribute('data-sort-direction', 'asc');
-        } else if (currentSort === 'rating-desc') {
-          sortBtn.setAttribute('data-sort-direction', 'desc');
-        } else {
-          sortBtn.removeAttribute('data-sort-direction');
-        }
-        if (currentSort) {
-          showClearButton();
-        } else {
-          hideClearButton();
-        }
-      }
-
-      function setSort(nextSort) {
-        currentSort = nextSort;
-        updateSortUI();
-        if (currentSort) {
-          applySort();
-        } else {
-          restoreOriginalOrder();
-        }
-      }
-
-      filterChips.forEach(function(chip) {
-        chip.addEventListener('click', function() {
-          var filter = chip.getAttribute('data-filter');
-          if (!filter) return;
-          currentFilter = filter;
-          filterChips.forEach(function(c) {
-            c.classList.remove('active');
-            c.setAttribute('aria-selected', 'false');
-          });
-          chip.classList.add('active');
-          chip.setAttribute('aria-selected', 'true');
-          applyFilter();
-          if (currentSort) applySort();
-        });
+    const render = () => {
+      cards.forEach((card) => {
+        card.hidden = filter !== 'all' && card.dataset.category !== filter;
       });
+      const order = sort
+        ? original.slice().sort((a, b) => (sort === 'rating-desc' ? rating(b) - rating(a) : rating(a) - rating(b)))
+        : original;
+      order.forEach((card) => grid.appendChild(card));
 
       if (sortBtn) {
-        sortBtn.addEventListener('click', function() {
-          if (currentSort === 'rating-desc') {
-            setSort('rating-asc');
-          } else {
-            setSort('rating-desc');
-          }
+        sortBtn.classList.toggle('active', !!sort);
+        sortBtn.setAttribute('aria-pressed', String(!!sort));
+        if (sort) sortBtn.dataset.sortDirection = sort === 'rating-asc' ? 'asc' : 'desc';
+        else delete sortBtn.dataset.sortDirection;
+      }
+      if (clearBtn) clearBtn.hidden = !sort;
+
+      const shown = cards.filter((c) => !c.hidden).length;
+      if (status) status.textContent = `Showing ${shown} review${shown === 1 ? '' : 's'}`;
+      document.dispatchEvent(new CustomEvent('mate:reflow'));
+    };
+
+    chips.forEach((chip) =>
+      chip.addEventListener('click', () => {
+        const next = chip.dataset.filter;
+        if (!next || next === filter) return;
+        filter = next;
+        chips.forEach((c) => {
+          const on = c === chip;
+          c.classList.toggle('active', on);
+          c.setAttribute('aria-pressed', String(on));
         });
-      }
+        render();
+      })
+    );
 
-      if (clearSortBtn) {
-        clearSortBtn.addEventListener('click', function() {
-          setSort(null);
-        });
-      }
+    sortBtn?.addEventListener('click', () => {
+      sort = sort === 'rating-desc' ? 'rating-asc' : 'rating-desc';
+      render();
+    });
 
-      applyFilter();
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', init);
-    } else {
-      init();
-    }
-    document.addEventListener('astro:page-load', init);
-  })();
-</script>
-
-<script is:inline>
-(function() {
-  var CONFIG = {
-    density: 120,      // number of leaves
-    speed: 0.7,       // vertical drift multiplier
-    size: 1.5,        // leaf size multiplier
-  };
-
-  var S = {
-    animId: null,
-    canvas: null,
-    ctx: null,
-    container: null,
-    width: 0,
-    height: 0,
-    dpr: 1,
-    leaves: [],
-    mouse: { x: -9999, y: -9999, active: false },
-  };
-
-  // Same green family, brighter for light-theme visibility
-  var PALETTE = [
-    { h: 100, s: 48, l: 38 },
-    { h: 105, s: 44, l: 44 },
-    { h: 95,  s: 42, l: 34 },
-    { h: 110, s: 40, l: 50 },
-    { h: 85,  s: 46, l: 40 },
-    { h: 115, s: 36, l: 56 },
-  ];
-
-  function rand(min, max) { return Math.random() * (max - min) + min; }
-  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-
-  function onMouseMove(e) {
-    if (!S.container) return;
-    var rect = S.container.getBoundingClientRect();
-    S.mouse.x = e.clientX - rect.left;
-    S.mouse.y = e.clientY - rect.top;
-    S.mouse.active = true;
-  }
-
-  function onMouseLeave() {
-    S.mouse.active = false;
-  }
-
-  function resize() {
-    S.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var rect = S.container.getBoundingClientRect();
-    S.width = rect.width;
-    S.height = rect.height;
-    S.canvas.width = S.width * S.dpr;
-    S.canvas.height = S.height * S.dpr;
-    S.canvas.style.width = S.width + 'px';
-    S.canvas.style.height = S.height + 'px';
-    S.ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-  }
-
-  function Leaf() {
-    this.reset(true);
-  }
-
-  Leaf.prototype.reset = function(initial) {
-    var base = pick(PALETTE);
-    this.x = rand(0, S.width);
-    this.y = initial ? rand(-20, S.height + 20) : S.height + rand(10, 80);
-    this.vx = rand(-0.25, 0.25);
-    this.vy = rand(-0.4, -1.2) * CONFIG.speed;
-    this.size = rand(2.5, 5.5) * CONFIG.size;
-    this.color = 'hsla(' + (base.h + (Math.random() * 10 - 5 | 0)) + ', ' + base.s + '%, ' + base.l + '%, ' + rand(0.35, 0.65) + ')';
-    this.rotation = rand(0, Math.PI * 2);
-    this.rotSpeed = rand(-0.006, 0.006);
-    this.wobblePhase = rand(0, Math.PI * 2);
-    this.wobbleSpeed = rand(0.006, 0.02);
-    this.wobbleAmp = rand(0.3, 1.0);
-    this.opacity = rand(0.35, 0.65);
-  };
-
-  Leaf.prototype.update = function() {
-    this.wobblePhase += this.wobbleSpeed;
-    this.x += this.vx + Math.sin(this.wobblePhase) * this.wobbleAmp * 0.25;
-    this.y += this.vy;
-    this.rotation += this.rotSpeed;
-
-    if (S.mouse.active) {
-      var dx = this.x - S.mouse.x;
-      var dy = this.y - S.mouse.y;
-      var dist = Math.sqrt(dx * dx + dy * dy);
-      var radius = 80;
-      if (dist < radius && dist > 0.1) {
-        var force = (1 - dist / radius) * 1.2;
-        this.x += (dx / dist) * force;
-        this.y += (dy / dist) * force;
-      }
-    }
-
-    if (this.y < -40 || this.x < -50 || this.x > S.width + 50) {
-      this.reset(false);
-    }
-  };
-
-  Leaf.prototype.draw = function() {
-    S.ctx.save();
-    S.ctx.translate(this.x, this.y);
-    S.ctx.rotate(this.rotation);
-    S.ctx.globalAlpha = this.opacity;
-    S.ctx.fillStyle = this.color;
-    S.ctx.beginPath();
-    var s = this.size;
-    S.ctx.ellipse(0, 0, s * 1.5, s * 0.65, 0, 0, Math.PI * 2);
-    S.ctx.fill();
-
-    S.ctx.strokeStyle = this.color;
-    S.ctx.lineWidth = 0.6;
-    S.ctx.globalAlpha = this.opacity * 0.55;
-    S.ctx.beginPath();
-    S.ctx.moveTo(-s, 0);
-    S.ctx.lineTo(s, 0);
-    S.ctx.stroke();
-    S.ctx.restore();
-  };
-
-  function cleanup() {
-    if (S.animId) {
-      cancelAnimationFrame(S.animId);
-      S.animId = null;
-    }
-    if (S.container) {
-      S.container.removeEventListener('mousemove', onMouseMove);
-      S.container.removeEventListener('mouseleave', onMouseLeave);
-    }
-    S.leaves = [];
-  }
-
-  function init() {
-    cleanup();
-
-    S.canvas = document.getElementById('leafCanvas');
-    if (!S.canvas) return;
-
-    S.ctx = S.canvas.getContext('2d');
-    S.container = S.canvas.parentElement;
-    if (!S.container) return;
-
-    resize();
-
-    for (var i = 0; i < CONFIG.density; i++) {
-      S.leaves.push(new Leaf());
-    }
-
-    S.container.addEventListener('mousemove', onMouseMove);
-    S.container.addEventListener('mouseleave', onMouseLeave);
-
-    loop();
-  }
-
-  function loop() {
-    S.ctx.clearRect(0, 0, S.width, S.height);
-    for (var i = 0; i < S.leaves.length; i++) {
-      S.leaves[i].update();
-      S.leaves[i].draw();
-    }
-    S.animId = requestAnimationFrame(loop);
-  }
-
-  function onResize() {
-    if (!S.canvas || !S.container) return;
-    resize();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+    clearBtn?.addEventListener('click', () => {
+      sort = null;
+      render();
+      sortBtn?.focus();
+    });
   }
 
   document.addEventListener('astro:page-load', init);
-  window.addEventListener('resize', onResize);
-})();
 </script>

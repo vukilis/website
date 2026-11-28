@@ -1,10 +1,31 @@
+/* ============================================
+   MATE CARD (/yerbamate/ grid and "more reviews")
+   Cover with category + score badges and a light sweep on hover, a glowing
+   gradient border, star row that pops in on entrance, and the
+   global TiltCards 3D tilt on `.card-inner` (desktop pointers only).
+   ============================================ */
+
 .mate-card {
+  --mc-green: var(--mate-green, #8db600);
+  --mc-green-2: var(--mate-green-2, #b5e61d);
+  --mc-ease: cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   display: block;
+  height: 100%;
+  color: inherit;
   text-decoration: none;
   perspective: 1000px;
   touch-action: manipulation;
-  height: 100%;
+  border-radius: 1.25rem;
+}
+
+.mate-card[hidden] {
+  display: none;
+}
+
+.mate-card:focus-visible {
+  outline: 2px solid var(--mc-green);
+  outline-offset: 4px;
 }
 
 .mate-card .card-inner {
@@ -12,245 +33,317 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  text-align: center;
-  color: inherit;
-  background: var(--color-bg-card, #141b2d);
-  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
-  border-radius: 1rem;
-  padding: 0;
-  cursor: pointer;
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-bg-card) 96%, var(--mc-green)) 0%, var(--color-bg-card) 55%);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.7);
   transform-style: preserve-3d;
   backface-visibility: hidden;
-  will-change: transform;
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-              border-color 0.3s ease;
+  transition:
+    transform 0.6s var(--mc-ease),
+    box-shadow 0.5s var(--mc-ease),
+    border-color 0.3s ease;
 }
 
 .mate-card .card-inner.tilt-active {
-  transition: transform 0.12s ease-out,
-              box-shadow 0.12s ease-out,
-              border-color 0.3s ease;
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, border-color 0.3s ease;
 }
 
-.mate-card:hover .card-inner {
-  border-color: rgba(141, 182, 0, 0.35);
-  box-shadow:
-    0 10px 25px rgba(0, 0, 0, 0.35),
-    0 0 0 1px rgba(141, 182, 0, 0.12);
-}
-
-[data-theme="light"] .mate-card:hover .card-inner {
-  border-color: rgba(141, 182, 0, 0.35);
-  box-shadow:
-    0 10px 25px rgba(0, 0, 0, 0.08),
-    0 0 0 1px rgba(141, 182, 0, 0.2);
-}
-
-.card-glare {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 3;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  mix-blend-mode: overlay;
-  background: radial-gradient(
-    circle at var(--gx, 50%) var(--gy, 50%),
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0.07) 20%,
-    transparent 50%
-  );
-}
-
-.card-glare::after {
+/* Gradient ring that lights up on hover (masked to the border box). */
+.mate-card .card-inner::before {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 4;
+  padding: 1px;
   border-radius: inherit;
-  background: linear-gradient(
-    var(--ga, 135deg),
-    transparent 20%,
-    rgba(255, 255, 255, 0.05) 42%,
-    rgba(255, 255, 255, 0.1) 50%,
-    rgba(255, 255, 255, 0.05) 58%,
-    transparent 80%
-  );
-}
-
-.mate-card__cover {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.06), transparent 55%),
-    var(--color-bg-elevated, #1f2937);
-  border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
-}
-
-.mate-card__img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.mate-card:hover .mate-card__img {
-  transform: scale(1.04);
-}
-
-.mate-card__cover-grad {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.55) 100%);
+  background: linear-gradient(140deg, var(--mc-green-2), transparent 35%, transparent 65%, var(--color-primary));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.4s ease;
   pointer-events: none;
 }
 
-.mate-card__body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1.1rem 1.25rem 1.4rem;
+.mate-card:is(:hover, :focus-visible) .card-inner {
+  border-color: color-mix(in srgb, var(--mc-green) 40%, transparent);
+  box-shadow:
+    0 26px 50px -24px rgba(0, 0, 0, 0.75),
+    0 0 40px -12px color-mix(in srgb, var(--mc-green) 45%, transparent);
 }
 
-.mate-card__header {
+.mate-card:is(:hover, :focus-visible) .card-inner::before {
+  opacity: 1;
+}
+
+[data-theme="light"] .mate-card .card-inner {
+  box-shadow: 0 16px 36px -26px rgba(60, 70, 0, 0.45);
+}
+
+[data-theme="light"] .mate-card:is(:hover, :focus-visible) .card-inner {
+  box-shadow:
+    0 24px 44px -26px rgba(60, 70, 0, 0.5),
+    0 0 36px -14px color-mix(in srgb, var(--mc-green) 55%, transparent);
+}
+
+/* ---------- Cover ---------- */
+.mate-card__cover {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: clip;
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--mc-green) 18%, transparent), transparent 60%),
+    var(--color-bg-elevated);
+}
+
+.mate-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.01);
+  transition: transform 0.9s var(--mc-ease), filter 0.6s ease;
+}
+
+.mate-card:is(:hover, :focus-visible) .mate-card__img {
+  transform: scale(1.08) rotate(-0.6deg);
+  filter: saturate(1.12);
+}
+
+.mate-card__shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, transparent 32%, transparent 58%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+/* Light sweep across the cover on hover */
+.mate-card__cover::after {
+  content: '';
+  position: absolute;
+  inset: -20% auto -20% -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  transform: translateX(0) skewX(-12deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mate-card:is(:hover, :focus-visible) .mate-card__cover::after {
+  animation: mateSweep 1.1s var(--mc-ease) forwards;
+}
+
+@keyframes mateSweep {
+  0% { opacity: 0; transform: translateX(0) skewX(-12deg); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(420%) skewX(-12deg); }
+}
+
+.mate-card__badge,
+.mate-card__score {
+  position: absolute;
+  top: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: #fff;
+  background: rgba(12, 14, 10, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: transform 0.5s var(--mc-ease), background-color 0.3s ease;
+}
+
+.mate-card__badge {
+  left: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.66rem;
+}
+
+.mate-card__badge::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50% 0;
+  background: var(--mc-green-2);
+  box-shadow: 0 0 8px var(--mc-green-2);
+}
+
+.mate-card__score {
+  right: 0.75rem;
+  color: #fde68a;
+}
+
+.mate-card__score small {
+  font-size: 0.62rem;
+  opacity: 0.7;
+  margin-left: -0.15rem;
+}
+
+.mate-card:is(:hover, :focus-visible) .mate-card__badge {
+  transform: translateY(-2px);
+}
+
+.mate-card:is(:hover, :focus-visible) .mate-card__score {
+  transform: translateY(-2px) scale(1.06);
+  background: rgba(12, 14, 10, 0.7);
+}
+
+/* ---------- Body ---------- */
+.mate-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+}
+
+.mate-card__heading {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
+  gap: 0.2rem;
 }
 
 .mate-card__title {
-  font-family: var(--font-heading, 'Space Grotesk', system-ui, sans-serif);
+  margin: 0;
+  font-family: var(--font-heading);
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--color-text, #f1f5f9);
-  letter-spacing: -0.01em;
-  margin: 0;
   line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  transition: color 0.3s ease;
+}
+
+.mate-card:is(:hover, :focus-visible) .mate-card__title {
+  color: var(--mate-green-text, var(--mc-green-2));
 }
 
 .mate-card__type {
-  font-size: 0.8rem;
-  color: var(--color-text-dim, #94a3b8);
   margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-text-dim);
 }
 
 .mate-card__stars {
-  color: #fbbf24;
-  font-size: 0.95rem;
-  letter-spacing: 0.08em;
-}
-
-.mate-card__stars-empty {
-  color: rgba(251, 191, 36, 0.2);
-}
-
-.mate-card__stats {
   display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding-top: 0.6rem;
-  margin-top: 0.4rem;
-  border-top: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
-  width: 100%;
+  gap: 0.15rem;
+  font-size: 1rem;
+  line-height: 1;
 }
 
-.mate-card__stat {
+.mate-card__stars .star {
+  color: color-mix(in srgb, #fbbf24 22%, transparent);
+  display: inline-block;
+  transition: transform 0.4s var(--mc-ease);
+}
+
+.mate-card__stars .star.is-on {
+  color: #fbbf24;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+}
+
+.mate-card:is(:hover, :focus-visible) .mate-card__stars .star.is-on {
+  transform: translateY(-2px) rotate(-8deg);
+  transition-delay: calc(var(--s) * 40ms);
+}
+
+/* ---------- Footer ---------- */
+.mate-card__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.4rem 0.5rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
-  border-radius: 0.45rem;
-  font-size: 0.75rem;
-  gap: 1rem;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-border);
 }
 
-.mate-card__stat dt {
-  color: var(--color-text-dim, #94a3b8);
-  font-weight: 500;
-  margin: 0;
-  font-size: 0.75rem;
-}
-
-.mate-card__stat dd {
-  margin: 0;
-  display: flex;
+.mate-level {
+  --lvl: #8db600;
+  display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-}
-
-.pips {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-}
-
-.pip {
-  width: 16px;
-  height: 16px;
-  border-radius: 50% 50% 50% 0;
-  background: #dcdcdc;
-  display: inline-block;
-}
-
-.pip.filled {
-  background: #8db600;
-  box-shadow: 0 0 5px #8db600;
-}
-
-.level-label {
-  display: inline-block;
-  padding: 0.15rem 0.55rem;
-  border-radius: 0.35rem;
-  font-size: 0.75rem;
+  gap: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
   font-weight: 700;
-  border: 1px solid;
-  line-height: 1.2;
+  color: var(--lvl);
+  background: color-mix(in srgb, var(--lvl) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lvl) 45%, transparent);
+}
+
+[data-theme="light"] :is(.mate-level, .review-level__name) {
+  color: color-mix(in srgb, var(--lvl) 55%, #000);
+}
+
+.mate-level__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--lvl);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--lvl) 60%, transparent);
+  animation: matePulse 2.4s ease-out infinite;
+}
+
+@keyframes matePulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--lvl) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 6px transparent; }
+}
+
+.mate-card__kind {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .mate-card__cta {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 100%;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-accent-purple);
-  margin-top: auto;
-  gap: 0.5rem;
-  transition: color 0.2s ease;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--mate-green-text, var(--mc-green-2));
+  white-space: nowrap;
 }
 
-.read-more-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
+.mate-card__cta svg {
+  transition: transform 0.4s var(--mc-ease);
 }
 
-.read-more-text svg {
-  transition: transform 0.2s ease;
+.mate-card:is(:hover, :focus-visible) .mate-card__cta svg {
+  transform: translateX(5px);
 }
 
-.mate-card:hover .read-more-text svg {
-  transform: translateX(4px);
+/* ---------- Glare (driven by TiltCards) ---------- */
+.mate-card .card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: overlay;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 22%, transparent 52%);
 }
 
-@media (max-width: 640px) {
-  .mate-card__cover {
-    aspect-ratio: 4 / 3;
-  }
-}
-
-@media (max-width: 768px) {
+/* ---------- Touch / small screens: no 3D ---------- */
+@media (max-width: 768px), (hover: none) {
   .mate-card {
     perspective: none;
   }
@@ -258,15 +351,29 @@
   .mate-card .card-inner {
     transform-style: flat;
     backface-visibility: visible;
-    transition: none;
-    will-change: auto;
   }
 
-  .mate-card:hover .card-inner {
-    transform: none;
-  }
-
-  .card-glare {
+  .mate-card .card-glare {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mate-card .card-inner,
+  .mate-card__img,
+  .mate-card__stars .star,
+  .mate-card__cta svg,
+  .mate-card__badge,
+  .mate-card__score {
+    transition: none;
+  }
+
+  .mate-card:is(:hover, :focus-visible) .mate-card__cover::after,
+  .mate-level__dot {
+    animation: none;
+  }
+
+  .mate-card:is(:hover, :focus-visible) .mate-card__img {
+    transform: scale(1.01);
   }
 }

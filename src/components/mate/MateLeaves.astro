@@ -1,0 +1,159 @@
+---
+// Drifting yerba leaves behind the yerbamate pages. Decorative only: skipped
+// with reduced motion, paused while the tab is hidden, and lighter on touch.
+interface Props {
+  density?: number;
+}
+
+const { density = 110 } = Astro.props;
+---
+
+<div class="yerba-particles" aria-hidden="true">
+  <canvas class="mate-leaf-canvas" data-density={density}></canvas>
+</div>
+
+<script>
+  type Leaf = {
+    x: number; y: number; vx: number; vy: number; size: number;
+    color: string; rotation: number; rotSpeed: number;
+    wobblePhase: number; wobbleSpeed: number; wobbleAmp: number; opacity: number;
+  };
+
+  const PALETTE = [
+    { h: 100, s: 48, l: 38 },
+    { h: 105, s: 44, l: 44 },
+    { h: 95, s: 42, l: 34 },
+    { h: 110, s: 40, l: 50 },
+    { h: 85, s: 46, l: 40 },
+    { h: 115, s: 36, l: 56 },
+  ];
+
+  const rand = (min: number, max: number) => Math.random() * (max - min) + min;
+
+  let stop: (() => void) | null = null;
+
+  function start() {
+    stop?.();
+    stop = null;
+
+    const canvas = document.querySelector<HTMLCanvasElement>('.mate-leaf-canvas');
+    const container = canvas?.parentElement;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !container || !ctx) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const touch = window.matchMedia('(hover: none)').matches;
+    const density = Math.round(Number(canvas.dataset.density || 110) * (touch ? 0.45 : 1));
+
+    let width = 0;
+    let height = 0;
+    let frame = 0;
+    let running = true;
+    const mouse = { x: -9999, y: -9999, active: false };
+    const leaves: Leaf[] = [];
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = container.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const reset = (leaf: Partial<Leaf>, initial: boolean) => {
+      const base = PALETTE[Math.floor(Math.random() * PALETTE.length)] ?? PALETTE[0]!;
+      leaf.x = rand(0, width);
+      leaf.y = initial ? rand(-20, height + 20) : height + rand(10, 80);
+      leaf.vx = rand(-0.25, 0.25);
+      leaf.vy = rand(-0.4, -1.2) * 0.7;
+      leaf.size = rand(2.5, 5.5) * 1.5;
+      leaf.color = `hsl(${base.h + Math.round(rand(-5, 5))} ${base.s}% ${base.l}%)`;
+      leaf.rotation = rand(0, Math.PI * 2);
+      leaf.rotSpeed = rand(-0.006, 0.006);
+      leaf.wobblePhase = rand(0, Math.PI * 2);
+      leaf.wobbleSpeed = rand(0.006, 0.02);
+      leaf.wobbleAmp = rand(0.3, 1);
+      leaf.opacity = rand(0.3, 0.6);
+      return leaf as Leaf;
+    };
+
+    resize();
+    for (let i = 0; i < density; i++) leaves.push(reset({}, true));
+
+    const tick = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (const l of leaves) {
+        l.wobblePhase += l.wobbleSpeed;
+        l.x += l.vx + Math.sin(l.wobblePhase) * l.wobbleAmp * 0.25;
+        l.y += l.vy;
+        l.rotation += l.rotSpeed;
+
+        if (mouse.active) {
+          const dx = l.x - mouse.x;
+          const dy = l.y - mouse.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 80 && dist > 0.1) {
+            const force = (1 - dist / 80) * 1.2;
+            l.x += (dx / dist) * force;
+            l.y += (dy / dist) * force;
+          }
+        }
+        if (l.y < -40 || l.x < -50 || l.x > width + 50) reset(l, false);
+
+        const s = l.size;
+        ctx.save();
+        ctx.translate(l.x, l.y);
+        ctx.rotate(l.rotation);
+        ctx.globalAlpha = l.opacity;
+        ctx.fillStyle = l.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s * 1.5, s * 0.65, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = l.color;
+        ctx.lineWidth = 0.6;
+        ctx.globalAlpha = l.opacity * 0.55;
+        ctx.beginPath();
+        ctx.moveTo(-s, 0);
+        ctx.lineTo(s, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+      frame = running ? requestAnimationFrame(tick) : 0;
+    };
+
+    const onMove = (e: MouseEvent) => {
+      const rect = container.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left;
+      mouse.y = e.clientY - rect.top;
+      mouse.active = true;
+    };
+    const onLeave = () => { mouse.active = false; };
+    const onVisibility = () => {
+      running = !document.hidden;
+      if (running && !frame) frame = requestAnimationFrame(tick);
+    };
+    const ro = new ResizeObserver(resize);
+
+    // The canvas sits under the content, so listen on the page itself.
+    const page = container.parentElement ?? container;
+    page.addEventListener('mousemove', onMove);
+    page.addEventListener('mouseleave', onLeave);
+    document.addEventListener('visibilitychange', onVisibility);
+    ro.observe(container);
+    frame = requestAnimationFrame(tick);
+
+    stop = () => {
+      cancelAnimationFrame(frame);
+      running = false;
+      page.removeEventListener('mousemove', onMove);
+      page.removeEventListener('mouseleave', onLeave);
+      document.removeEventListener('visibilitychange', onVisibility);
+      ro.disconnect();
+    };
+  }
+
+  document.addEventListener('astro:page-load', start);
+  document.addEventListener('astro:before-swap', () => { stop?.(); stop = null; });
+</script>

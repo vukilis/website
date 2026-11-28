@@ -1,0 +1,173 @@
+/* ============================================
+   YERBAMATE MOTION
+   Scoped to `main.mate-motion` (added by MateMotion.astro), so the pages are
+   fully static without JS or with reduced motion. Entrances are one-shot
+   keyframes on transform / opacity, delayed by `--stagger`.
+   ============================================ */
+
+/* Scroll-scrubbed elements stay out of the hold: a paused scroll-driven
+   animation would resume out of step with the scroll position. */
+.mate-motion.mm-hold *:not(.mate-progress, .mate-hero, .mate-hero__watermark, .gourd-orbit, .mate-card__img, .review-media__frame),
+.mate-motion.mm-hold *::before,
+.mate-motion.mm-hold *::after {
+  animation-play-state: paused !important;
+}
+
+.mate-motion :is([data-mate-reveal], .mate-card):not(.is-in) {
+  opacity: 0;
+}
+
+.mate-motion [data-mate-reveal].is-in {
+  animation: mateRise 0.95s var(--mate-ease) var(--stagger, 0ms) backwards;
+}
+
+.mate-motion .mate-card.is-in {
+  animation: mateCardIn 0.9s var(--mate-ease) var(--stagger, 0ms) backwards;
+}
+
+/* Stars pop in after the card lands */
+.mate-motion .mate-card.is-in .star,
+.mate-motion .review-hero.is-in .review-stars .star {
+  animation: matePop 0.55s var(--mate-ease) calc(var(--stagger, 0ms) + 350ms + var(--s, 0) * 70ms) backwards;
+}
+
+/* Hero title: words slide up from behind a mask */
+.mate-motion .mate-hero__panel.is-in .title-line > span,
+.mate-motion .review-hero.is-in .title-line > span {
+  animation: mateLine 1s var(--mate-ease) calc(var(--stagger, 0ms) + var(--l, 0) * 120ms + 150ms) backwards;
+}
+
+.mate-motion .mate-hero__panel.is-in :is(.mate-hero__eyebrow, .mate-hero__subtitle, .mate-hero__stats, .mate-hero__tiles),
+.mate-motion .review-hero.is-in :is(.review-eyebrow, .review-type, .review-score, .review-stats, .review-level) {
+  animation: mateRise 0.9s var(--mate-ease) calc(var(--stagger, 0ms) + var(--d, 0ms)) backwards;
+}
+
+.mate-motion .mate-hero__panel.is-in .mate-hero__art,
+.mate-motion .review-hero.is-in .review-media {
+  animation: mateArt 1.2s var(--mate-ease) calc(var(--stagger, 0ms) + 200ms) backwards;
+}
+
+/* Review leaf pips pop in once the hero is in */
+.mate-motion .review-hero.is-in .leaf-pip {
+  animation: matePop 0.5s var(--mate-ease) calc(var(--stagger, 0ms) + 650ms + var(--p, 0) * 45ms) backwards;
+}
+
+@keyframes mateRise {
+  from { opacity: 0; transform: translateY(26px); }
+}
+
+@keyframes mateCardIn {
+  from { opacity: 0; transform: translateY(56px) scale(0.92) rotate(-1.5deg); }
+}
+
+@keyframes matePop {
+  0% { opacity: 0; transform: scale(0.2) rotate(-25deg); }
+  70% { opacity: 1; transform: scale(1.18) rotate(4deg); }
+}
+
+@keyframes mateLine {
+  from { transform: translateY(105%); }
+}
+
+@keyframes mateArt {
+  from { opacity: 0; transform: translateY(30px) scale(0.92) rotate(-4deg); }
+}
+
+/* The hero panel only fades; its children carry the movement. */
+.mate-motion .mate-hero__panel.is-in {
+  animation-name: mateFade;
+}
+
+@keyframes mateFade {
+  from { opacity: 0; }
+}
+
+/* ============================================
+   SCROLL SCRUBS (progressive: browsers with scroll-driven animations)
+   They use the individual translate / rotate / scale properties, so they
+   compose with the entrance keyframes and hover transforms instead of
+   overriding them.
+   ============================================ */
+
+.mate-progress {
+  position: fixed;
+  top: var(--nav-height);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: 2px;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, transparent, var(--mate-green-2, #b5e61d) 30%, var(--color-primary));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--mate-green, #8db600) 70%, transparent);
+  display: none;
+}
+
+/* Longhands on purpose: the build minifier (lightningcss) folds an
+   `animation` shorthand plus `animation-timeline` into one shorthand, which
+   browsers reject because the timeline is reset-only in the shorthand. */
+@supports (animation-timeline: scroll()) {
+  .mate-motion .mate-progress {
+    display: block;
+    animation-name: mateProgress;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .mate-motion :is(.mate-hero, .mate-hero__watermark, .gourd-orbit, .mate-card__img, .review-media__frame) {
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+
+  /* Hero drifts up and fades as it scrolls away */
+  .mate-motion .mate-hero {
+    animation-name: mateHeroOut;
+    animation-range: exit 0% exit 100%;
+  }
+
+  /* Watermark slides sideways and the orbit turns while the hero is on screen */
+  .mate-motion .mate-hero__watermark { animation-name: mateWatermark; }
+  .mate-motion .gourd-orbit { animation-name: mateOrbitScrub; }
+
+  /* Card covers: the photo pans inside its frame */
+  .mate-motion .mate-card__img {
+    scale: 1.14;
+    animation-name: mateCoverPan;
+  }
+
+  /* Review photo straightens and lifts as it passes */
+  .mate-motion .review-media__frame { animation-name: mateFrameScrub; }
+}
+
+@keyframes mateProgress { to { transform: scaleX(1); } }
+
+@keyframes mateHeroOut {
+  to { translate: 0 -70px; opacity: 0.25; scale: 0.97; }
+}
+
+@keyframes mateWatermark {
+  from { translate: 8% 0; }
+  to { translate: -14% 0; }
+}
+
+@keyframes mateOrbitScrub {
+  from { rotate: -40deg; }
+  to { rotate: 80deg; }
+}
+
+@keyframes mateCoverPan {
+  from { translate: 0 -6%; }
+  to { translate: 0 6%; }
+}
+
+@keyframes mateFrameScrub {
+  from { rotate: 5deg; translate: 0 24px; }
+  50% { rotate: 0deg; translate: 0 0; }
+  to { rotate: -5deg; translate: 0 -24px; }
+}

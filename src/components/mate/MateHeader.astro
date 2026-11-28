@@ -1,58 +1,151 @@
 ---
 import '../../styles/mate/header.css';
 import Icon from '../other/Icon.astro';
+
+interface Props {
+  reviews: number;
+  average: number;
+}
+
+const { reviews, average } = Astro.props;
+const avg = Math.round(average * 10) / 10;
 ---
 
-<header class="mate-header-page">
-  <div class="header-top-nav">
-    <a href="/" class="back-link">
-      <Icon name="arrow-left" /> Back to Home
-    </a>
-  </div>
+<header class="mate-hero">
+  <a href="/" class="back-link">
+    <Icon name="arrow-left" /> Back to Home
+  </a>
 
-  <div class="header-main-content">
-    <div class="header-titles">
-      <h1 class="page-title">Yerba Mate Reviews</h1>
-      <p class="page-subtitle">
-        From traditional gourd rituals to modern energy boosts.
-      </p>
+  <div class="mate-hero__panel" data-mate-reveal>
+    <div class="mate-hero__bg" aria-hidden="true">
+      <span class="mate-hero__aura"></span>
+      <span class="mate-hero__grid"></span>
+      <span class="mate-hero__watermark">MATE</span>
     </div>
 
-    <div class="intro-cards">
-      <div class="intro-card">
-        <div class="intro-card-icon">
-          <Icon name="compass" />
-        </div>
-        <div class="intro-card-content">
-          <span class="intro-card-title">Discover</span>
-          <span class="intro-card-text">Honest reviews you can trust</span>
-        </div>
+    <div class="mate-hero__layout">
+      <div class="mate-hero__copy">
+        <p class="mate-hero__eyebrow" style="--d: 0ms;">
+          <span class="leaf-dot" aria-hidden="true"></span>
+          Yerba · Calabazas · Bombillas
+        </p>
+
+        <h1 class="page-title mate-hero__title">
+          <span class="title-line"><span style="--l: 0;">Yerba Mate</span></span>
+          <span class="title-line"><span class="title-accent" style="--l: 1;">Reviews</span></span>
+        </h1>
+
+        <p class="mate-hero__subtitle" style="--d: 350ms;">
+          From traditional gourd rituals to modern energy boosts. Honest
+          impressions of every yerba, gourd and bombilla I've tried.
+        </p>
+
+        <dl class="mate-hero__stats" style="--d: 480ms;">
+          <div class="hero-stat">
+            <dt>Reviews</dt>
+            <dd><span data-count={reviews}>{reviews}</span></dd>
+          </div>
+          <div class="hero-stat">
+            <dt>Avg. rating</dt>
+            <dd>
+              <span data-count={avg} data-decimals="1">{avg.toFixed(1)}</span>
+              <span class="hero-stat__star" aria-hidden="true">★</span>
+            </dd>
+          </div>
+          <div class="hero-stat hero-stat--infinite">
+            <dt>Sips</dt>
+            <dd>
+              <span class="sr-only">Infinite</span>
+              <svg class="hero-stat__infinity" viewBox="0 0 48 24" width="48" height="24" aria-hidden="true" focusable="false">
+                <path class="infinity-track" d="M24 12 C 19 5, 6 4, 6 12 C 6 20, 19 19, 24 12 C 29 5, 42 4, 42 12 C 42 20, 29 19, 24 12 Z" />
+                <path class="infinity-flow" d="M24 12 C 19 5, 6 4, 6 12 C 6 20, 19 19, 24 12 C 29 5, 42 4, 42 12 C 42 20, 29 19, 24 12 Z" pathLength="100" />
+              </svg>
+            </dd>
+          </div>
+        </dl>
       </div>
-      <div class="intro-card">
-        <div class="intro-card-icon">
-          <Icon name="mug-hot" />
+
+      <div class="mate-hero__art" aria-hidden="true">
+        <div class="gourd-orbit">
+          <span class="gourd-ring gourd-ring--outer"></span>
+          <span class="gourd-ring gourd-ring--inner"></span>
+          <span class="orbit-leaf orbit-leaf--1"></span>
+          <span class="orbit-leaf orbit-leaf--2"></span>
+          <span class="orbit-leaf orbit-leaf--3"></span>
         </div>
-        <div class="intro-card-content">
-          <span class="intro-card-title">Ritual</span>
-          <span class="intro-card-text">The mate experience</span>
-        </div>
+        <svg class="gourd" viewBox="0 0 200 220" role="presentation" focusable="false">
+          <defs>
+            <linearGradient id="gourdWood" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#b07a3f" />
+              <stop offset="0.55" stop-color="#7a4a22" />
+              <stop offset="1" stop-color="#3f2410" />
+            </linearGradient>
+            <linearGradient id="gourdMetal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#8a7a4a" />
+              <stop offset="0.45" stop-color="#f7e29a" />
+              <stop offset="1" stop-color="#8a7a4a" />
+            </linearGradient>
+            <linearGradient id="gourdStraw" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stop-color="#9aa1a8" />
+              <stop offset="0.5" stop-color="#f2f4f6" />
+              <stop offset="1" stop-color="#9aa1a8" />
+            </linearGradient>
+            <radialGradient id="gourdYerba" cx="0.4" cy="0.3" r="0.8">
+              <stop offset="0" stop-color="#b5e61d" />
+              <stop offset="1" stop-color="#5d7a10" />
+            </radialGradient>
+          </defs>
+
+          <g class="gourd-steam" fill="none" stroke-linecap="round">
+            <path class="steam steam--1" d="M86 70 C 76 56, 96 46, 86 30 C 80 20, 90 12, 88 4" />
+            <path class="steam steam--2" d="M104 66 C 96 52, 114 42, 104 26 C 98 16, 108 8, 106 0" />
+            <path class="steam steam--3" d="M120 70 C 112 58, 128 50, 120 36" />
+          </g>
+
+          <path class="gourd-straw" d="M112 92 L 150 30 Q 154 22 164 24" stroke="url(#gourdStraw)" stroke-width="6" fill="none" stroke-linecap="round" />
+          <ellipse cx="100" cy="92" rx="46" ry="12" fill="url(#gourdYerba)" />
+          <path d="M60 92 Q 84 72 118 80 Q 136 84 146 92 Z" fill="url(#gourdYerba)" opacity="0.9" />
+          <path d="M54 94 C 26 126, 38 204, 100 206 C 162 204, 174 126, 146 94 Z" fill="url(#gourdWood)" />
+          <path d="M70 120 C 64 150, 74 182, 96 194" stroke="rgba(255,255,255,0.16)" stroke-width="5" fill="none" stroke-linecap="round" />
+          <path d="M52 92 h96 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-96 a4 4 0 0 1 -4 -4 v-6 a4 4 0 0 1 4 -4 z" fill="url(#gourdMetal)" />
+          <path d="M60 140 Q 100 150 140 140" stroke="rgba(247,226,154,0.35)" stroke-width="1.5" fill="none" />
+          <path d="M58 156 Q 100 168 142 156" stroke="rgba(247,226,154,0.25)" stroke-width="1.5" fill="none" />
+        </svg>
+        <span class="gourd-shadow"></span>
+      </div>
+    </div>
+
+    <div class="mate-hero__tiles" style="--d: 600ms;">
+      <div class="hero-tile">
+        <span class="hero-tile__icon"><Icon name="compass" /></span>
+        <span class="hero-tile__copy">
+          <strong>Discover</strong>
+          <span>Honest reviews you can trust</span>
+        </span>
+      </div>
+      <div class="hero-tile">
+        <span class="hero-tile__icon"><Icon name="mug-hot" /></span>
+        <span class="hero-tile__copy">
+          <strong>Ritual</strong>
+          <span>The full mate experience</span>
+        </span>
+      </div>
+      <div class="hero-tile">
+        <span class="hero-tile__icon"><Icon name="heart" /></span>
+        <span class="hero-tile__copy">
+          <strong>Unsmoked first</strong>
+          <span>Smoked blends rate lower here</span>
+        </span>
       </div>
     </div>
   </div>
 
-  <div class="intro-highlight">
-    <div class="intro-highlight-icon">
-      <Icon name="mug-hot" />
-    </div>
-    <div class="intro-highlight-content">
-      <div class="intro-highlight-header">
-        <span class="intro-highlight-title">Espíritu gaucho, libertad que te conecta</span>
-      </div>
-      <p class="intro-highlight-text">
-        Welcome to my personal archive of Yerba Mate reviews. As a European who has fallen in love with the vibrant culture of Argentina 🇦🇷 and the unique ritual of drinking mate 🧉, I want to share my honest impressions with you. I am here to help you cut through all the options and find the mate that actually suits your taste, so you can just skip the guesswork and get straight to the good stuff.
-      </p>
-    </div>
-  </div>
+  <blockquote class="mate-quote" data-mate-reveal data-delay="150">
+    <p class="mate-quote__title">Espíritu gaucho, libertad que te conecta</p>
+    <p class="mate-quote__text">
+      Welcome to my personal archive of Yerba Mate reviews. As a European who has fallen in love with the vibrant culture of Argentina 🇦🇷 and the unique ritual of drinking mate 🧉, I want to share my honest impressions with you. I am here to help you cut through all the options and find the mate that actually suits your taste, so you can just skip the guesswork and get straight to the good stuff.
+    </p>
+  </blockquote>
 
   <p class="header-note">
     <Icon name="circle-info" />

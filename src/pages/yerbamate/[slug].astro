@@ -3,19 +3,29 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Navigation from '../../components/Navigation.astro';
 import Mate from '../../components/mate/Mate.astro';
-import CommentSystem from "../../components/blog/CommentSystem.astro";
+import MateCard from '../../components/mate/MateCard.astro';
+import MateLeaves from '../../components/mate/MateLeaves.astro';
+import MateMotion from '../../components/mate/MateMotion.astro';
+import CommentSystem from '../../components/blog/CommentSystem.astro';
 import Icon from '../../components/other/Icon.astro';
 import '../../styles/mate/layout.css';
 
 export async function getStaticPaths() {
-  const entries = await getCollection('yerbaMate', ({ data }) => !data.draft);
-  return entries.map(entry => ({
-    params: { slug: entry.id },
-    props: { entry },
-  }));
+  const entries = (await getCollection('yerbaMate', ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  );
+  return entries.map((entry) => {
+    // Same category first, then the newest of the rest.
+    const others = entries.filter((e) => e.id !== entry.id);
+    const related = [
+      ...others.filter((e) => e.data.category === entry.data.category),
+      ...others.filter((e) => e.data.category !== entry.data.category),
+    ].slice(0, 3);
+    return { params: { slug: entry.id }, props: { entry, related } };
+  });
 }
 
-const { entry } = Astro.props;
+const { entry, related } = Astro.props;
 const { Content } = await render(entry);
 ---
 
@@ -26,35 +36,60 @@ const { Content } = await render(entry);
 >
   <Navigation />
   <main class="yerba-review-page">
-    <div class="container" data-lightgallery>
+    <MateMotion />
+    <MateLeaves density={70} />
+
+    <div class="container">
       <a href="/yerbamate/" class="back-link" id="back-to-mates">
         <Icon name="arrow-left" /> Back to Reviews
       </a>
-      <Mate
-        name={entry.data.name}
-        category={entry.data.category}
-        image={entry.data.image}
-        rating={entry.data.rating}
-        type={entry.data.type}
-        complexity={entry.data.complexity}
-        body={entry.data.body}
-        durability={entry.data.durability}
-        effect={entry.data.effect}
-        level={entry.data.level}
-      >
-        <Content />
-      </Mate>
-      <br />
-      <br />
-      
+
+      <div data-lightgallery>
+        <Mate
+          name={entry.data.name}
+          category={entry.data.category}
+          image={entry.data.image}
+          rating={entry.data.rating}
+          type={entry.data.type}
+          complexity={entry.data.complexity}
+          body={entry.data.body}
+          durability={entry.data.durability}
+          effect={entry.data.effect}
+          level={entry.data.level}
+          pubDate={entry.data.pubDate}
+        >
+          <Content />
+        </Mate>
+      </div>
+
+      {related.length > 0 && (
+        <section class="mate-more" aria-labelledby="mate-more-title">
+          <div class="mate-section-head" data-mate-reveal>
+            <h2 class="mate-section-title" id="mate-more-title">Keep <span>sipping</span></h2>
+            <a class="mate-section-link" href="/yerbamate/">All reviews →</a>
+          </div>
+          <div class="reviews-list">
+            {related.map((e, i) => (
+              <MateCard
+                image={e.data.image}
+                name={e.data.name}
+                type={e.data.type}
+                rating={e.data.rating}
+                level={e.data.level}
+                category={e.data.category}
+                slug={e.id}
+                index={i + 4}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section class="comments-section">
-        <h2 class="comment-section-title">
-          Join the Conversation
-        </h2>
+        <h2 class="comment-section-title">Join the Conversation</h2>
         <p class="comment-section-sub">Drop a thought. Share an idea. Ideas are bulletproof.</p>
         <CommentSystem />
       </section>
     </div>
   </main>
 </BaseLayout>
-

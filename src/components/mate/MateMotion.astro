@@ -1,0 +1,117 @@
+---
+// Entrance motion for the yerbamate pages. Render as the first child of the
+// page <main>. Progressive: without JS, without IntersectionObserver or with
+// reduced motion nothing is hidden and the page is static.
+// - [data-mate-reveal] blocks and .mate-card elements play a one-shot
+//   entrance once `.is-in` lands, staggered via `--stagger`.
+// - [data-count] numbers count up when revealed.
+// - The filter script dispatches `mate:reflow` to replay visible cards.
+import '../../styles/mate/motion.css';
+---
+
+<div class="mate-progress" aria-hidden="true"></div>
+
+<script is:inline data-astro-rerun>
+  (function () {
+    var s = document.currentScript;
+    var page = s && s.closest('main');
+    if (!page) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    page.classList.add('mate-motion');
+    // First visit: hold the intro behind the site loader so it is not played unseen.
+    var loader = document.getElementById('app-loader');
+    if (loader && !loader.classList.contains('loaded') && !document.documentElement.classList.contains('app-ready')) {
+      page.classList.add('mm-hold');
+      var release = function () {
+        if (!page.classList.contains('mm-hold')) return;
+        page.classList.remove('mm-hold');
+        document.dispatchEvent(new CustomEvent('mate:release'));
+      };
+      document.addEventListener('app:ready', release, { once: true });
+      setTimeout(release, 2800);
+    }
+    // Watchdog: if the controller never runs, show everything.
+    setTimeout(function () {
+      if (!page.hasAttribute('data-motion-live')) page.classList.remove('mate-motion', 'mm-hold');
+    }, 5000);
+  })();
+</script>
+
+<script>
+  const STAGGER_MS = 90;
+  const MAX_STEPS = 6;
+  const COUNT_MS = 1400;
+  const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
+  let observer: IntersectionObserver | null = null;
+
+  const countUp = (el: HTMLElement) => {
+    const target = Number(el.dataset.count);
+    const decimals = Number(el.dataset.decimals || 0);
+    if (!Number.isFinite(target)) return;
+    const begin = performance.now();
+    const step = (now: number) => {
+      const t = Math.min((now - begin) / COUNT_MS, 1);
+      el.textContent = (target * easeOut(t)).toFixed(decimals);
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+
+  const reveal = (el: HTMLElement, delay: number) => {
+    el.style.setProperty('--stagger', `${Math.round(delay)}ms`);
+    el.classList.add('is-in');
+    el.querySelectorAll<HTMLElement>('[data-count]').forEach((n) =>
+      window.setTimeout(() => countUp(n), delay + 250)
+    );
+  };
+
+  function init() {
+    observer?.disconnect();
+    const page = document.querySelector<HTMLElement>('main.mate-motion');
+    if (!page) return;
+    page.setAttribute('data-motion-live', '');
+
+    const run = () => {
+      const targets = page.querySelectorAll<HTMLElement>('[data-mate-reveal], .mate-card');
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) =>
+              a.boundingClientRect.top - b.boundingClientRect.top ||
+              a.boundingClientRect.left - b.boundingClientRect.left)
+            .forEach((entry, i) => {
+              const el = entry.target as HTMLElement;
+              const base = Number(el.dataset.delay || 0);
+              reveal(el, base + Math.min(i, MAX_STEPS) * STAGGER_MS);
+              observer?.unobserve(el);
+            });
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -6% 0px' }
+      );
+      targets.forEach((t) => observer?.observe(t));
+    };
+
+    if (page.classList.contains('mm-hold')) {
+      document.addEventListener('mate:release', run, { once: true });
+    } else {
+      run();
+    }
+  }
+
+  // Replay the entrance on the cards left visible after filtering / sorting.
+  document.addEventListener('mate:reflow', () => {
+    const page = document.querySelector<HTMLElement>('main.mate-motion');
+    if (!page) return;
+    const cards = Array.from(page.querySelectorAll<HTMLElement>('.mate-card')).filter((c) => !c.hidden);
+    cards.forEach((c) => c.classList.remove('is-in'));
+    void page.offsetWidth;
+    cards.forEach((c, i) => {
+      observer?.unobserve(c);
+      reveal(c, Math.min(i, MAX_STEPS + 2) * 60);
+    });
+  });
+
+  document.addEventListener('astro:page-load', init);
+</script>

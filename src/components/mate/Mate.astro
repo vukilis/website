@@ -1,17 +1,19 @@
 ---
 import '../../styles/mate/mate.css';
+import { capitalize, getLevel, getStats, getVerdict } from './mateMeta';
 
 interface Props {
-  name?: string;
+  name: string;
   category?: string;
-  image?: string;
-  rating?: string;
-  type?: string;
-  complexity?: string;
-  body?: string;
-  durability?: string;
-  effect?: string;
-  level?: string;
+  image: string;
+  rating: string;
+  type: string;
+  complexity?: string | undefined;
+  body?: string | undefined;
+  durability?: string | undefined;
+  effect?: string | undefined;
+  level?: string | undefined;
+  pubDate?: Date;
 }
 
 const {
@@ -21,73 +23,97 @@ const {
   rating,
   type,
   complexity,
-  body: bodyScore,
+  body,
   durability,
-  effect: effectScore,
+  effect,
   level,
+  pubDate,
 } = Astro.props;
 
-const levelConfig: Record<string, { name: string; color: string }> = {
-  '1': { name: 'Beginner', color: '#8db600' },
-  '2': { name: 'Intermediate', color: '#fbbf24' },
-  '3': { name: 'Advanced', color: '#f97316' },
-  '4': { name: 'Expert', color: '#ef4444' },
-  '5': { name: 'Master', color: '#a855f7' },
-};
-
-const levelInfo = levelConfig[level] || { name: level, color: '#94a3b8' };
+const score = Math.min(Math.max(Number(rating) || 0, 0), 5);
+const stats = getStats({ complexity, body, durability, effect });
+const levelInfo = getLevel(level);
+const levelStep = Math.min(Math.max(Number(level) || 0, 0), 5);
+const published = pubDate?.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 ---
 
 <article class="mate-review">
-  {image && (
-    <header class="mate-header">
-      <div class="mate-image-wrap">
-        <img src={image} alt={name} class="mate-image" loading="lazy" />
+  <header class="review-hero" data-mate-reveal>
+    <div class="review-media">
+      <span class="review-media__ring" aria-hidden="true"></span>
+      <span class="review-media__glow" aria-hidden="true"></span>
+      <div class="review-media__frame">
+        <img src={image} alt={name} class="review-media__img" width="800" height="800" fetchpriority="high" />
       </div>
-      <div class="mate-info">
-        <div class="mate-info-main">
-          <span class="mate-category">{category}</span>
-          <h2 class="mate-name">{name}</h2>
-          <span class="mate-type">{type}</span>
-          <div class="mate-rating" aria-label={`Rating: ${rating} out of 5`}>
-            {'★'.repeat(Number(rating))}{'☆'.repeat(5 - Number(rating))}
-          </div>
+      <span class="review-media__badge">
+        <span class="leaf-dot" aria-hidden="true"></span>
+        {capitalize(category)}
+      </span>
+    </div>
+
+    <div class="review-info">
+      <p class="review-eyebrow" style="--d: 0ms;">
+        Yerba mate review
+        {published && pubDate && (
+          <>
+            <span aria-hidden="true">·</span>
+            <time datetime={pubDate.toISOString().slice(0, 10)}>{published}</time>
+          </>
+        )}
+      </p>
+
+      <h1 class="review-title">
+        <span class="title-line"><span style="--l: 0;">{name}</span></span>
+      </h1>
+      <p class="review-type" style="--d: 250ms;">{type}</p>
+
+      <div class="review-score" style="--d: 350ms;">
+        <div class="review-score__value">
+          <span class="review-score__num">{score}</span><span class="review-score__max">/5</span>
         </div>
-        <dl class="mate-stats">
-          {[
-            { key: 'Complexity', value: complexity },
-            { key: 'Body', value: bodyScore },
-            { key: 'Durability', value: durability },
-            { key: 'Effect', value: effectScore },
-            { key: 'Level', value: level },
-          ]
-            .filter(({ value }) => value !== undefined && value !== null)
-            .map(({ key, value }) => (
-            <div class="mate-stat">
+        <div class="review-score__meta">
+          <div class="review-stars" role="img" aria-label={`Rating: ${score} out of 5`}>
+            {Array.from({ length: 5 }, (_, i) => (
+              <span class={`star${i < score ? ' is-on' : ''}`} style={`--s: ${i};`}>★</span>
+            ))}
+          </div>
+          <span class="review-verdict">{getVerdict(score)}</span>
+        </div>
+      </div>
+
+      {stats.length > 0 && (
+        <dl class="review-stats" style="--d: 480ms;">
+          {stats.map(({ key, value }, i) => (
+            <div class="review-stat">
               <dt>{key}</dt>
-              <dd>
-                {key === 'Level' ? (
-                  <span
-                    class="level-label"
-                    style={`color: ${levelInfo.color}; border-color: ${levelInfo.color}; background: ${levelInfo.color}1A;`}
-                  >
-                    {levelInfo.name}
-                  </span>
-                ) : (
-                  <div class="pips">
-                    {Array.from({ length: 5 }, (_, i) => (
-                      <span class={`pip ${i < Number(value) ? 'filled' : ''}`} />
-                    ))}
-                  </div>
-                )}
+              <dd aria-label={`${value} out of 5`}>
+                <span class="leaf-pips" aria-hidden="true">
+                  {Array.from({ length: 5 }, (_, p) => (
+                    <span class={`leaf-pip${p < value ? ' is-on' : ''}`} style={`--p: ${i * 5 + p};`} />
+                  ))}
+                </span>
+                <span class="review-stat__value" aria-hidden="true">{value}<small>/5</small></span>
               </dd>
             </div>
           ))}
         </dl>
-      </div>
-    </header>
-  )}
-  <div class="mate-body">
+      )}
+
+      {levelInfo && (
+        <div class="review-level" style={`--d: 600ms; --lvl: ${levelInfo.color};`}>
+          <span class="review-level__label">Level</span>
+          <span class="review-level__steps" aria-hidden="true">
+            {Array.from({ length: 5 }, (_, i) => (
+              <span class={i < levelStep ? 'is-on' : ''}></span>
+            ))}
+          </span>
+          <span class="review-level__name">{levelInfo.name}</span>
+        </div>
+      )}
+    </div>
+  </header>
+
+  <div class="mate-body" data-mate-reveal data-delay="100">
     <slot />
   </div>
 </article>

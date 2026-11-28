@@ -1,94 +1,51 @@
+/* ============================================
+   YERBAMATE LAYOUT (/yerbamate/ and /yerbamate/<slug>/)
+   Page tokens, the leaf canvas layer and the shared back link.
+   ============================================ */
+
 .yerba-review-page {
-  min-height: 100vh;
-  padding: calc(var(--nav-height) + 5rem) 1rem 5rem;
-  animation: fadeInUp 0.8s ease-out;
-}
-
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.page-header {
-  text-align: center;
-  margin-bottom: 3rem;
-}
-
-.page-title {
-  font-family: var(--font-body);
-  font-size: clamp(2rem, 6vw, 3rem);
-  font-weight: 900;
-  color: var(--color-text);
-  margin-bottom: 0.5rem;
-}
-
-.page-subtitle {
-  color: var(--color-text-dim);
-  font-size: 1rem;
-}
-
-.reviews-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 1.5rem;
-}
-
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #8db600;
-  text-decoration: none;
-  margin-bottom: 2rem;
-  font-weight: 600;
-  font-size: 0.875rem;
-  letter-spacing: 0.01em;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --mate-green: #8db600;
+  --mate-green-2: #b5e61d;
+  --mate-green-text: #b5e61d;
+  --mate-wood: #8a5a2b;
+  --mate-ease: cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
+  min-height: 100vh;
+  padding: calc(var(--nav-height) + 4rem) 1rem 5rem;
+  overflow: clip;
 }
 
-.back-link::before {
+[data-theme="light"] .yerba-review-page {
+  --mate-green: #7aa000;
+  --mate-green-2: #8db600;
+  --mate-green-text: #4f6b00;
+}
+
+/* Soft green ambience behind everything */
+.yerba-review-page::before {
   content: '';
   position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 1.5px;
-  background: linear-gradient(90deg, #8db600, #a5e800);
-  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  border-radius: 1px;
+  inset: 0 0 auto;
+  height: 60rem;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(50rem 30rem at 15% 0%, color-mix(in srgb, var(--mate-green) 14%, transparent), transparent 70%),
+    radial-gradient(40rem 26rem at 95% 15%, color-mix(in srgb, var(--color-primary) 8%, transparent), transparent 70%);
 }
 
-.back-link:hover {
-  color: #a5e800;
-  transform: translateX(-4px);
-}
-
-.back-link:hover::before {
-  width: 100%;
-}
-
-.back-link i {
-  transition: transform 0.2s ease;
-}
-
-.back-link:hover i {
-  transform: translateX(-3px);
-}
-
-/* Particles */
-.yerba-review-page {
+.yerba-review-page > .container {
   position: relative;
-  min-height: 100vh;
-  padding: calc(var(--nav-height) + 5rem) 1rem 5rem;
-  overflow: hidden;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
 .yerba-particles {
   position: absolute;
   inset: 0;
   z-index: 0;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .yerba-particles canvas {
@@ -97,12 +54,118 @@
   height: 100%;
 }
 
-/* Content floats above the canvas */
-.yerba-review-page > .container {
-  position: relative;
-  z-index: 1;
+.reviews-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 1.5rem;
 }
 
-.comments-section { margin-top: 3rem; padding-top: 2rem; }
-.comment-section-title { font-family: var(--font-heading); font-size: 1.75rem; font-weight: 700; margin: 0 0 0.5rem; color: var(--color-text); background: linear-gradient(135deg, var(--color-accent-purple), var(--color-accent-pink)); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.25s both; text-align: center; display: flex; align-items: center; justify-content: center; gap: 0.85rem; flex-wrap: wrap; }
-.comment-section-sub { text-align: center; color: var(--color-text-dim); font-style: italic; margin: 0 0 2rem; font-size: 0.95rem; }
+.reviews-empty {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--color-text-dim);
+}
+
+/* ---------- Back link ---------- */
+.yerba-review-page .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.9rem 0.45rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--mate-green) 28%, transparent);
+  background: color-mix(in srgb, var(--mate-green) 7%, transparent);
+  color: var(--mate-green-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.4s var(--mate-ease);
+}
+
+.yerba-review-page .back-link:hover {
+  background: color-mix(in srgb, var(--mate-green) 14%, transparent);
+  border-color: color-mix(in srgb, var(--mate-green) 50%, transparent);
+  transform: translateX(-3px);
+}
+
+.yerba-review-page .back-link:focus-visible {
+  outline: 2px solid var(--mate-green);
+  outline-offset: 3px;
+}
+
+.yerba-review-page .back-link svg,
+.yerba-review-page .back-link i {
+  transition: transform 0.4s var(--mate-ease);
+}
+
+.yerba-review-page .back-link:hover svg,
+.yerba-review-page .back-link:hover i {
+  transform: translateX(-3px);
+}
+
+/* ---------- Section heading (filters, more reviews) ---------- */
+.mate-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1.25rem;
+}
+
+.mate-section-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.mate-section-title span {
+  color: var(--mate-green-text);
+}
+
+.mate-section-link {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--mate-green-text);
+}
+
+.mate-section-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Comments ---------- */
+.comments-section {
+  margin-top: 4rem;
+  padding-top: 2rem;
+}
+
+.comment-section-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  font-weight: 700;
+  text-align: center;
+  background: linear-gradient(135deg, var(--mate-green-text), var(--color-primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.comment-section-sub {
+  margin: 0 0 2rem;
+  text-align: center;
+  font-size: 0.95rem;
+  font-style: italic;
+  color: var(--color-text-dim);
+}
+
+@media (max-width: 640px) {
+  .yerba-review-page {
+    padding-top: calc(var(--nav-height) + 2.5rem);
+  }
+}
