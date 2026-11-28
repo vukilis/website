@@ -26,6 +26,7 @@
   opacity: 0.25;
   pointer-events: none;
   animation: roseFloat 8s ease-in-out infinite;
+  will-change: transform;
 }
 .v-rose-1 { top: 15%; left: 8%; animation-delay: 0s; }
 .v-rose-2 { bottom: 20%; right: 10%; animation-delay: -4s; width: 40px; }
@@ -67,7 +68,6 @@
   padding: 2rem;
   text-align: left;
   margin-bottom: 2.5rem;
-  backdrop-filter: blur(4px);
 }
 .v-card p {
   font-size: 1rem;
@@ -126,6 +126,10 @@
 @media (max-width: 480px) {
   .v-stats { gap: 1.5rem; }
   .v-card { padding: 1.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-rose { animation: none; will-change: auto; }
 }
 
 [data-theme="light"] .v-mask-bg {

@@ -3,19 +3,19 @@ import '../../styles/about/NomansskySection.css';
 import TiltCards from '../other/TiltCards.astro';
 ---
 
-<section class="nomanssky" id="universe">
+<section class="nomanssky" id="universe" data-ab-gate>
 
   <div class="nms-content">
     <div class="nms-header">
-      <p class="nms-pretitle">Knowledge is a weapon. Awareness is a shield.</p>
-      <h2 class="nms-title">Vuk1lis Universe</h2>
-      <p class="nms-sub">Build. Deploy. Liberate.</p>
+      <p class="nms-pretitle" data-ab-reveal data-ab-delay="0">Knowledge is a weapon. Awareness is a shield.</p>
+      <h2 class="nms-title ab-title" data-ab-reveal data-ab-delay="120">Vuk1lis Universe</h2>
+      <p class="nms-sub" data-ab-reveal data-ab-delay="640">Build. Deploy. Liberate.</p>
     </div>
 
     <div class="nms-grid">
 
       <!-- GitHub Terminal -->
-      <article class="nms-card nms-github">
+      <article class="nms-card nms-github" data-ab-reveal data-particles-occlude>
         <div class="card-inner">
           <div class="card-glare"></div>
           <div class="nms-card-head">
@@ -41,7 +41,7 @@ import TiltCards from '../other/TiltCards.astro';
       </article>
       
       <!-- Homelab -->
-      <article class="nms-card nms-homelab">
+      <article class="nms-card nms-homelab" data-ab-reveal data-particles-occlude>
         <div class="card-inner">
           <div class="card-glare"></div>
           <div class="nms-card-head">
@@ -73,7 +73,7 @@ import TiltCards from '../other/TiltCards.astro';
       </article>
 
       <!-- Steam Status -->
-      <article class="nms-card nms-steam">
+      <article class="nms-card nms-steam" data-ab-reveal data-particles-occlude>
         <div class="card-inner">
           <div class="card-glare"></div>
           <div class="nms-card-head">
@@ -111,7 +111,7 @@ import TiltCards from '../other/TiltCards.astro';
       </article>
 
       <!-- Yerba Mate -->
-      <article class="nms-card nms-yerba">
+      <article class="nms-card nms-yerba" data-ab-reveal data-particles-occlude>
         <div class="card-inner">
           <div class="card-glare"></div>
           <div class="nms-card-head">

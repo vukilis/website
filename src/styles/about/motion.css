@@ -1,0 +1,432 @@
+/* ============================================
+   ABOUT MOTION SYSTEM (/about/)
+   Scoped to `main.about-motion` (added by AboutMotion.astro) so the page
+   renders fully static without JS or with reduced motion.
+   - Entrances: blocks marked [data-ab-reveal] play a one-shot keyframe once
+     `.is-in` lands, delayed by `--stagger`. Keyframes (not transitions) so
+     HeroParticles re-measures its occluders on `animationend`, and so arcade
+     cards replay when their tab panel is shown again.
+   - Easing is a soft expo ease-out with no overshoot: things glide into
+     place, nothing bounces.
+   - Gate: infinite loops only run while their section is `.is-onscreen`.
+   - Scrubbed effects (progress bar, hero lift, header drift, artwork
+     parallax) are CSS scroll-driven animations at the end of this file:
+     progressive, compositor-only, and never paused by the gate or hold.
+   Animated properties are transform / opacity, plus one-shot clip-path
+   wipes on the titles, the quote and the universe cards.
+   ============================================ */
+
+main.about-page {
+  --ab-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ab-wipe: cubic-bezier(0.7, 0, 0.2, 1);
+  --ab-snap: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* The motion system replaces the whole-section fade (one huge layer). */
+.about-motion .vendetta { animation: none; }
+.about-motion .carousel-panel { animation: none; }
+
+/* Held behind the first-visit loader: intro keyframes wait on frame 0.
+   Scroll-scrubbed elements are left out of the hold and the gate: a paused
+   scroll-driven animation keeps its hold time and resumes out of step with
+   the scroll position. */
+.about-motion.ab-hold *:not(.v-content, .v-rose > svg, .nms-header, .arcade-header, .h-preview-img, .card-bg),
+.about-motion.ab-hold *::before,
+.about-motion.ab-hold *::after {
+  animation-play-state: paused !important;
+}
+
+/* Gate: loops (and pending entrances) pause while their section is off screen. */
+.about-gate [data-ab-gate]:not(.is-onscreen) *:not(.v-content, .v-rose > svg, .nms-header, .arcade-header, .h-preview-img, .card-bg),
+.about-gate [data-ab-gate]:not(.is-onscreen) *::before,
+.about-gate [data-ab-gate]:not(.is-onscreen) *::after {
+  animation-play-state: paused !important;
+}
+
+/* Hidden until revealed. Containers whose children carry the entrance turn
+   visible at once; the children's `backwards` fill keeps them hidden. */
+.about-motion [data-ab-reveal]:not(.is-in) { opacity: 0; }
+
+/* ============================================
+   SECTION HEADERS
+   Pretitle rises, the title wipes in behind a scanline (same language as
+   the projects / homelab headers), then the subtitle and tabs follow.
+   ============================================ */
+
+.about-motion :is(.v-pretitle, .nms-pretitle, .nms-sub, .arcade-pretitle, .arcade-sub).is-in {
+  animation: abRise 0.9s var(--ab-expo) var(--stagger, 0ms) backwards;
+}
+
+.about-motion .arcade-tabs.is-in {
+  animation: abRise 0.9s var(--ab-expo) var(--stagger, 0ms) backwards;
+}
+
+.about-motion .ab-title {
+  --ab-scan: var(--color-primary);
+  position: relative;
+  width: fit-content;
+  margin-inline: auto;
+}
+.about-motion .nms-title { --ab-scan: #00d4aa; }
+.about-motion .arcade-title { --ab-scan: #f59e0b; }
+
+.about-motion .ab-title.is-in {
+  animation: abWipe 1.2s var(--ab-wipe) var(--stagger, 0ms) backwards;
+}
+
+/* Scanline riding the wipe edge */
+.about-motion .ab-title::after {
+  content: '';
+  position: absolute;
+  top: 4%;
+  bottom: 4%;
+  left: 0;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 70%,
+    color-mix(in srgb, var(--ab-scan) 30%, transparent) calc(100% - 3px),
+    var(--ab-scan) calc(100% - 2px)
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+.about-motion .ab-title.is-in::after {
+  animation: abScan 1.2s var(--ab-wipe) var(--stagger, 0ms) backwards;
+}
+
+/* Arcade: on a tab switch only the tab word animates (AboutMotion swapWord):
+   the old word drifts up into a fade while the new letters rise in turn and
+   the word's width eases, so the centred title glides rather than jumps. */
+.about-motion #arcadeDynamicTitle {
+  display: inline-block;
+  position: relative;
+  white-space: nowrap;
+}
+.about-motion #arcadeDynamicTitle .ab-letter { display: inline-block; }
+.about-motion #arcadeDynamicTitle .ab-word-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+/* ============================================
+   VENDETTA HERO
+   v-content plays as one sequence: pretitle → title → card (accent line
+   draws, paragraphs settle) → quote unfurls from the centre → stats rise
+   one by one while their numbers count up.
+   ============================================ */
+
+.about-motion .v-rose-1 {
+  animation: roseFloat 8s ease-in-out infinite, abFadeFrom 1.8s ease 0.9s backwards;
+}
+.about-motion .v-rose-2 {
+  animation: roseFloat 8s ease-in-out -4s infinite, abFadeFrom 1.8s ease 1.1s backwards;
+}
+
+.about-motion .v-card {
+  position: relative;
+  border-left-color: transparent;
+}
+/* Accent line takes over the left border so it can draw downwards */
+.about-motion .v-card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: -3px;
+  width: 3px;
+  border-radius: 4px 0 0 4px;
+  background: var(--color-primary);
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+
+.about-motion .v-card.is-in {
+  animation: abRise 1s var(--ab-expo) var(--stagger, 0ms) backwards;
+}
+.about-motion .v-card.is-in::before {
+  animation: abLineY 0.9s var(--ab-snap) calc(var(--stagger, 0ms) + 250ms) backwards;
+}
+.about-motion .v-card.is-in > p {
+  animation: abRiseSm 0.8s var(--ab-expo) backwards;
+}
+.about-motion .v-card.is-in > p:nth-child(1) { animation-delay: calc(var(--stagger, 0ms) + 220ms); }
+.about-motion .v-card.is-in > p:nth-child(2) { animation-delay: calc(var(--stagger, 0ms) + 330ms); }
+.about-motion .v-card.is-in > p:nth-child(3) { animation-delay: calc(var(--stagger, 0ms) + 440ms); }
+
+.about-motion .v-quote.is-in {
+  animation: abUnfurl 1.1s var(--ab-expo) var(--stagger, 0ms) backwards;
+}
+
+.about-motion .v-stats.is-in .v-stat {
+  animation: abRise 0.9s var(--ab-expo) backwards;
+}
+.about-motion .v-stats.is-in .v-stat:nth-child(1) { animation-delay: var(--stagger, 0ms); }
+.about-motion .v-stats.is-in .v-stat:nth-child(2) { animation-delay: calc(var(--stagger, 0ms) + 120ms); }
+.about-motion .v-stats.is-in .v-stat:nth-child(3) { animation-delay: calc(var(--stagger, 0ms) + 240ms); }
+
+/* Numbers keep their width while counting, so the row never shifts */
+.about-motion .v-num[data-count] { font-variant-numeric: tabular-nums; }
+
+/* ============================================
+   UNIVERSE CARDS (.nms-card)
+   The card tips up out of depth while its panel is unveiled top-down
+   behind a scan beam; then the head, title, media and description settle
+   in one after another.
+   ============================================ */
+
+.about-motion .nms-card.is-in {
+  transform-origin: 50% 0;
+  animation: abCardTip 1.1s var(--ab-expo) var(--stagger, 0ms) backwards;
+}
+
+.about-motion .nms-card.is-in .card-inner {
+  animation: abUnveil 1.15s var(--ab-wipe) calc(var(--stagger, 0ms) + 80ms) backwards;
+}
+
+/* Scan beam: 40px taller than the panel so its bottom edge tracks the
+   unveil edge exactly (the unveil ends at inset(-40px)). Clipped by the
+   panel's overflow. */
+.about-motion .nms-card .card-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 -40px;
+  z-index: 4;
+  background: linear-gradient(
+    to bottom,
+    transparent 72%,
+    color-mix(in srgb, var(--color-primary) 10%, transparent) calc(100% - 18px),
+    color-mix(in srgb, var(--color-primary) 45%, transparent) calc(100% - 3px),
+    var(--color-primary) calc(100% - 1.5px),
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+.about-motion .nms-card.is-in .card-inner::after {
+  animation: abScanY 1.15s var(--ab-wipe) calc(var(--stagger, 0ms) + 80ms) backwards;
+}
+
+.about-motion .nms-card.is-in .card-inner > :not(.card-glare) {
+  animation: abRiseSm 0.8s var(--ab-expo) backwards;
+}
+.about-motion .nms-card.is-in .card-inner > :nth-child(2) { animation-delay: calc(var(--stagger, 0ms) + 380ms); }
+.about-motion .nms-card.is-in .card-inner > :nth-child(3) { animation-delay: calc(var(--stagger, 0ms) + 470ms); }
+.about-motion .nms-card.is-in .card-inner > :nth-child(4) { animation-delay: calc(var(--stagger, 0ms) + 560ms); }
+.about-motion .nms-card.is-in .card-inner > :nth-child(5) { animation-delay: calc(var(--stagger, 0ms) + 650ms); }
+
+/* ============================================
+   ARCADE CARDS (games / shows / movies / clubs)
+   The card-inner rises and settles; the artwork eases out of a slight
+   zoom; the name follows.
+   ============================================ */
+
+.about-motion :is(.game-card, .show-card, .movie-card, .club-card-wrapper).is-in .card-inner {
+  animation: abCardRise 0.85s var(--ab-expo) var(--stagger, 0ms) backwards;
+}
+
+.about-motion :is(.game-card, .show-card, .movie-card, .club-card-wrapper).is-in .card-bg {
+  animation: abImgSettle 1.3s var(--ab-expo) var(--stagger, 0ms) backwards;
+}
+
+.about-motion :is(.game-card, .show-card, .movie-card, .club-card-wrapper).is-in :is(.game-name, .show-name, .movie-name, .club-name) {
+  animation: abRiseSm 0.7s var(--ab-expo) calc(var(--stagger, 0ms) + 200ms) backwards;
+}
+
+/* ---------- Mobile: shorter travel, no 3D ---------- */
+@media (max-width: 768px), (pointer: coarse) {
+  .about-motion .nms-card.is-in { animation-name: abCardRiseFlat; }
+  .about-motion :is(.game-card, .show-card, .movie-card, .club-card-wrapper).is-in .card-inner {
+    animation-name: abCardRiseFlat;
+  }
+}
+
+/* ============================================
+   SCROLL MOTION (progressive, compositor-only)
+   Same language as the projects / homelab / colab pages: a reading
+   progress bar, the hero lifting away faster than the page while the roses
+   lag behind, section headers drifting up and dimming as they leave, and
+   artwork drifting inside its frame. Transform / translate / opacity only.
+   Longhands on purpose: the CSS minifier folds an `animation` shorthand +
+   `animation-timeline` into one shorthand Chrome rejects (see colab/motion.css).
+   ============================================ */
+
+.ab-progress {
+  position: fixed;
+  top: var(--nav-height);
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 40;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, transparent, var(--color-primary) 30%, #f59e0b);
+  box-shadow: 0 0 12px var(--color-shadow);
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .about-motion .ab-progress {
+    display: block;
+    animation-name: abProgress;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+  }
+
+  .about-motion .vendetta { view-timeline: --ab-hero block; }
+
+  /* Hero copy lifts away a little faster than the page and dims. The hero
+     is taller than the viewport (stats sit below the fold), so the lift
+     waits until it is well on its way out, not the first pixel of scroll. */
+  .about-motion .v-content {
+    animation-name: abHeroOut;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --ab-hero;
+    animation-range: exit 40% exit 100%;
+  }
+
+  /* Roses lag behind (parallax depth). On the svg so it composes with the
+     wrapper's float / fade-in animations. */
+  .about-motion .v-rose > svg {
+    animation-name: abRoseDrift;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --ab-hero;
+    animation-range: exit 0% exit 100%;
+  }
+  .about-motion .v-rose-1 > svg { --ab-rose-drift: 22vh; }
+  .about-motion .v-rose-2 > svg { --ab-rose-drift: 12vh; }
+
+  /* Section headers drift up and dim as they leave the top */
+  .about-motion :is(.nms-header, .arcade-header) {
+    animation-name: abHeaderOut;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+
+  /* Artwork drifts inside its frame. The frames (and card-inner) clip with
+     overflow: hidden, which makes them scroll containers, so a plain view()
+     on the image would track a box that never scrolls. The outer card (no
+     clipping ancestors below the clip-only sections) declares the
+     timeline and the image references it by name.
+     `scale` / `translate` are individual properties, so hover
+     `transform: scale()` and the reveal settle still compose. */
+  .about-motion :is(.nms-homelab, .game-card, .show-card, .movie-card, .club-card-wrapper) {
+    view-timeline: --ab-card block;
+  }
+
+  .about-motion :is(.h-preview-img, :is(.game-card, .show-card, .movie-card, .club-card-wrapper) .card-bg) {
+    scale: 1.1;
+    animation-name: abArtDrift;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --ab-card;
+    animation-range: cover 0% cover 100%;
+  }
+
+  /* Arcade artwork: listed together with the reveal settle, since both
+     live on .card-bg. */
+  .about-motion :is(.game-card, .show-card, .movie-card, .club-card-wrapper).is-in .card-bg {
+    animation-name: abImgSettle, abArtDrift;
+    animation-duration: 1.3s, auto;
+    animation-timing-function: var(--ab-expo), linear;
+    animation-delay: var(--stagger, 0ms), 0s;
+    animation-fill-mode: backwards, both;
+    animation-timeline: auto, --ab-card;
+    animation-range: normal, cover 0% cover 100%;
+  }
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes abProgress { to { transform: scaleX(1); } }
+
+@keyframes abHeroOut {
+  to { opacity: 0.3; transform: translate3d(0, -6vh, 0) scale(0.98); }
+}
+
+@keyframes abRoseDrift {
+  to { translate: 0 var(--ab-rose-drift, 16vh); }
+}
+
+@keyframes abHeaderOut {
+  to { opacity: 0.15; transform: translate3d(0, -40px, 0) scale(0.97); }
+}
+
+@keyframes abArtDrift {
+  from { translate: 0 5%; }
+  to { translate: 0 -5%; }
+}
+
+@keyframes abRise {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes abRiseSm {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+/* From-only: lands on the element's own resting opacity */
+@keyframes abFadeFrom {
+  from { opacity: 0; }
+}
+
+@keyframes abWipe {
+  from { clip-path: inset(-50% 100% -50% -12%); }
+  to { clip-path: inset(-50% -12% -50% -12%); }
+}
+
+@keyframes abScan {
+  0% { transform: translateX(-100%); opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+
+@keyframes abLineY {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes abUnfurl {
+  from { opacity: 0; clip-path: inset(-20% 50% -20% 50%); }
+  to { opacity: 1; clip-path: inset(-20% -4% -20% -4%); }
+}
+
+@keyframes abCardTip {
+  from { opacity: 0; transform: perspective(1400px) translate3d(0, 36px, 0) rotateX(8deg) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes abCardRise {
+  from { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes abCardRiseFlat {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes abUnveil {
+  from { clip-path: inset(0 0 100% 0 round 1rem); }
+  to { clip-path: inset(-40px round 1rem); }
+}
+
+@keyframes abScanY {
+  0% { transform: translateY(-100%); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+
+@keyframes abImgSettle {
+  from { transform: scale(1.1); }
+  to { transform: none; }
+}

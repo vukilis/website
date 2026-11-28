@@ -1,0 +1,309 @@
+---
+// Scroll and entrance motion for /about/.
+// Render as the FIRST child of the page <main>: the inline script arms the
+// motion state before the content is parsed, so nothing flashes visible and
+// then hides. Progressive: without JS or with reduced motion the page is static.
+//
+// - Reveals: every `[data-ab-reveal]` gets `.is-in` as it enters. Elements
+//   with `data-ab-delay` use that delay (header choreography); the rest are
+//   staggered by position and, when they share a batch with a header, start
+//   after it.
+// - `[data-count]` numbers inside a revealed block count up once.
+// - Scroll motion (progress bar, hero lift, header drift, art parallax) is
+//   CSS scroll-driven, in motion.css.
+// - Gate: `[data-ab-gate]` sections get `.is-onscreen` only near the
+//   viewport; motion.css pauses their infinite loops otherwise.
+// - Arcade tabs: switching panels replays the card entrance with a short
+//   stagger (the CSS animations restart on display), and only the tab word
+//   in the title (Games / Shows / Movies / Clubs) animates to the new one.
+//   Hidden panels' artwork is preloaded once the arcade nears the viewport,
+//   so switched-to cards never animate in empty.
+import '../../styles/about/motion.css';
+---
+
+<div class="ab-progress" aria-hidden="true"></div>
+<!-- data-astro-rerun: the ClientRouter skips inline scripts it already ran
+     once this session; without it a client-side revisit never re-arms. -->
+<script is:inline data-astro-rerun>
+  (function () {
+    var s = document.currentScript;
+    var page = s && s.closest('main');
+    if (!page || !('IntersectionObserver' in window)) return;
+    page.classList.add('about-gate');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      page.classList.add('about-motion');
+      // First visit: hold the intro behind the site loader (same check as
+      // ProjectsMotion / HomelabMotion), so it is not played unseen.
+      var loader = document.getElementById('app-loader');
+      if (loader && !loader.classList.contains('loaded') && !document.documentElement.classList.contains('app-ready')) {
+        page.classList.add('ab-hold');
+        var release = function () {
+          if (!page.classList.contains('ab-hold')) return;
+          page.classList.remove('ab-hold');
+          document.dispatchEvent(new CustomEvent('about:release'));
+        };
+        document.addEventListener('app:ready', release, { once: true });
+        setTimeout(release, 2800);
+      }
+    }
+    // Watchdog: if the controller never runs, drop every hidden / paused state.
+    setTimeout(function () {
+      if (!page.hasAttribute('data-ab-live')) page.classList.remove('about-gate', 'about-motion', 'ab-hold');
+    }, 5000);
+  })();
+</script>
+
+<script>
+  const STAGGER_MS = 75;
+  const MAX_STAGGER_STEPS = 6;
+  const AFTER_HEADER_MS = 150;
+  const TAB_STAGGER_MS = 55;
+  const COUNT_MS = 1300;
+  const COUNT_LEAD_MS = 250;
+
+  let revealObserver: IntersectionObserver | null = null;
+  let gateObserver: IntersectionObserver | null = null;
+  let tabAbort: AbortController | null = null;
+  const timers = new Set<number>();
+
+  const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+
+  const later = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timers.delete(id);
+      fn();
+    }, ms);
+    timers.add(id);
+  };
+
+  const animateCount = (el: HTMLElement, delay: number) => {
+    const target = Number(el.dataset.count);
+    if (!Number.isFinite(target) || el.dataset.counted === 'true') return;
+    el.dataset.counted = 'true';
+    const suffix = el.dataset.suffix ?? '';
+    el.textContent = `0${suffix}`;
+    later(() => {
+      const begin = performance.now();
+      const step = (now: number) => {
+        const t = Math.min((now - begin) / COUNT_MS, 1);
+        el.textContent = `${Math.round(target * easeOutCubic(t))}${suffix}`;
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, delay);
+  };
+
+  const reveal = (el: HTMLElement, delay: number) => {
+    // --stagger stays set: arcade cards replay their entrance on tab switch.
+    el.style.setProperty('--stagger', `${Math.round(delay)}ms`);
+    el.classList.add('is-in');
+    el.querySelectorAll<HTMLElement>('[data-count]').forEach((n) => animateCount(n, delay + COUNT_LEAD_MS));
+  };
+
+  const disconnectAll = () => {
+    revealObserver?.disconnect();
+    gateObserver?.disconnect();
+    tabAbort?.abort();
+    revealObserver = gateObserver = tabAbort = null;
+    artPreloaded = false;
+    timers.forEach((id) => window.clearTimeout(id));
+    timers.clear();
+  };
+
+  const observeGate = (page: HTMLElement) => {
+    gateObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          entry.target.classList.toggle('is-onscreen', entry.isIntersecting);
+          if (entry.isIntersecting && entry.target.id === 'gaming') preloadArt(entry.target);
+        });
+      },
+      { rootMargin: '120px 0px' }
+    );
+    page.querySelectorAll<HTMLElement>('[data-ab-gate]').forEach((el) => gateObserver?.observe(el));
+  };
+
+  const startReveals = (page: HTMLElement) => {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        const entering = entries
+          .filter((e) => e.isIntersecting)
+          .sort(
+            (a, b) =>
+              a.boundingClientRect.top - b.boundingClientRect.top ||
+              a.boundingClientRect.left - b.boundingClientRect.left
+          );
+        if (!entering.length) return;
+        // Header pieces carry explicit delays, relative to the earliest one
+        // in this batch: the full intro plays when they enter together, but
+        // a piece scrolled in on its own later (the hero stats below the
+        // fold) starts at once instead of waiting out the intro timing.
+        // Anything sharing a batch with them (cards peeking in under the
+        // header) waits until they have landed.
+        const explicit = entering
+          .map((e) => (e.target as HTMLElement).dataset.abDelay)
+          .filter((d): d is string => d !== undefined)
+          .map((d) => Number(d) || 0);
+        const base = explicit.length ? Math.min(...explicit) : 0;
+        const headerEnd = explicit.length ? Math.max(...explicit) - base : -1;
+        let k = 0;
+        entering.forEach((entry) => {
+          const el = entry.target as HTMLElement;
+          const own = el.dataset.abDelay;
+          const delay =
+            own !== undefined
+              ? (Number(own) || 0) - base
+              : (headerEnd >= 0 ? headerEnd + AFTER_HEADER_MS : 0) + Math.min(k++, MAX_STAGGER_STEPS) * STAGGER_MS;
+          reveal(el, delay);
+          revealObserver?.unobserve(el);
+        });
+      },
+      { threshold: 0, rootMargin: '0px 0px -8% 0px' }
+    );
+    page.querySelectorAll<HTMLElement>('[data-ab-reveal]').forEach((el) => {
+      if (!el.classList.contains('is-in')) revealObserver?.observe(el);
+    });
+  };
+
+  // Tab word swap ("Games" → "Shows" …): only the word moves. The old word
+  // drifts up and fades, the new one's letters rise in one after another,
+  // starting in the active tab's amber and settling to the title colour,
+  // while the word's width eases between the two so the centred title
+  // glides instead of jumping. Transform / opacity / colour only, no
+  // overshoot; rapid clicks cancel and rebuild cleanly.
+  const EXPO = 'cubic-bezier(0.16, 1, 0.3, 1)';
+  const WORD_OUT_MS = 260;
+  const WORD_WIDTH_MS = 520;
+  const LETTER_MS = 900;
+  const LETTER_DELAY_MS = 70;
+  const LETTER_STEP_MS = 32;
+
+  const make = (cls: string, text?: string, hidden = true) => {
+    const el = document.createElement('span');
+    el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    if (hidden) el.setAttribute('aria-hidden', 'true');
+    return el;
+  };
+
+  // The word as a plain string. After a swap the element also holds the
+  // split letters (and briefly the ghost), so its textContent repeats the
+  // word; the sr-only copy is the single source of truth then.
+  const plainWord = (word: HTMLElement) =>
+    (word.querySelector('.sr-only')?.textContent ?? word.textContent ?? '').trim();
+
+  const swapWord = (word: HTMLElement, oldText: string, accent: string) => {
+    word.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    // AboutPageScript has already written the new word as plain text.
+    const next = plainWord(word);
+    const letters = make('ab-word-letters');
+    for (const ch of next) letters.append(make('ab-letter', ch === ' ' ? '\u00a0' : ch, false));
+    const ghost = make('ab-word-ghost', oldText);
+    // Screen readers get the plain word; the split letters are presentational.
+    word.replaceChildren(make('sr-only', next, false), letters, ghost);
+
+    const oldW = ghost.getBoundingClientRect().width;
+    const newW = letters.getBoundingClientRect().width;
+    const settled = getComputedStyle(word).color;
+
+    if (oldW && newW && Math.abs(oldW - newW) > 0.5) {
+      word.animate({ width: [`${oldW}px`, `${newW}px`] }, { duration: WORD_WIDTH_MS, easing: EXPO });
+    }
+
+    ghost
+      .animate(
+        [
+          { opacity: 1, transform: 'none' },
+          { opacity: 0, transform: 'translate3d(0, -0.22em, 0)' },
+        ],
+        { duration: WORD_OUT_MS, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+      )
+      .finished.then(() => ghost.remove(), () => {});
+
+    Array.from(letters.children).forEach((letter, i) => {
+      letter.animate(
+        [
+          { opacity: 0, transform: 'translate3d(0, 0.3em, 0)', color: accent, easing: EXPO },
+          { opacity: 1, transform: 'none', color: accent, offset: 0.5, easing: 'ease' },
+          { opacity: 1, transform: 'none', color: settled },
+        ],
+        { duration: LETTER_MS, delay: LETTER_DELAY_MS + i * LETTER_STEP_MS, fill: 'backwards' }
+      );
+    });
+  };
+
+  // Artwork in hidden panels (CSS backgrounds under display:none) is not
+  // fetched until the tab opens, so a switched-to card would animate in
+  // empty and the image would pop in after it. Warm the cache once the
+  // arcade is near the viewport (only then: no third-party image requests
+  // for visitors who never scroll that far).
+  let artPreloaded = false;
+  const preloadArt = (section: Element) => {
+    if (artPreloaded) return;
+    artPreloaded = true;
+    const run = () => {
+      section.querySelectorAll<HTMLElement>('.carousel-panel:not(.active) .card-bg').forEach((bg) => {
+        const src = /url\(["']?(.*?)["']?\)/.exec(bg.style.backgroundImage)?.[1];
+        if (!src) return;
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+      });
+    };
+    if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 2000 });
+    else later(run, 300);
+  };
+
+  // Tab switch: AboutPageScript's own click handler (bound on the tab) runs
+  // first and swaps the panel. This delegated one runs in the same task,
+  // before the next style pass, so the card animations (restarted by the
+  // panel's display change) pick up a short fresh stagger instead of the
+  // first reveal's header-offset one.
+  const bindTabs = (page: HTMLElement) => {
+    tabAbort = new AbortController();
+    const word = page.querySelector<HTMLElement>('#arcadeDynamicTitle');
+    let current = page.querySelector<HTMLElement>('.arcade-tab.active')?.dataset.tab;
+    let shownWord = word ? plainWord(word) : '';
+    page.addEventListener(
+      'click',
+      (e) => {
+        const tab = (e.target as Element | null)?.closest<HTMLElement>('.arcade-tab');
+        if (!tab || tab.dataset.tab === current) return;
+        current = tab.dataset.tab;
+        page
+          .querySelectorAll<HTMLElement>('.carousel-panel.active [data-ab-reveal].is-in')
+          .forEach((card, i) => card.style.setProperty('--stagger', `${Math.min(i, 7) * TAB_STAGGER_MS}ms`));
+        if (word) {
+          // Before the title's own entrance has run, just let the text change.
+          if (word.closest('.arcade-title')?.classList.contains('is-in')) {
+            // Arcade amber for the current theme. Not read from the tab: its
+            // colour is mid-transition at click time.
+            const accentEl = page.querySelector('.arcade-pretitle') ?? tab;
+            swapWord(word, shownWord, getComputedStyle(accentEl).color);
+          }
+          shownWord = plainWord(word);
+        }
+      },
+      { signal: tabAbort.signal }
+    );
+  };
+
+  const init = () => {
+    disconnectAll();
+    const page = document.querySelector<HTMLElement>('main.about-gate');
+    if (!page) return;
+    page.setAttribute('data-ab-live', '');
+    observeGate(page);
+
+    if (!page.classList.contains('about-motion')) return;
+    bindTabs(page);
+    if (page.classList.contains('ab-hold')) {
+      document.addEventListener('about:release', () => requestAnimationFrame(() => startReveals(page)), { once: true });
+    } else {
+      startReveals(page);
+    }
+  };
+
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', disconnectAll);
+</script>

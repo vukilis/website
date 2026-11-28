@@ -3,6 +3,9 @@
   min-height: 100vh;
   color: var(--color-text);
   overflow: hidden;
+  /* clip, not a scroll container: lets scroll-driven view() timelines
+     inside track the page (old browsers keep hidden). */
+  overflow: clip;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -66,8 +69,6 @@
   perspective: 1000px;
   touch-action: manipulation;
   height: 100%;
-  animation: cardAppear 0.5s ease backwards;
-  animation-delay: calc(var(--i) * 0.08s);
   display: block;
   text-decoration: none;
   color: inherit;
@@ -108,9 +109,8 @@
   background-position: center;
   border-radius: 12px;
   opacity: 0.9;
-  transition: opacity 0.4s ease;
   pointer-events: none;
-  transition: transform 0.4s ease;
+  transition: opacity 0.4s ease, transform 0.4s ease;
 }
 .game-card:hover .card-bg { opacity: 1; transform: scale(1.05); }
 .show-card:hover .card-bg,
@@ -210,8 +210,6 @@
   perspective: 1000px;
   touch-action: manipulation;
   height: 100%;
-  animation: cardAppear 0.5s ease backwards;
-  animation-delay: calc(var(--i) * 0.08s);
   display: block;
   text-decoration: none;
   color: inherit;
@@ -254,8 +252,6 @@
 .club-card-wrapper {
   position: relative;
   height: 100%;
-  animation: cardAppear 0.5s ease backwards;
-  animation-delay: calc(var(--i) * 0.08s);
 }
 .club-card-wrapper.club-tilt {
   perspective: 1000px;
@@ -306,7 +302,7 @@
   border-radius: 10px;
   overflow: hidden;
   margin-top: 1.5rem;
-  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--color-bg-card) 82%, transparent);
   flex-wrap: wrap;
 }
 .arcade-tab {
