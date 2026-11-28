@@ -203,6 +203,29 @@ main.projects-motion { animation: none; }
   animation: pmFade 0.8s ease 0.95s backwards;
 }
 
+/* Filter / sort bars: unfold from the centre and rise, then a gold line
+   sweeps the top edge. They land just before their pills. */
+.projects-motion :is(.filter-sections, .design-filter-row, .music-filter-row) {
+  position: relative;
+  animation: pmBarIn 0.9s var(--pm-expo) 0.68s backwards;
+}
+.projects-motion .music-filter-row + .music-filter-row { animation-delay: 0.8s; }
+
+.projects-motion :is(.filter-sections, .design-filter-row, .music-filter-row)::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 1.1rem;
+  right: 1.1rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  animation: pmBarEdge 1.3s var(--pm-snap) 0.85s backwards;
+}
+.projects-motion .music-filter-row + .music-filter-row::after { animation-delay: 0.97s; }
+
 /* Filter controls cascade in after the header */
 .projects-motion .filter-label,
 .projects-motion .sort-controls { animation: pmFade 0.8s ease 0.8s backwards; }
@@ -459,6 +482,25 @@ main.projects-motion { animation: none; }
   to { opacity: 1; transform: none; }
 }
 
+@keyframes pmBarIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.98);
+    clip-path: inset(0 48% 0 48% round 1.1rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0 round 1.1rem);
+  }
+}
+
+@keyframes pmBarEdge {
+  0% { transform: scaleX(0); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
 @keyframes pmPillIn {
   from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.85); }
   to { opacity: 1; transform: none; }
@@ -491,5 +533,7 @@ main.projects-motion { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .proj-progress { display: none !important; }
   .proj-eq i,
-  .proj-caret { animation: none !important; }
+  .proj-caret,
+  .projects-motion :is(.filter-sections, .design-filter-row, .music-filter-row),
+  .projects-motion :is(.filter-sections, .design-filter-row, .music-filter-row)::after { animation: none !important; }
 }

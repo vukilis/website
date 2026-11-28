@@ -57,6 +57,24 @@
   outline-offset: 3px;
 }
 
+/* ---------- Glass bars around the filter / sort rows ----------
+   Same strip as the blog (.filter-sections / .sort-controls there). Layout
+   of each row lives in projects/filter.css, design/filter.css, music/filter.css. */
+:is(.projects-page .filter-sections, .design-filter-row, .music-filter-row) {
+  padding: 0.9rem 1rem;
+  border-radius: 1.1rem;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg-card) 70%, transparent);
+  box-shadow: inset 0 1px 0 var(--color-border), 0 10px 30px -20px rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: border-color 0.3s ease;
+}
+
+:is(.projects-page .filter-sections, .design-filter-row, .music-filter-row):focus-within {
+  border-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+
 /* ---------- Labels ---------- */
 :is(.projects-page, .design-page) .filter-label {
   font-family: var(--font-heading, 'Space Grotesk', sans-serif);
@@ -73,23 +91,30 @@
   gap: 0.5rem;
 }
 
-/* ---------- Pills (IT links) and chips (design / music buttons) ---------- */
-:is(.filter-pill, .filter-chip) {
+/* ---------- Pills (IT links) and chips (design / music buttons) ----------
+   Same pill as the blog (blog-filter.css). */
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip) {
+  --pill-gold: var(--color-primary);
   position: relative;
   overflow: hidden;
   isolation: isolate;
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0.875rem;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border, #334155);
-  border-radius: 0.5rem;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.85rem;
+  background: color-mix(in srgb, var(--color-bg-card) 78%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 var(--color-border);
+  font-family: var(--font-body);
   font-size: 0.8rem;
   font-weight: 600;
-  font-family: var(--font-body, 'DM Sans', sans-serif);
-  letter-spacing: 0.04em;
-  color: var(--color-text-dim, #b8a88a);
+  letter-spacing: 0.03em;
+  color: var(--color-text-dim);
   text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color 0.25s ease,
     border-color 0.25s ease,
@@ -100,60 +125,105 @@
   cursor: pointer;
 }
 
+/* Chips without a count keep symmetric padding. */
+:is(.projects-page, .design-page) .filter-chip:not(:has(.filter-chip-count)) {
+  padding-right: 0.95rem;
+}
+
 /* Light sheen that crosses the pill on hover (transform only). */
-:is(.filter-pill, .filter-chip)::before {
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip)::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(100deg, transparent 30%, rgba(241, 196, 15, 0.22) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--pill-gold) 22%, transparent) 50%, transparent 70%);
   transform: translateX(-110%);
   transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
   pointer-events: none;
 }
 
-:is(.filter-pill, .filter-chip):hover {
-  background: rgba(241, 196, 15, 0.12);
-  border-color: rgba(241, 196, 15, 0.4);
-  color: var(--color-accent-purple);
+/* Status dot, placed before the label via flex order. */
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip)::after {
+  content: '';
+  order: -1;
+  flex-shrink: 0;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: -0.1rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  transition: opacity 0.25s ease, transform 0.35s var(--pc-spring), box-shadow 0.3s ease;
+}
+
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip):hover {
+  background: color-mix(in srgb, var(--pill-gold) 10%, var(--color-bg-card));
+  border-color: color-mix(in srgb, var(--pill-gold) 45%, transparent);
+  color: var(--color-text);
   transform: translateY(-2px);
-  box-shadow: 0 8px 18px -10px var(--color-shadow);
+  box-shadow: inset 0 1px 0 var(--color-border), 0 10px 22px -12px var(--color-shadow);
 }
 
-:is(.filter-pill, .filter-chip):hover::before { transform: translateX(110%); }
-:is(.filter-pill, .filter-chip):active { transform: translateY(0) scale(0.96); }
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip):hover::before { transform: translateX(110%); }
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip):hover::after {
+  opacity: 1;
+  background: var(--pill-gold);
+  transform: scale(1.2);
+}
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip):active { transform: translateY(0) scale(0.96); }
 
-:is(.filter-pill, .filter-chip).active {
-  background: linear-gradient(135deg, rgba(241, 196, 15, 0.26), rgba(241, 196, 15, 0.12));
-  border-color: rgba(241, 196, 15, 0.55);
-  color: var(--color-accent-purple);
-  box-shadow: 0 0 0 1px rgba(241, 196, 15, 0.12), 0 6px 22px -10px var(--color-shadow);
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip).active {
+  background: linear-gradient(135deg, var(--color-primary-hover), var(--pill-gold));
+  border-color: transparent;
+  color: #1a1505;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 214, 0.55),
+    0 8px 22px -10px color-mix(in srgb, var(--pill-gold) 75%, transparent);
 }
 
-:is(.filter-pill-count, .filter-chip-count) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.25rem;
-  padding: 0.1rem 0.4rem;
-  margin-left: 0.4rem;
-  border-radius: 9999px;
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip).active::before {
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.4) 50%, transparent 70%);
+}
+
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip).active::after {
+  opacity: 1;
+  background: #1a1505;
+  box-shadow: 0 0 0 3px rgba(26, 21, 5, 0.15);
+}
+
+:is(.projects-page, .design-page) :is(.filter-pill-count, .filter-chip-count) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  margin: 0;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-count);
   font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
-  font-weight: 600;
-  color: inherit;
-  background: var(--color-bg-count, rgba(15, 23, 42, 0.06));
-  transition: background-color 0.25s ease, color 0.25s ease;
+  color: var(--color-text-muted);
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
 
-:is(.filter-pill, .filter-chip):is(.active, :hover) :is(.filter-pill-count, .filter-chip-count) {
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip):hover :is(.filter-pill-count, .filter-chip-count) {
   color: var(--color-accent-purple);
-  background: rgba(241, 196, 15, 0.16);
+  border-color: color-mix(in srgb, var(--pill-gold) 30%, transparent);
+  background: color-mix(in srgb, var(--pill-gold) 14%, transparent);
 }
 
-:is(.filter-pill, .filter-chip):focus-visible {
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip).active :is(.filter-pill-count, .filter-chip-count) {
+  color: #1a1505;
+  border-color: transparent;
+  background: rgba(26, 21, 5, 0.14);
+}
+
+:is(.projects-page, .design-page) :is(.filter-pill, .filter-chip):focus-visible {
   outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 /* ---------- Sort: segmented container, as on the blog ---------- */
@@ -275,14 +345,102 @@
   to { opacity: 1; transform: scale(1); }
 }
 
+/* ---------- Phones: rows stack, thumb-sized controls ---------- */
+@media (max-width: 640px) {
+  :is(.projects-page, .design-page) .filter-pills { gap: 0.4rem; }
+
+  /* Music sort row: segment fills the bar, Clear is a square icon button. */
+  .design-page .music-filter-row .sort-controls {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 0.4rem;
+  }
+
+  .design-page .music-filter-row .sort-buttons {
+    display: flex;
+    flex: 1 1 auto;
+    padding: 0.25rem;
+  }
+
+  .design-page .music-filter-row .sort-btn {
+    flex: 1 1 auto;
+    min-width: max-content;
+    justify-content: center;
+    min-height: 2.5rem;
+  }
+
+  .design-page .clear-sort-btn {
+    flex: 0 0 auto;
+    justify-content: center;
+    align-self: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+    background: color-mix(in srgb, var(--clear-sort-color) 12%, transparent);
+    border-color: color-mix(in srgb, var(--clear-sort-color) 35%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    -webkit-tap-highlight-color: transparent;
+    animation: pcClearPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .design-page .clear-sort-btn svg {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .design-page .clear-sort-btn:hover {
+    transform: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .design-page .clear-sort-btn:active {
+    transform: scale(0.9);
+    background: color-mix(in srgb, var(--clear-sort-color) 22%, transparent);
+  }
+
+  .design-page .clear-sort-btn:active svg { transform: rotate(90deg); }
+}
+
+@media (max-width: 480px) {
+  :is(.projects-page .filter-sections, .design-filter-row, .music-filter-row) { padding: 0.75rem; }
+
+  :is(.projects-page, .design-page) :is(.filter-pill, .filter-chip) {
+    min-height: 2rem;
+    padding: 0.25rem 0.3rem 0.25rem 0.7rem;
+    font-size: 0.75rem;
+  }
+
+  :is(.projects-page, .design-page) .filter-chip:not(:has(.filter-chip-count)) {
+    padding-right: 0.8rem;
+  }
+
+  :is(.projects-page, .design-page) :is(.filter-pill-count, .filter-chip-count) {
+    min-width: 1.4rem;
+    height: 1.4rem;
+  }
+}
+
+@keyframes pcClearPop {
+  from { opacity: 0; transform: scale(0.5) rotate(-90deg); }
+  to { opacity: 1; transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  :is(.filter-pill, .filter-chip),
-  :is(.filter-pill, .filter-chip)::before,
+  :is(.projects-page, .design-page) :is(.filter-pill, .filter-chip),
+  :is(.projects-page, .design-page) :is(.filter-pill, .filter-chip)::before,
+  :is(.projects-page, .design-page) :is(.filter-pill, .filter-chip)::after,
+  :is(.projects-page, .design-page) :is(.filter-pill-count, .filter-chip-count),
+  :is(.projects-page .filter-sections, .design-filter-row, .music-filter-row),
   .design-page .sort-btn,
   .design-page .clear-sort-btn,
+  .design-page .clear-sort-btn svg,
   :is(.projects-page, .design-page) .back-link-icon {
     transition: none;
     animation: none;
   }
-  :is(.filter-pill, .filter-chip):hover { transform: none; }
+  :is(.projects-page, .design-page) :is(.filter-pill, .filter-chip):is(:hover, :active) { transform: none; }
 }
