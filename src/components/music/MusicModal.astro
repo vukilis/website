@@ -39,12 +39,41 @@ import '../../styles/music/modal.css';
       <h3 class="lightbox-title" id="lightboxTitle"></h3>
 
       <div class="lightbox-lyrics" id="lightboxLyrics">
+        <span class="ly-ambient" id="lyAmbient" aria-hidden="true"></span>
+
         <div class="lightbox-lyrics__header">
-          <h3 class="lightbox-lyrics__title" id="lightboxLyricsTitle"></h3>
-          <span class="lightbox-lyrics__badge">Lyrics</span>
+          <div class="ly-art" aria-hidden="true">
+            <span class="ly-vinyl"><span class="ly-vinyl-disc"></span></span>
+            <img class="ly-cover" id="lyCover" alt="" />
+          </div>
+          <div class="ly-heading">
+            <span class="lightbox-lyrics__badge">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7" /></svg>
+              Lyrics
+            </span>
+            <h3 class="lightbox-lyrics__title" id="lightboxLyricsTitle"></h3>
+            <p class="ly-meta" id="lyMeta"></p>
+          </div>
         </div>
-        <div class="lightbox-lyrics__body">
-          <pre class="lightbox-lyrics__text" id="lightboxLyricsText"></pre>
+
+        <div class="ly-progress" aria-hidden="true"><span id="lyProgress"></span></div>
+
+        <div class="lightbox-lyrics__body" id="lyBody" tabindex="0" aria-label="Lyrics text">
+          <div class="lightbox-lyrics__text" id="lightboxLyricsText"></div>
+        </div>
+
+        <div class="ly-footer">
+          <span class="ly-count" id="lyCount"></span>
+          <div class="ly-actions">
+            <button class="ly-btn" id="lyCopy" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+              <span class="ly-btn-label">Copy</span>
+            </button>
+            <button class="ly-btn ly-btn--primary" id="lyPlay" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              Play song
+            </button>
+          </div>
         </div>
       </div>
 
@@ -143,6 +172,7 @@ import '../../styles/music/modal.css';
 
     function openVideo(videoId, videoTitle) {
       const lightbox = document.getElementById('lightbox');
+      if (!lightbox) return;
       const lightboxIframe = document.getElementById('lightbox-iframe');
       const lightboxPlayer = document.getElementById('lightboxPlayer');
       const lightboxTitle = document.getElementById('lightboxTitle');
@@ -170,18 +200,29 @@ import '../../styles/music/modal.css';
       const currentCard = cards.find(c => c.dataset.videoId === videoId);
       currentCardIndex = currentCard ? cards.indexOf(currentCard) : 0;
       updateNavButtons();
+      lightbox.setAttribute('aria-label', `Video: ${videoTitle}`);
+      focusDialog(currentCard?.querySelector('.play-btn'));
     }
 
     function openLyrics(title, lyricsText, card) {
       const lightbox = document.getElementById('lightbox');
+      if (!lightbox) return;
       const lightboxLyrics = document.getElementById('lightboxLyrics');
       const lightboxLyricsTitle = document.getElementById('lightboxLyricsTitle');
       const lightboxLyricsText = document.getElementById('lightboxLyricsText');
 
       lightboxLyricsTitle.textContent = title;
-      lightboxLyricsText.textContent = lyricsText;
+      renderLyrics(lightboxLyricsText, lyricsText);
+      fillLyricsHeader(card);
+      currentLyrics = lyricsText;
+      resetCopyButton();
+      const body = document.getElementById('lyBody');
+      if (body) body.scrollTop = 0;
+      // Measure after the sheet is laid out (it is display:none until now).
+      requestAnimationFrame(updateLyricsProgress);
+      lightbox.setAttribute('aria-label', `Lyrics: ${title}`);
       lightbox.classList.add('lyrics-mode');
-      lightboxLyrics.style.display = 'block';
+      lightboxLyrics.style.display = 'flex';
       document.getElementById('lightboxPlayer').style.display = 'none';
       lightboxTitle.style.display = 'none';
       lightbox.classList.add('is-active');
@@ -201,7 +242,124 @@ import '../../styles/music/modal.css';
         const cards = getCards();
         currentCardIndex = cards.indexOf(card);
         updateNavButtons();
+        const count = document.getElementById('lyCount');
+        if (count) count.textContent = `${String(currentCardIndex + 1).padStart(2, '0')} / ${String(cards.length).padStart(2, '0')}`;
       }
+      focusDialog(card?.querySelector('.lyrics-toggle'));
+    }
+
+    let currentLyrics = '';
+    let lastFocused: HTMLElement | null = null;
+    let copyTimer = 0;
+
+    // Split lyrics into stanzas (blank-line separated); built with
+    // textContent only, so card text is never parsed as HTML.
+    function renderLyrics(container: HTMLElement, text: string) {
+      container.replaceChildren();
+      const stanzas = text.replace(/\r\n/g, '\n').trim().split(/\n\s*\n/);
+      stanzas.forEach((stanza: string, i: number) => {
+        const p = document.createElement('p');
+        p.className = 'ly-stanza';
+        p.style.setProperty('--i', String(Math.min(i, 8)));
+        let first = true;
+        stanza.split('\n').forEach((raw: string) => {
+          const line = raw.trim();
+          // Section markers like [Verse 1] / [Refren] become small labels.
+          if (/^\[.+\]$/.test(line)) {
+            const label = document.createElement('span');
+            label.className = 'ly-label';
+            label.textContent = line.slice(1, -1);
+            p.appendChild(label);
+            first = true;
+            return;
+          }
+          if (!first) p.appendChild(document.createElement('br'));
+          p.appendChild(document.createTextNode(line));
+          first = false;
+        });
+        container.appendChild(p);
+      });
+    }
+
+    function fillLyricsHeader(card: HTMLElement | null | undefined) {
+      const cover = document.getElementById('lyCover') as HTMLImageElement | null;
+      const ambient = document.getElementById('lyAmbient');
+      const meta = document.getElementById('lyMeta');
+      const thumb = card?.querySelector<HTMLImageElement>('.card-thumb');
+      const src = thumb ? (thumb.currentSrc || thumb.src) : '';
+      if (cover) {
+        if (src) cover.src = src; else cover.removeAttribute('src');
+      }
+      if (ambient) ambient.style.backgroundImage = src ? `url("${src}")` : '';
+      if (meta) {
+        const parts = Array.from(card?.querySelectorAll<HTMLElement>('.mc-meta > span:not(.mc-meta-note):not(.mc-meta-sep)') ?? [])
+          .map((el) => (el.textContent ?? '').trim())
+          .filter(Boolean);
+        const duration = card?.querySelector('.card-duration')?.textContent?.trim();
+        if (duration) parts.push(duration);
+        meta.textContent = parts.join('  ·  ');
+      }
+    }
+
+    function updateLyricsProgress() {
+      const body = document.getElementById('lyBody');
+      const bar = document.getElementById('lyProgress');
+      if (!body || !bar) return;
+      const max = body.scrollHeight - body.clientHeight;
+      const p = max > 0 ? body.scrollTop / max : 1;
+      bar.style.transform = `scaleX(${p})`;
+    }
+
+    // Clipboard API needs a secure context (https / localhost). Over plain
+    // http (e.g. the dev server opened via a LAN IP) it is undefined, so fall
+    // back to a hidden textarea + execCommand('copy').
+    async function copyText(text: string): Promise<boolean> {
+      if (!text) return false;
+      if (window.isSecureContext && navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          // fall through to the legacy path
+        }
+      }
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+      // Inside the dialog so focus never leaves it.
+      (document.getElementById('lightbox') ?? document.body).appendChild(area);
+      area.select();
+      area.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      area.remove();
+      return ok;
+    }
+
+    function resetCopyButton() {
+      const btn = document.getElementById('lyCopy');
+      if (!btn) return;
+      clearTimeout(copyTimer);
+      btn.classList.remove('is-done');
+      const label = btn.querySelector('.ly-btn-label');
+      if (label) label.textContent = 'Copy';
+    }
+
+    // Remember where focus came from (or the card control that opened the
+    // viewer) so Escape / close hands it back.
+    function focusDialog(fallback?: HTMLElement | null) {
+      const lightbox = document.getElementById('lightbox');
+      if (!lightbox) return;
+      const active = document.activeElement as HTMLElement | null;
+      if (!lightbox.contains(active)) {
+        lastFocused = active && active !== document.body ? active : (fallback || null);
+      }
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('.lightbox-close')?.focus({ preventScroll: true }));
     }
 
     function resetSwipeHint() {
@@ -214,6 +372,7 @@ import '../../styles/music/modal.css';
 
     function closeLightbox() {
       const lightbox = document.getElementById('lightbox');
+      if (!lightbox) return;
       const lightboxIframe = document.getElementById('lightbox-iframe');
 
       lightbox.classList.remove('is-active');
@@ -235,7 +394,22 @@ import '../../styles/music/modal.css';
       delete lightbox.dataset.scrollLocked;
       delete lightbox.dataset.scrollY;
       swipeHintShown = false;
+      lightbox.setAttribute('aria-label', 'Media viewer');
+      resetCopyButton();
+      if (lastFocused && document.contains(lastFocused)) {
+        lastFocused.focus({ preventScroll: true });
+      } else {
+        const active = document.activeElement as HTMLElement | null;
+        if (active && lightbox.contains(active)) active.blur();
+      }
+      lastFocused = null;
     }
+
+    document.addEventListener('scroll', (e) => {
+      if ((e.target as HTMLElement | null)?.id === 'lyBody') {
+        requestAnimationFrame(updateLyricsProgress);
+      }
+    }, { capture: true, passive: true });
 
     document.addEventListener('click', function(e) {
       const card = e.target.closest('.music-card');
@@ -254,6 +428,31 @@ import '../../styles/music/modal.css';
         if (id) openVideo(id, title);
       }
 
+      const target = e.target as HTMLElement;
+      const copyBtn = target.closest<HTMLElement>('#lyCopy');
+      if (copyBtn) {
+        const label = copyBtn.querySelector('.ly-btn-label');
+        const done = (text: string) => {
+          if (label) label.textContent = text;
+          copyBtn.classList.add('is-done');
+          clearTimeout(copyTimer);
+          copyTimer = window.setTimeout(resetCopyButton, 1800);
+        };
+        copyText(currentLyrics).then((ok) => {
+          done(ok ? 'Copied' : 'Copy failed');
+          copyBtn.focus({ preventScroll: true });
+        });
+        return;
+      }
+
+      if (target.closest('#lyPlay')) {
+        const playCard = getCards()[currentCardIndex] as HTMLElement | undefined;
+        if (playCard && playCard.dataset.videoId) {
+          openVideo(playCard.dataset.videoId, playCard.dataset.videoTitle || '');
+        }
+        return;
+      }
+
       if (e.target.closest('.lightbox-close') || e.target.classList.contains('lightbox-backdrop')) {
         closeLightbox();
       }
@@ -268,6 +467,9 @@ import '../../styles/music/modal.css';
     });
 
     document.addEventListener('keydown', (e) => {
+      // Only while the viewer is open: arrows used to open a track from
+      // anywhere on the page.
+      if (!document.getElementById('lightbox')?.classList.contains('is-active')) return;
       if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowLeft') navigateTo(-1);
       if (e.key === 'ArrowRight') navigateTo(1);
