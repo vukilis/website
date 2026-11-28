@@ -9,8 +9,11 @@ import '../../styles/projects/motion.css';
 <div class="proj-progress" aria-hidden="true"></div>
 <!-- Render this as the first child of the page <main>: it arms the motion
      state synchronously, before the cards are parsed, so they never flash
-     visible and then hide. -->
-<script is:inline>
+     visible and then hide.
+     data-astro-rerun: the ClientRouter skips inline scripts it already ran
+     once this session, so without it a client-side visit (nav link, same
+     page or back) never re-arms the motion and nothing reveals. -->
+<script is:inline data-astro-rerun>
   (function () {
     var s = document.currentScript;
     var page = s && s.closest('main');

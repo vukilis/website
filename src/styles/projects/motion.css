@@ -144,16 +144,19 @@ main.projects-motion { animation: none; }
   animation: pmGlyphIn 1s var(--pm-spring) 0.05s backwards;
 }
 
+/* Every title (centered index headers included) wipes in behind the
+   scanline below; without the wipe the text sat fully visible while the
+   line swept over it, so /projects/ and /colab/ had no reveal. */
 .projects-motion .page-title {
   position: relative;
   width: fit-content;
   margin-inline: auto;
+  animation: pmTitleWipe 1.2s cubic-bezier(0.7, 0, 0.2, 1) 0.2s backwards;
 }
 
 /* Left-aligned headers (design / music) keep the title at the start */
 .projects-motion .header-titles .page-title {
   margin-inline: 0;
-  animation: pmTitleWipe 1.2s cubic-bezier(0.7, 0, 0.2, 1) 0.2s backwards;
 }
 
 /* Gold scanline riding the wipe edge (same language as the blog header). */

@@ -15,7 +15,10 @@ import '../../styles/colab/motion.css';
 ---
 
 <div class="colab-progress" aria-hidden="true"></div>
-<script is:inline>
+<!-- data-astro-rerun: the ClientRouter skips inline scripts it has already
+     executed once in this session, so without it a second visit to the page
+     (client-side navigation back) never arms the motion / gate state. -->
+<script is:inline data-astro-rerun>
   (function () {
     var s = document.currentScript;
     var page = s && s.closest('main');
