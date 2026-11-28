@@ -1,365 +1,399 @@
 ---
-const { class: className = '' } = Astro.props;
+import { STATIONS } from './radio/engine';
+
+interface Props {
+  class?: string;
+  /** Show the station picker (used on the home "on air" card). */
+  stations?: boolean;
+}
+
+const { class: className = '', stations = false } = Astro.props;
+const compact = className.includes('compact');
+const first = STATIONS[0]!;
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
-<div class:list={['radio radio-player-instance', { compact: className.includes('compact') }]}>
+<div
+  class:list={['radio', 'radio-player-instance', { compact, 'has-stations': stations }]}
+  data-radio
+  data-status="idle"
+  data-genre={first.genre}
+  role="group"
+  aria-label="Lofi & synthwave radio"
+>
   <div class="radio-inner">
-    <div class="radio-signal-vis">
-      <span class="radio-signal">
-        <span class="signal-dot"></span>
-      </span>
-      <div class="radio-visualizer">
-        <span class="bar"></span><span class="bar"></span><span class="bar"></span>
-        <span class="bar"></span><span class="bar"></span><span class="bar"></span>
-        <span class="bar"></span>
-      </div>
+    <div class="radio-art" aria-hidden="true">
+      <span class="radio-art-ring"></span>
+      <span class="radio-eq"><i></i><i></i><i></i><i></i><i></i></span>
     </div>
 
-    <div class="radio-info">
-      <span class="radio-label playlist-name">Lofi Radio</span>
-      <span class="radio-track track-name">Press Play</span>
-      <span class="radio-artist artist-name"></span>
+    <div class="radio-meta">
+      <div class="radio-status-row">
+        <span class="radio-live"><span class="radio-live-dot"></span><span data-radio-status>Off air</span></span>
+        <span class="radio-timer" data-radio-timer aria-hidden="true">00:00</span>
+        <span class="radio-genre" data-radio-genre>{first.genre}</span>
+        <span class="radio-count" aria-hidden="true"><span data-radio-index>01</span>/{pad(STATIONS.length)}</span>
+      </div>
+      <p class="radio-title" aria-live="polite">
+        <span class="radio-host" data-radio-host>{first.host}</span>
+        <span class="radio-name" data-radio-name>{first.name}</span>
+      </p>
+      <p class="radio-sub" data-radio-sub>{first.subtitle}</p>
     </div>
 
     <div class="radio-controls">
-      <!-- Previous Station Button -->
-      <button class="radio-btn radio-prev prev-btn-radio" aria-label="Previous station" title="Previous Station">
-        <svg viewBox="0 0 24 24" fill="currentColor" class="prev-icon">
-          <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
-        </svg>
+      <button type="button" class="radio-btn" data-radio-action="prev" aria-label="Previous station" title="Previous station">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg>
       </button>
-
-      <!-- Play/Pause Button -->
-      <button class="radio-btn radio-play play-btn-radio" aria-label="Play/Pause radio" title="Play/Pause">
-        <svg viewBox="0 0 24 24" fill="currentColor" class="play-icon-radio"><path d="M8 5v14l11-7z"/></svg>
-        <svg viewBox="0 0 24 24" fill="currentColor" class="pause-icon-radio" style="display:none"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="loading-icon spin" style="display:none"><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+      <button type="button" class="radio-btn radio-play" data-radio-action="toggle" aria-label="Play radio" aria-pressed="false">
+        <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z" /></svg>
+        <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" /><rect x="14" y="5" width="4" height="14" rx="1.2" /></svg>
+        <svg class="ico-load" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" /></svg>
       </button>
-      
-      <!-- Next Station Button -->
-      <button class="radio-btn radio-next next-btn-radio" aria-label="Next station" title="Next Station">
-        <svg viewBox="0 0 24 24" fill="currentColor" class="next-icon">
-          <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
-        </svg>
+      <button type="button" class="radio-btn" data-radio-action="next" aria-label="Next station" title="Next station">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg>
       </button>
-
-      <!-- Switch Station Button (random) -->
-      <button class="radio-btn radio-switch switch-btn" aria-label="Switch station" title="Random Station">
-        <svg viewBox="0 0 24 24" fill="currentColor" class="switch-icon">
-          <path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/>
-        </svg>
+      <button type="button" class="radio-btn" data-radio-action="random" aria-label="Random station" title="Random station">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>
       </button>
     </div>
 
     <div class="radio-volume">
-      <svg viewBox="0 0 24 24" fill="currentColor" class="vol-icon vol-icon-svg"><path d="M3 9v6h4l5 5V4L7 9H3z"/></svg>
-      <input type="range" min="0" max="100" value="60" class="volume-slider" aria-label="Volume"/>
+      <button type="button" class="radio-btn radio-mute" data-radio-action="mute" aria-label="Mute" aria-pressed="false" title="Mute">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.7a.6.6 0 0 0 1-.46V5.26a.6.6 0 0 0-1-.46L8 8.5H5a1 1 0 0 0-1 1z" />
+          <path class="vol-wave-1" d="M16 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <path class="vol-wave-2" d="M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <path class="vol-x" d="m16.5 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <input type="range" min="0" max="100" step="1" value="60" class="radio-slider" data-radio-volume aria-label="Volume" />
     </div>
+
+    {stations && (
+      <ul class="radio-stations" aria-label="Stations">
+        {STATIONS.map((s, i) => (
+          <li>
+            <button type="button" class="radio-station" data-radio-station={i} data-genre={s.genre} aria-pressed={i === 0 ? 'true' : 'false'}>
+              <span class="radio-station-num" aria-hidden="true">{pad(i + 1)}</span>
+              <span class="radio-station-text">
+                <span class="radio-station-name">{s.name}</span>
+                <span class="radio-station-host">{s.host}</span>
+              </span>
+              <span class="radio-station-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    )}
   </div>
 </div>
 
 <style is:global>
-  .radio { margin-top: 0.35rem; display: flex; justify-content: center; width: 100%; }
-  .radio-inner { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.85rem; background: none; border: none; box-shadow: none; border-radius: 3rem; transition: all 0.3s ease; width: 100%; }
-  .radio-signal-vis { display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0; }
-  .radio-signal { display: flex; align-items: center; justify-content: center; width: 8px; height: 8px; flex-shrink: 0; }
-  .signal-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-dim, #7a7568); opacity: 0.4; transition: all 0.4s ease; }
-  .radio.signal-loading .signal-dot { background: var(--color-primary, #f1c40f); opacity: 0.7; animation: signalBlink 1s ease infinite; }
-  .radio.signal-playing .signal-dot { background: #4ade80; opacity: 1; box-shadow: 0 0 6px rgba(74, 222, 128, 0.5); }
-  .radio.signal-error .signal-dot { background: #f87171; opacity: 1; box-shadow: 0 0 6px rgba(248, 113, 113, 0.4); animation: signalBlink 0.6s ease infinite; }
-  @keyframes signalBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-  .radio-visualizer { display: flex; align-items: flex-end; gap: 1.5px; height: 14px; min-width: 22px; }
-  .radio-visualizer .bar { width: 2.5px; height: 3px; border-radius: 1.25px; background: var(--color-primary, #f1c40f); opacity: 0.2; transition: height 0.15s ease, opacity 0.3s ease; }
-  .radio.signal-playing .radio-visualizer .bar { opacity: 0.8; animation: barPulse 0.8s ease-in-out infinite alternate; }
-  .radio.signal-playing .radio-visualizer .bar:nth-child(1) { animation-delay: 0s; }
-  .radio.signal-playing .radio-visualizer .bar:nth-child(2) { animation-delay: 0.12s; }
-  .radio.signal-playing .radio-visualizer .bar:nth-child(3) { animation-delay: 0.24s; }
-  .radio.signal-playing .radio-visualizer .bar:nth-child(4) { animation-delay: 0.06s; }
-  .radio.signal-playing .radio-visualizer .bar:nth-child(5) { animation-delay: 0.18s; }
-  .radio.signal-playing .radio-visualizer .bar:nth-child(6) { animation-delay: 0.3s; }
-  .radio.signal-playing .radio-visualizer .bar:nth-child(7) { animation-delay: 0.09s; }
-  @keyframes barPulse { 0% { height: 3px; } 50% { height: 14px; } 100% { height: 6px; } }
-  .radio-info { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1 1 auto; overflow: hidden; margin-right: 0.25rem; }
-  .radio-label { font-size: 0.5rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-primary, #f1c40f); opacity: 0.6; line-height: 1; margin-bottom: 1px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
-  .radio-track { font-size: 0.75rem; font-weight: 500; color: var(--color-text, #faf7f0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; width: 100%; line-height: 1.2; transition: color 0.3s ease; }
-  .radio-artist { font-size: 0.6rem; font-weight: 400; color: var(--color-text-dim, #7a7568); opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; width: 100%; line-height: 1.1; margin-top: 1px; }
-  .radio.signal-error .radio-track { color: #f87171; }
-  .radio-controls { display: flex; align-items: center; gap: 0.15rem; flex-shrink: 0; }
-  .radio-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: none; border-radius: 50%; background: transparent; color: var(--color-text-dim, #7a7568); cursor: pointer; transition: all 0.2s ease; flex-shrink: 0; }
-  .radio-btn:hover { color: var(--color-text, #faf7f0); background: rgba(255,255,255,0.06); }
-  .radio-btn:active { transform: scale(0.92); }
-  .radio-btn:focus-visible { outline: 2px solid var(--color-primary, #f1c40f); outline-offset: 2px; }
-  .radio-play { width: 28px; height: 28px; background: rgba(241, 196, 15, 0.1); color: var(--color-primary, #f1c40f); }
-  .radio-play:hover { background: rgba(241, 196, 15, 0.2); }
-  .radio.signal-playing .radio-play { background: rgba(241, 196, 15, 0.15); box-shadow: 0 0 12px -2px rgba(241, 196, 15, 0.3); }
-  .radio.signal-error .radio-play { background: rgba(248, 113, 113, 0.1); color: #f87171; }
-  .radio-prev, .radio-next, .radio-switch { width: 24px; height: 24px; opacity: 0.6; }
-  .radio-prev:hover, .radio-next:hover, .radio-switch:hover { opacity: 1; background: rgba(255,255,255,0.06); color: var(--color-text, #faf7f0); }
-  .radio-prev svg, .radio-next svg, .radio-switch svg { width: 16px; height: 16px; }
-  .radio-btn svg { width: 16px; height: 16px; }
-  .vol-icon { width: 10px; height: 10px; }
-  .spin { animation: spin 1s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .radio-volume { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; }
-  .vol-icon { color: var(--color-text-dim, #7a7568); opacity: 0.5; flex-shrink: 0; }
-  .volume-slider { -webkit-appearance: none; appearance: none; width: 44px; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.1); outline: none; cursor: pointer; }
-  .volume-slider:hover { background: rgba(255,255,255,0.15); }
-  .volume-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; border-radius: 50%; background: var(--color-primary, #f1c40f); cursor: pointer; box-shadow: 0 0 6px rgba(241, 196, 15, 0.3); transition: transform 0.15s ease; }
-  .volume-slider::-webkit-slider-thumb:hover { transform: scale(1.3); }
-  .volume-slider::-moz-range-thumb { width: 10px; height: 10px; border: none; border-radius: 50%; background: var(--color-primary, #f1c40f); cursor: pointer; }
-  .volume-slider::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(255,255,255,0.1); }
-  @media (prefers-reduced-motion: reduce) { .radio-visualizer .bar { animation: none !important; } .radio.signal-playing .radio-visualizer .bar { height: 10px; opacity: 0.6; } .signal-dot { animation: none !important; } .spin { animation: none; } }
-  @media (max-width: 768px) { .volume-slider { width: 40px; } }
-  @media (max-width: 480px) { .radio-volume { display: none; } }
-  [data-theme="light"] .signal-dot { background: #24262b; opacity: 0.5; }
-  [data-theme="light"] .radio.signal-loading .signal-dot { opacity: 0.8; }
-  [data-theme="light"] .radio.signal-playing .signal-dot { box-shadow: 0 0 6px rgba(34, 197, 94, 0.4); }
-  [data-theme="light"] .radio.signal-error .signal-dot { box-shadow: 0 0 6px rgba(239, 68, 68, 0.35); }
-  [data-theme="light"] .radio-visualizer .bar { background: #24262b; }
-  [data-theme="light"] .radio-label { color: #24262b; opacity: 0.6; }
-  [data-theme="light"] .radio-track { color: #24262b; }
-  [data-theme="light"] .radio.signal-error .radio-track { color: #24262b; }
-  [data-theme="light"] .radio-btn { color: #24262b; opacity: 0.7; }
-  [data-theme="light"] .radio-btn:hover { color: #24262b; background: rgba(0, 0, 0, 0.06); }
-  [data-theme="light"] .radio-play { background: rgba(0, 0, 0, 0.06); color: #24262b; }
-  [data-theme="light"] .radio-play:hover { background: rgba(0, 0, 0, 0.12); }
-  [data-theme="light"] .radio.signal-playing .radio-play { background: rgba(0, 0, 0, 0.1); box-shadow: 0 0 12px -2px rgba(0, 0, 0, 0.2); }
-  [data-theme="light"] .radio.signal-error .radio-play { background: rgba(0, 0, 0, 0.08); color: #24262b; }
-  [data-theme="light"] .vol-icon { color: #24262b; opacity: 0.5; }
-  [data-theme="light"] .volume-slider { background: rgba(0, 0, 0, 0.1); }
-  [data-theme="light"] .volume-slider:hover { background: rgba(0, 0, 0, 0.15); }
-  [data-theme="light"] .volume-slider::-moz-range-track { background: rgba(0, 0, 0, 0.1); }
+  .radio {
+    --r-accent: var(--color-primary);
+    --r-art-a: #f1c40f;
+    --r-art-b: #e67e22;
+    --r-surface: color-mix(in srgb, var(--color-text) 4%, transparent);
+    --r-surface-hover: color-mix(in srgb, var(--color-text) 9%, transparent);
+    --r-track: color-mix(in srgb, var(--color-text) 14%, transparent);
+    --r-live: #4ade80;
+    --r-error: #f87171;
+    --r-ink: #0b0b0c;
+    container: radio / inline-size;
+    width: 100%;
+    margin-top: 0.35rem;
+    font-family: var(--font-body);
+  }
+  .radio[data-genre='synth'] { --r-art-a: #ff5fd2; --r-art-b: #7b5cff; }
+  [data-theme='light'] .radio { --r-live: #16a34a; --r-error: #dc2626; }
+
+  .radio-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'art meta volume' 'controls controls controls';
+    align-items: center;
+    gap: 0.85rem 0.9rem;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+  }
+
+  /* ---- Cover art: genre gradient with a live equaliser ---- */
+  .radio-art {
+    grid-area: art;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    aspect-ratio: 1;
+    border-radius: 12px;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.45), transparent 55%),
+      linear-gradient(135deg, var(--r-art-a), var(--r-art-b));
+    box-shadow: 0 8px 20px -10px var(--r-art-b);
+    transition: box-shadow 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .radio[data-status='playing'] .radio-art { box-shadow: 0 10px 28px -8px var(--r-art-b), 0 0 0 1px color-mix(in srgb, var(--r-art-a) 40%, transparent); }
+  .radio-art-ring {
+    position: absolute;
+    inset: -4px;
+    border-radius: 15px;
+    border: 2px solid transparent;
+    border-top-color: var(--r-accent);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .radio[data-status='connecting'] .radio-art-ring { opacity: 1; animation: radioSpin 0.9s linear infinite; }
+  .radio-eq { display: flex; align-items: flex-end; gap: 3px; height: 20px; }
+  .radio-eq i { display: block; width: 3.5px; height: 5px; border-radius: 2px; background: var(--r-ink); opacity: 0.8; transform-origin: bottom; transition: height 0.3s ease; }
+  .radio-eq i:nth-child(2) { height: 9px; }
+  .radio-eq i:nth-child(3) { height: 6px; }
+  .radio-eq i:nth-child(4) { height: 11px; }
+  .radio[data-status='playing'] .radio-eq i { animation: radioEq 0.9s ease-in-out infinite alternate; }
+  .radio[data-status='playing'] .radio-eq i:nth-child(2) { animation-duration: 0.7s; animation-delay: -0.3s; }
+  .radio[data-status='playing'] .radio-eq i:nth-child(3) { animation-duration: 1.1s; animation-delay: -0.6s; }
+  .radio[data-status='playing'] .radio-eq i:nth-child(4) { animation-duration: 0.8s; animation-delay: -0.15s; }
+  .radio[data-status='playing'] .radio-eq i:nth-child(5) { animation-duration: 1s; animation-delay: -0.45s; }
+  @keyframes radioEq { 0% { height: 4px; } 50% { height: 18px; } 100% { height: 8px; } }
+  @keyframes radioSpin { to { transform: rotate(360deg); } }
+
+  /* ---- Meta ---- */
+  .radio-meta { grid-area: meta; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+  .radio-status-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-text-muted); line-height: 1; }
+  .radio-live { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--color-text-dim); }
+  .radio-live-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.5; }
+  .radio[data-status='playing'] .radio-live { color: var(--r-live); }
+  .radio[data-status='playing'] .radio-live-dot { opacity: 1; box-shadow: 0 0 0 0 var(--r-live); animation: radioPing 1.8s ease-out infinite; }
+  .radio[data-status='connecting'] .radio-live { color: var(--r-accent); }
+  .radio[data-status='connecting'] .radio-live-dot { opacity: 1; animation: radioBlink 0.8s ease-in-out infinite; }
+  .radio[data-status='error'] .radio-live { color: var(--r-error); }
+  .radio[data-status='error'] .radio-live-dot { opacity: 1; }
+  @keyframes radioPing { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--r-live) 60%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
+  @keyframes radioBlink { 50% { opacity: 0.25; } }
+  .radio-timer { font-variant-numeric: tabular-nums; letter-spacing: 0.06em; color: var(--color-text-muted); display: none; }
+  .radio[data-status='playing'] .radio-timer { display: inline; }
+  .radio-genre { margin-left: auto; padding: 0.22rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--r-art-a) 16%, transparent); color: var(--color-text-secondary); letter-spacing: 0.1em; }
+  [data-theme='light'] .radio-genre { color: var(--color-text); }
+  .radio-count { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+  .radio-title { display: flex; align-items: baseline; gap: 0.45rem; min-width: 0; margin: 0.15rem 0 0; line-height: 1.2; white-space: nowrap; }
+  .radio-host { flex-shrink: 0; font-size: 0.72rem; font-weight: 600; color: var(--color-text-dim); }
+  .radio-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-heading); font-size: 1rem; font-weight: 700; color: var(--color-text); letter-spacing: -0.01em; }
+  .radio-sub { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.72rem; color: var(--color-text-muted); line-height: 1.3; }
+  .radio[data-status='error'] .radio-sub { color: var(--r-error); }
+
+  /* ---- Buttons ---- */
+  .radio-controls { grid-area: controls; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+  .radio-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-dim);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease, box-shadow 0.3s ease;
+  }
+  .radio-btn svg { width: 18px; height: 18px; fill: currentColor; }
+  .radio-btn:hover { color: var(--color-text); background: var(--r-surface-hover); }
+  .radio-btn:active { transform: scale(0.9); }
+  .radio-btn:focus-visible, .radio-station:focus-visible { outline: 2px solid var(--r-accent); outline-offset: 2px; }
+  .radio-play { width: 48px; height: 48px; background: var(--r-accent); color: var(--r-ink); box-shadow: 0 6px 18px -8px var(--r-accent); }
+  .radio-play:hover { background: var(--color-primary-hover); color: var(--r-ink); transform: scale(1.05); }
+  .radio-play:active { transform: scale(0.94); }
+  .radio-play svg { width: 22px; height: 22px; }
+  .radio[data-status='playing'] .radio-play { box-shadow: 0 0 0 5px color-mix(in srgb, var(--r-accent) 18%, transparent), 0 8px 24px -8px var(--r-accent); }
+  .radio[data-status='error'] .radio-play { background: var(--r-error); }
+  .radio-play .ico-pause, .radio-play .ico-load { display: none; }
+  .radio[data-status='playing'] .ico-play, .radio[data-status='connecting'] .ico-play { display: none; }
+  .radio[data-status='playing'] .ico-pause { display: block; }
+  .radio[data-status='connecting'] .ico-load { display: block; animation: radioSpin 0.8s linear infinite; }
+
+  /* ---- Volume ---- */
+  .radio-volume { grid-area: volume; display: flex; align-items: center; gap: 0.25rem; }
+  .radio-mute { width: 32px; height: 32px; }
+  .radio-mute .vol-x { display: none; }
+  .radio-volume[data-level='low'] .vol-wave-2 { display: none; }
+  .radio-volume[data-level='off'] .vol-wave-1, .radio-volume[data-level='off'] .vol-wave-2 { display: none; }
+  .radio-volume[data-level='off'] .vol-x { display: block; }
+  .radio-slider {
+    --vol: 60%;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 84px;
+    height: 20px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .radio-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--r-accent) var(--vol), var(--r-track) var(--vol)); }
+  .radio-slider::-moz-range-track { height: 4px; border-radius: 4px; background: var(--r-track); }
+  .radio-slider::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--r-accent); }
+  .radio-slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--color-text); border: 3px solid var(--r-accent); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); transition: transform 0.15s ease; }
+  .radio-slider::-moz-range-thumb { box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; background: var(--color-text); border: 3px solid var(--r-accent); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+  .radio-slider:hover::-webkit-slider-thumb, .radio-slider:focus-visible::-webkit-slider-thumb { transform: scale(1.2); }
+  .radio-slider:focus-visible { outline: 2px solid var(--r-accent); outline-offset: 2px; border-radius: 4px; }
+
+  /* ---- Station picker ---- */
+  .radio-stations { grid-column: 1 / -1; list-style: none; margin: 0.15rem 0 0; padding: 0.85rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.45rem; border-top: 1px solid var(--color-border); }
+  .radio-station {
+    --r-art-a: #f1c40f;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: 10px;
+    border: 1px solid var(--color-border);
+    background: var(--r-surface);
+    color: var(--color-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+  }
+  .radio-station[data-genre='synth'] { --r-art-a: #ff5fd2; }
+  .radio-station:hover { border-color: var(--color-border-hover); background: var(--r-surface-hover); transform: translateY(-1px); }
+  .radio-station[aria-pressed='true'] { border-color: color-mix(in srgb, var(--r-art-a) 55%, transparent); background: color-mix(in srgb, var(--r-art-a) 10%, transparent); }
+  .radio-station-num { font-size: 0.65rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+  .radio-station-text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
+  .radio-station-name { font-size: 0.8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .radio-station-host { font-size: 0.66rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .radio-station-eq { display: none; align-items: flex-end; gap: 2px; height: 12px; }
+  .radio-station-eq i { width: 2.5px; height: 4px; border-radius: 1px; background: var(--r-art-a); }
+  .radio-station[aria-pressed='true'] .radio-station-eq { display: inline-flex; }
+  .radio[data-status='playing'] .radio-station[aria-pressed='true'] .radio-station-eq i { animation: radioEqSmall 0.8s ease-in-out infinite alternate; }
+  .radio[data-status='playing'] .radio-station[aria-pressed='true'] .radio-station-eq i:nth-child(2) { animation-delay: -0.4s; }
+  .radio[data-status='playing'] .radio-station[aria-pressed='true'] .radio-station-eq i:nth-child(3) { animation-delay: -0.2s; }
+  @keyframes radioEqSmall { from { height: 3px; } to { height: 12px; } }
+
+  /* ---- Wide: everything on one row ---- */
+  @container radio (min-width: 560px) {
+    .radio-inner { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'art meta controls volume'; padding: 1rem 1.2rem; gap: 1rem 1.1rem; }
+    .radio-art { width: 60px; }
+    .radio-name { font-size: 1.1rem; }
+  }
+
+  /* ---- Narrow / compact: drop the volume (hardware keys cover it) ---- */
+  @container radio (max-width: 340px) {
+    .radio-inner { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'art meta' 'controls controls'; gap: 0.7rem; padding: 0.7rem 0.75rem; }
+    .radio-volume { display: none; }
+    .radio-art { width: 44px; border-radius: 10px; }
+    .radio-count { display: none; }
+  }
+  .radio.compact .radio-inner { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'art meta' 'controls controls'; gap: 0.7rem; }
+  .radio.compact .radio-volume { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .radio *, .radio *::before { animation: none !important; transition: none !important; }
+    .radio[data-status='playing'] .radio-eq i { height: 12px; }
+  }
 </style>
 
 <script>
-  // Verified 24/7 live lofi + synthwave streams (HTTPS, browser-playable).
-  // Live stations play continuously with varied content 24/7, so tracks never repeat
-  // like a fixed playlist would.
-  const STREAMS = [
-    // Lofi / chill streams
-    {
-      id: 'box-lofi',
-      name: 'Box Radio • Lofi',
-      subtitle: 'Lofi beats 24/7',
-      url: 'https://boxradio-edge-00.streamafrica.net/lofi'
-    },
-    {
-      id: 'flux-chillhop',
-      name: 'FluxFM • Chillhop',
-      subtitle: 'Chillhop & lofi hip hop',
-      url: 'https://channels.fluxfm.de/chillhop/externalembedflxhp/stream.mp3'
-    },
-    {
-      id: 'radiorecord-lofi',
-      name: 'Radio Record • Lo-Fi',
-      subtitle: 'Russian lo-fi station',
-      url: 'https://radiorecord.hostingradio.ru/lofi96.aacp'
-    },
-    // Synthwave / retrowave / newretrowave streams
-    {
-      id: 'synthwave-nightride',
-      name: 'Nightride FM • Chill Synth',
-      subtitle: 'Chill synthwave & retrowave',
-      url: 'https://stream.nightride.fm/chillsynth.mp3'
-    },
-    {
-      id: 'synthwave-nightride-spaces',
-      name: 'Nightride FM • SpaceSynth',
-      subtitle: 'Spacesynth & retro futurism',
-      url: 'https://stream.nightride.fm/spacesynth.mp3'
-    },
-    {
-      id: 'synthwave-yesstream',
-      name: '24/7 Synthwave Radio',
-      subtitle: 'Non-stop synthwave classics',
-      url: 'https://ec6.yesstreaming.net:1745/stream'
-    }
-  ];
+  import { getRadio, formatOnAir, STATUS_LABEL, syncBodyState } from './radio/engine';
 
-  const GLOBAL_KEY = '__lofiAudio';
+  const radio = getRadio();
+  let cleanups: (() => void)[] = [];
+  const pad = (n: number) => String(n).padStart(2, '0');
 
-  // 1. Initialize Global Audio & Listeners ONCE
-  if (!window[GLOBAL_KEY]) {
-    const audio = new Audio();
-    audio.preload = 'none';
-    audio.volume = parseFloat(localStorage.getItem('radio-volume') || '0.6');
+  function mount(root: HTMLElement): () => void {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel);
+    const statusEl = $<HTMLElement>('[data-radio-status]');
+    const timerEl = $<HTMLElement>('[data-radio-timer]');
+    const genreEl = $<HTMLElement>('[data-radio-genre]');
+    const indexEl = $<HTMLElement>('[data-radio-index]');
+    const hostEl = $<HTMLElement>('[data-radio-host]');
+    const nameEl = $<HTMLElement>('[data-radio-name]');
+    const subEl = $<HTMLElement>('[data-radio-sub]');
+    const playBtn = $<HTMLButtonElement>('[data-radio-action="toggle"]');
+    const muteBtn = $<HTMLButtonElement>('[data-radio-action="mute"]');
+    const volumeWrap = $<HTMLElement>('.radio-volume');
+    const slider = $<HTMLInputElement>('[data-radio-volume]');
+    const stationBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-radio-station]'));
 
-    window.__lofiState = {
-      isPlaying: false,
-      isConnecting: false,
-      isError: false,
-      trackName: 'Press Play',
-      artistName: '',
-      playlistName: 'Lofi Radio',
-      currentStreamIndex: 0,
-      streams: STREAMS,
-      uiUpdaters: new Set()
-    };
+    let lastKey = '';
+    const unsubscribe = radio.subscribe((state, station) => {
+      if (timerEl) timerEl.textContent = formatOnAir(state.onAirSince);
 
-    const emit = () => window.__lofiState.uiUpdaters.forEach(fn => fn());
+      // Skip the rest of the DOM work on plain timer ticks
+      const key = `${state.status}|${state.index}|${state.volume}|${state.muted}`;
+      if (key === lastKey) return;
+      lastKey = key;
 
-    const currentStream = () => window.__lofiState.streams[window.__lofiState.currentStreamIndex];
+      root.dataset.status = state.status;
+      root.dataset.genre = station.genre;
+      if (statusEl) statusEl.textContent = STATUS_LABEL[state.status];
+      if (genreEl) genreEl.textContent = station.genre === 'synth' ? 'synthwave' : 'lofi';
+      if (indexEl) indexEl.textContent = pad(state.index + 1);
+      if (hostEl) hostEl.textContent = station.host;
+      if (nameEl) nameEl.textContent = station.name;
+      if (subEl) subEl.textContent = state.status === 'error' ? 'Stream unreachable — try another station' : station.subtitle;
 
-    audio.addEventListener('play', () => {
-      window.__lofiState.isConnecting = true;
-      emit();
-    });
-    audio.addEventListener('playing', () => {
-      window.__lofiState.isConnecting = false;
-      window.__lofiState.isPlaying = true;
-      emit();
-    });
-    audio.addEventListener('pause', () => {
-      window.__lofiState.isPlaying = false;
-      emit();
-    });
-    audio.addEventListener('error', () => {
-      window.__lofiState.isError = true;
-      window.__lofiState.isConnecting = false;
-      emit();
-    });
-
-    // Auto-retry on stream disconnect so playback stays up 24/7
-    audio.addEventListener('ended', () => {
-      const state = window.__lofiState;
-      if (!state.isPlaying) return;
-      state.isConnecting = true;
-      emit();
-      setTimeout(() => {
-        try { audio.load(); audio.play(); } catch (e) { /* retry handled by error */ }
-      }, 1500);
-    });
-
-    window.playStream = async function(index) {
-      const state = window.__lofiState;
-      state.currentStreamIndex = ((index % state.streams.length) + state.streams.length) % state.streams.length;
-      const stream = currentStream();
-
-      state.trackName = stream.name;
-      state.artistName = stream.subtitle;
-      state.playlistName = 'Live Stream';
-      state.isConnecting = true;
-      state.isError = false;
-      emit();
-
-      try {
-        audio.src = stream.url;
-        audio.load();
-        await audio.play();
-      } catch (err) {
-        state.isConnecting = false;
-        state.isError = true;
-        emit();
-        console.warn(`Radio: stream failed ${stream.name}`, err);
+      const active = state.status === 'playing' || state.status === 'connecting';
+      if (playBtn) {
+        playBtn.setAttribute('aria-pressed', String(active));
+        playBtn.setAttribute('aria-label', active ? 'Pause radio' : 'Play radio');
+        playBtn.title = active ? 'Pause' : 'Play';
       }
-    };
 
-    window.nextStream = function() { window.playStream(window.__lofiState.currentStreamIndex + 1); };
-    window.prevStream = function() { window.playStream(window.__lofiState.currentStreamIndex - 1); };
-    window.randomStream = function() {
-      const state = window.__lofiState;
-      let idx = Math.floor(Math.random() * state.streams.length);
-      if (state.streams.length > 1 && idx === state.currentStreamIndex) {
-        idx = (idx + 1) % state.streams.length;
+      const level = state.muted || state.volume === 0 ? 'off' : state.volume < 0.5 ? 'low' : 'high';
+      if (volumeWrap) volumeWrap.dataset.level = level;
+      if (muteBtn) {
+        muteBtn.setAttribute('aria-pressed', String(state.muted));
+        muteBtn.setAttribute('aria-label', state.muted ? 'Unmute' : 'Mute');
+        muteBtn.title = state.muted ? 'Unmute' : 'Mute';
       }
-      window.playStream(idx);
-    };
+      if (slider) {
+        const pct = Math.round((state.muted ? 0 : state.volume) * 100);
+        if (document.activeElement !== slider) slider.value = String(pct);
+        slider.style.setProperty('--vol', `${pct}%`);
+        slider.setAttribute('aria-valuetext', `${pct}%`);
+      }
+      stationBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(Number(btn.dataset.radioStation) === state.index)));
 
-    window[GLOBAL_KEY] = audio;
+      syncBodyState(state.status);
+    });
+
+    const onClick = (e: Event) => {
+      const target = e.target as Element;
+      const stationBtn = target.closest<HTMLButtonElement>('[data-radio-station]');
+      if (stationBtn) {
+        const idx = Number(stationBtn.dataset.radioStation);
+        const s = radio.state;
+        if (idx === s.index && (s.status === 'playing' || s.status === 'connecting')) radio.stop();
+        else radio.play(idx);
+        return;
+      }
+      const action = target.closest<HTMLElement>('[data-radio-action]')?.dataset.radioAction;
+      if (action === 'toggle') radio.toggle();
+      else if (action === 'prev') radio.prev();
+      else if (action === 'next') radio.next();
+      else if (action === 'random') radio.random();
+      else if (action === 'mute') radio.toggleMute();
+    };
+    const onInput = () => { if (slider) radio.setVolume(Number(slider.value) / 100); };
+
+    root.addEventListener('click', onClick);
+    slider?.addEventListener('input', onInput);
+
+    return () => {
+      unsubscribe();
+      root.removeEventListener('click', onClick);
+      slider?.removeEventListener('input', onInput);
+    };
   }
 
-  const audio = window[GLOBAL_KEY];
-
-  // 2. Setup UI Instances on every Astro page load
-  function setupRadioInstance(radio) {
-    const playBtn = radio.querySelector('.play-btn-radio');
-    const prevBtn = radio.querySelector('.prev-btn-radio');
-    const nextBtn = radio.querySelector('.next-btn-radio');
-    const switchBtn = radio.querySelector('.switch-btn');
-    const playIcon = radio.querySelector('.play-icon-radio');
-    const pauseIcon = radio.querySelector('.pause-icon-radio');
-    const loadingIcon = radio.querySelector('.loading-icon');
-    const trackName = radio.querySelector('.track-name');
-    const artistName = radio.querySelector('.artist-name');
-    const playlistName = radio.querySelector('.playlist-name');
-    const volSlider = radio.querySelector('.volume-slider');
-    const volIcon = radio.querySelector('.vol-icon-svg');
-
-    if (!playBtn || !prevBtn || !nextBtn || !switchBtn) return;
-
-    const updateUI = function() {
-      const { isPlaying, isConnecting, isError, trackName: currentTrack, artistName: currentArtist, playlistName: currentPlaylist } = window.__lofiState;
-
-      playIcon.style.display = (isPlaying || isConnecting) ? 'none' : '';
-      pauseIcon.style.display = isPlaying && !isConnecting ? '' : 'none';
-      loadingIcon.style.display = isConnecting ? '' : 'none';
-
-      radio.classList.remove('signal-loading', 'signal-playing', 'signal-error');
-      document.body.classList.remove('radio-playing', 'radio-loading', 'radio-error');
-
-      if (isError) {
-        radio.classList.add('signal-error');
-        document.body.classList.add('radio-error');
-      } else if (isConnecting) {
-        radio.classList.add('signal-loading');
-        document.body.classList.add('radio-loading');
-      } else if (isPlaying) {
-        radio.classList.add('signal-playing');
-        document.body.classList.add('radio-playing');
-      }
-
-      trackName.textContent = isError ? 'No signal' : (isConnecting ? 'Connecting...' : currentTrack);
-      artistName.textContent = isError || isConnecting ? '' : currentArtist;
-      playlistName.textContent = currentPlaylist;
-      volSlider.value = Math.round(audio.volume * 100);
-
-      const vol = audio.volume;
-      if (vol === 0) volIcon.innerHTML = '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM3 9v6h4l5 5V4L7 9H3zm9-.17v6.34L9 12l3-2.83z" opacity="0.4"/>';
-      else if (vol < 0.5) volIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3zm9-.17v6.34L9 12l3-2.83z"/>';
-      else volIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3zm7-.17v6.34L9 12l3-2.83zM16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>';
-    };
-
-    window.__lofiState.uiUpdaters.add(updateUI);
-    updateUI();
-
-    playBtn.addEventListener('click', async () => {
-      if (window.__lofiState.isPlaying) {
-        audio.pause();
-        window.__lofiState.isPlaying = false;
-        window.__lofiState.uiUpdaters.forEach(fn => fn());
-      } else if (window.__lofiState.isConnecting) {
-        audio.pause();
-        window.__lofiState.isConnecting = false;
-        window.__lofiState.uiUpdaters.forEach(fn => fn());
-      } else {
-        // User requested playback: reveal mini radio if it was closed
-        window.__miniRadioShouldShow = true;
-        if (!audio.src) {
-          window.playStream(window.__lofiState.currentStreamIndex);
-        } else {
-          try { await audio.play(); } catch (err) { console.warn(err); }
-        }
-      }
-    });
-
-    prevBtn.addEventListener('click', () => window.prevStream());
-    nextBtn.addEventListener('click', () => window.nextStream());
-    switchBtn.addEventListener('click', () => window.randomStream());
-
-    volSlider.addEventListener('input', () => {
-      audio.volume = parseInt(volSlider.value, 10) / 100;
-      localStorage.setItem('radio-volume', String(audio.volume));
-      window.__lofiState.uiUpdaters.forEach(fn => fn());
-    });
+  function mountAll() {
+    cleanups.forEach((fn) => fn());
+    cleanups = Array.from(document.querySelectorAll<HTMLElement>('[data-radio]')).map(mount);
   }
 
+  document.addEventListener('astro:page-load', mountAll);
   document.addEventListener('astro:before-swap', () => {
-    window.__lofiState.uiUpdaters.clear();
-  }, { once: true });
-
-  function setupAllRadios() {
-    document.querySelectorAll('.radio-player-instance').forEach(setupRadioInstance);
-  }
-
-  document.addEventListener('astro:page-load', setupAllRadios);
+    cleanups.forEach((fn) => fn());
+    cleanups = [];
+  });
 </script>

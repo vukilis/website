@@ -1,300 +1,286 @@
 ---
-const { class: className = '' } = Astro.props;
+// Floating "now playing" pill. Appears once the visitor starts the radio,
+// hides while a full player is on screen, and can be dragged anywhere.
 ---
 
-<div class:list={['mini-radio-player', className, 'hidden']} aria-label="Mini radio player">
-  <div class="mini-radio-head" role="button" aria-expanded="false" aria-label="Toggle radio player">
-    <div class="mini-wave-bars" aria-hidden="true">
-      <span></span>
-      <span></span>
-      <span></span>
-    </div>
-    <svg class="mini-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M9 18V5l12-2v13"></path>
-      <circle cx="6" cy="18" r="3"></circle>
-      <circle cx="18" cy="16" r="3"></circle>
-    </svg>
-    <button class="mini-close" aria-label="Close minimize" title="Close">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-    </button>
-  </div>
+<aside class="mini-radio" data-mini-radio data-status="idle" data-genre="lofi" aria-label="Now playing" hidden>
+  <button type="button" class="mini-radio-disc" aria-expanded="false" aria-controls="mini-radio-panel" aria-label="Show radio controls" title="Radio · drag to move">
+    <span class="mini-radio-ring" aria-hidden="true"></span>
+    <span class="mini-radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </button>
 
-  <div class="mini-radio-content">
-    <div class="mini-radio-body">
-      <div class="mini-track-info">
-        <span class="mini-radio-track">Press Play</span>
-        <span class="mini-radio-artist">Lo-fi Beats</span>
-      </div>
+  <div class="mini-radio-panel" id="mini-radio-panel">
+    <div class="mini-radio-info" aria-live="polite">
+      <span class="mini-radio-status"><span class="mini-radio-dot" aria-hidden="true"></span><span data-mini-status>Off air</span></span>
+      <span class="mini-radio-name" data-mini-name>Lofi</span>
+      <span class="mini-radio-host" data-mini-host>Box Radio</span>
     </div>
     <div class="mini-radio-controls">
-      <button class="mini-btn mini-prev" aria-label="Previous station" title="Previous Station">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      <button type="button" class="mini-radio-btn" data-mini-action="prev" aria-label="Previous station" title="Previous station">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg>
       </button>
-      <button class="mini-btn mini-play" aria-label="Play/Pause" title="Play/Pause">
-        <svg viewBox="0 0 24 24" fill="currentColor" class="mini-play-icon"><path d="M8 5v14l11-7z"/></svg>
-        <svg viewBox="0 0 24 24" fill="currentColor" class="mini-pause-icon" style="display:none"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      <button type="button" class="mini-radio-btn mini-radio-play" data-mini-action="toggle" aria-label="Play radio" aria-pressed="false">
+        <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z" /></svg>
+        <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" /><rect x="14" y="5" width="4" height="14" rx="1.2" /></svg>
+        <svg class="ico-load" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" /></svg>
       </button>
-      <button class="mini-btn mini-next" aria-label="Next station" title="Next Station">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-      </button>
-      <button class="mini-btn mini-switch" aria-label="Switch station" title="Random Station">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+      <button type="button" class="mini-radio-btn" data-mini-action="next" aria-label="Next station" title="Next station">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg>
       </button>
     </div>
   </div>
-</div>
+
+  <button type="button" class="mini-radio-close" data-mini-action="close" aria-label="Stop and close radio" title="Stop & close">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M17 7 7 17M7 7l10 10" /></svg>
+  </button>
+</aside>
 
 <style is:global>
-  .mini-radio-player { position: fixed; left: 1.5rem; bottom: 1.5rem; z-index: 2000; display: flex; align-items: center; background: var(--color-bg-elevated, rgba(18, 18, 20, 0.75)); border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08)); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: 999px; box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.02) inset; opacity: 1; visibility: visible; transform: translateY(0); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, box-shadow 0.25s ease; user-select: none; touch-action: none; }
-  .mini-radio-player:hover { box-shadow: 0 14px 36px -4px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--color-primary-alpha, rgba(241, 196, 15, 0.2)) inset; }
-  .mini-radio-player.hidden { opacity: 0; visibility: hidden; transform: translateY(12px) scale(0.95); pointer-events: none; }
-  .mini-radio-head { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; background: var(--color-primary, #f1c40f); color: var(--color-bg, #0a0a0a); border-radius: 50%; cursor: grab; position: relative; flex-shrink: 0; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
-  .mini-radio-head:active { cursor: grabbing; transform: scale(0.92); }
-  .mini-note-icon { width: 26px; height: 26px; transition: opacity 0.2s ease, transform 0.2s ease; }
-  .mini-wave-bars { position: absolute; display: none; align-items: flex-end; gap: 3px; height: 18px; }
-  .mini-wave-bars span { width: 3.5px; background: currentColor; border-radius: 1.5px; animation: wave-bounce 1.2s infinite ease-in-out; }
-  .mini-wave-bars span:nth-child(2) { animation-delay: 0.2s; }
-  .mini-wave-bars span:nth-child(3) { animation-delay: 0.4s; }
-  .mini-radio-player.playing .mini-note-icon { opacity: 0; transform: scale(0.5); }
-  .mini-radio-player.playing .mini-wave-bars { display: flex; }
-  @keyframes wave-bounce { 0%, 100% { height: 6px; } 50% { height: 18px; } }
-  .mini-close { position: absolute; top: -4px; right: -4px; width: 22px; height: 22px; padding: 0; border: none; border-radius: 50%; background: var(--color-bg-elevated, #1a1a1a); color: var(--color-text-dim, #a1a1aa); cursor: pointer; opacity: 0; transform: scale(0.8); transition: opacity 0.15s ease, transform 0.15s ease, color 0.15s ease; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
-  .mini-radio-player:hover .mini-close { opacity: 1; transform: scale(1); }
-  .mini-close:hover { color: var(--color-text, #fff); background: var(--color-danger, #ef4444); }
-  .mini-close svg { width: 12px; height: 12px; }
-  .mini-radio-content { display: flex; align-items: center; gap: 0.75rem; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: max-width 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease; }
-  .mini-radio-player.expanded .mini-radio-content { max-width: 320px; opacity: 1; }
-  .mini-radio-body { display: flex; flex-direction: column; justify-content: center; min-width: 130px; padding-left: 10px; }
-  .mini-track-info { display: flex; flex-direction: column; gap: 1px; }
-  .mini-radio-track { font-size: 0.75rem; font-weight: 600; color: var(--color-text, #faf7f0); overflow: hidden; text-overflow: ellipsis; }
-  .mini-radio-artist { font-size: 0.65rem; color: var(--color-text-dim, #94a3b8); overflow: hidden; text-overflow: ellipsis; }
-  .mini-radio-controls { display: flex; align-items: center; gap: 0.2rem; padding-right: 0.25rem; }
-  .mini-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: none; border-radius: 50%; background: transparent; color: var(--color-text-dim, #94a3b8); cursor: pointer; transition: all 0.2s ease; flex-shrink: 0; padding: 0; }
-  .mini-btn:hover { color: var(--color-text, #faf7f0); background: rgba(255, 255, 255, 0.08); }
-  .mini-btn:active { transform: scale(0.85); }
-  .mini-btn.mini-play { width: 32px; height: 32px; background: var(--color-primary-alpha, rgba(241, 196, 15, 0.15)); color: var(--color-primary, #f1c40f); }
-  .mini-btn.mini-play:hover { background: var(--color-primary, #f1c40f); color: var(--color-bg, #0a0a0a); }
-  .mini-btn.mini-play svg, .mini-play-icon, .mini-pause-icon { width: 14px; height: 14px; }
-  .mini-prev svg, .mini-next svg { width: 13px; height: 13px; }
-  .mini-switch svg { width: 13px; height: 13px; }
-  @media (max-width: 480px) {
-    .mini-radio-player { left: 1rem; bottom: 1rem; }
+  .mini-radio {
+    --m-a: #f1c40f;
+    --m-b: #e67e22;
+    --m-live: #4ade80;
+    --m-error: #f87171;
+    position: fixed;
+    left: max(1.25rem, env(safe-area-inset-left, 0px));
+    bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    padding: 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-bg-card) 82%, transparent);
+    border: 1px solid var(--color-border-hover);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55), inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent);
+    font-family: var(--font-body);
+    touch-action: none;
+    user-select: none;
+    transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+  }
+  .mini-radio[hidden] { display: flex !important; opacity: 0; visibility: hidden; transform: translateY(16px) scale(0.92); pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s; }
+  .mini-radio[data-genre='synth'] { --m-a: #ff5fd2; --m-b: #7b5cff; }
+  [data-theme='light'] .mini-radio { --m-live: #16a34a; --m-error: #dc2626; box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.3); }
+  .mini-radio.is-dragging { transition: none; cursor: grabbing; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.6); }
+
+  .mini-radio-disc {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    cursor: grab;
+    background:
+      radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.5), transparent 55%),
+      linear-gradient(135deg, var(--m-a), var(--m-b));
+    box-shadow: 0 6px 16px -8px var(--m-b);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .mini-radio-disc:active { transform: scale(0.93); }
+  .mini-radio-disc:focus-visible, .mini-radio-btn:focus-visible, .mini-radio-close:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  .mini-radio-ring { position: absolute; inset: -3px; border-radius: 50%; border: 2px solid transparent; opacity: 0; }
+  .mini-radio[data-status='connecting'] .mini-radio-ring { opacity: 1; border-top-color: var(--color-primary); animation: miniSpin 0.9s linear infinite; }
+  .mini-radio[data-status='playing'] .mini-radio-ring { opacity: 1; border-color: color-mix(in srgb, var(--m-a) 55%, transparent); animation: miniPulse 2s ease-out infinite; }
+  .mini-radio-eq { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+  .mini-radio-eq i { width: 3.5px; height: 5px; border-radius: 2px; background: #0b0b0c; opacity: 0.8; }
+  .mini-radio-eq i:nth-child(2) { height: 10px; }
+  .mini-radio-eq i:nth-child(3) { height: 7px; }
+  .mini-radio[data-status='playing'] .mini-radio-eq i { animation: miniEq 0.9s ease-in-out infinite alternate; }
+  .mini-radio[data-status='playing'] .mini-radio-eq i:nth-child(2) { animation-duration: 0.7s; animation-delay: -0.3s; }
+  .mini-radio[data-status='playing'] .mini-radio-eq i:nth-child(3) { animation-duration: 1.1s; animation-delay: -0.5s; }
+  .mini-radio[data-status='playing'] .mini-radio-eq i:nth-child(4) { animation-duration: 0.8s; animation-delay: -0.2s; }
+  @keyframes miniEq { 0% { height: 4px; } 50% { height: 17px; } 100% { height: 8px; } }
+  @keyframes miniSpin { to { transform: rotate(360deg); } }
+  @keyframes miniPulse { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(1.35); opacity: 0; } }
+
+  .mini-radio-panel { display: flex; align-items: center; gap: 0.6rem; max-width: 0; opacity: 0; overflow: hidden; visibility: hidden; transition: max-width 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, visibility 0s linear 0.4s; }
+  .mini-radio.is-open .mini-radio-panel { max-width: 340px; opacity: 1; visibility: visible; transition: max-width 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease 0.08s; }
+  .mini-radio-info { display: flex; flex-direction: column; gap: 2px; width: 132px; padding-left: 0.65rem; line-height: 1.15; white-space: nowrap; }
+  .mini-radio-status { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.56rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-text-muted); }
+  .mini-radio-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .mini-radio[data-status='playing'] .mini-radio-status { color: var(--m-live); }
+  .mini-radio[data-status='connecting'] .mini-radio-status { color: var(--color-primary); }
+  .mini-radio[data-status='error'] .mini-radio-status { color: var(--m-error); }
+  .mini-radio-name { font-family: var(--font-heading); font-size: 0.86rem; font-weight: 700; color: var(--color-text); overflow: hidden; text-overflow: ellipsis; }
+  .mini-radio-host { font-size: 0.66rem; color: var(--color-text-dim); overflow: hidden; text-overflow: ellipsis; }
+
+  .mini-radio-controls { display: flex; align-items: center; gap: 0.15rem; padding-right: 0.3rem; }
+  .mini-radio-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-dim); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease; }
+  .mini-radio-btn svg { width: 15px; height: 15px; fill: currentColor; }
+  .mini-radio-btn:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+  .mini-radio-btn:active { transform: scale(0.88); }
+  .mini-radio-play { width: 38px; height: 38px; background: var(--color-primary); color: #0b0b0c; }
+  .mini-radio-play:hover { background: var(--color-primary-hover); color: #0b0b0c; }
+  .mini-radio-play svg { width: 17px; height: 17px; }
+  .mini-radio-play .ico-pause, .mini-radio-play .ico-load { display: none; }
+  .mini-radio[data-status='playing'] .ico-play, .mini-radio[data-status='connecting'] .ico-play { display: none; }
+  .mini-radio[data-status='playing'] .ico-pause { display: block; }
+  .mini-radio[data-status='connecting'] .ico-load { display: block; animation: miniSpin 0.8s linear infinite; }
+
+  .mini-radio-close { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--color-border-hover); border-radius: 50%; background: var(--color-bg-elevated); color: var(--color-text-dim); cursor: pointer; opacity: 0; transform: scale(0.7); transition: opacity 0.15s ease, transform 0.15s ease, background-color 0.15s ease, color 0.15s ease; }
+  .mini-radio-close svg { width: 11px; height: 11px; }
+  .mini-radio:hover .mini-radio-close, .mini-radio:focus-within .mini-radio-close, .mini-radio.is-open .mini-radio-close { opacity: 1; transform: scale(1); }
+  .mini-radio-close:hover { background: #ef4444; border-color: #ef4444; color: #fff; }
+  @media (hover: none) { .mini-radio-close { opacity: 1; transform: scale(1); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mini-radio, .mini-radio * { animation: none !important; transition: none !important; }
+    .mini-radio[data-status='playing'] .mini-radio-eq i { height: 12px; }
   }
 </style>
 
 <script>
-  let isDragging = false;
-  let dragStartX = 0, dragStartY = 0;
-  let pointerStartX = 0, pointerStartY = 0;
-  let expandOnClick = true;
+  import { getRadio, STATUS_LABEL } from './radio/engine';
 
-  function getMiniPlayer() { return document.querySelector('.mini-radio-player'); }
+  const radio = getRadio();
+  const KEY_CLOSED = 'miniRadioClosed';
+  const KEY_POS = 'miniRadioPosition';
+  const EDGE = 12;
 
-  function updateMiniPlayer() {
-    const player = getMiniPlayer();
-    if (!player) return;
-    const state = window.__lofiState;
-    if (!state) return;
+  let cleanup: (() => void) | null = null;
 
-    // User-initiated play should reveal the mini player again
-    if (window.__miniRadioShouldShow) {
-      window.__miniRadioShouldShow = false;
-      try { sessionStorage.removeItem('miniRadioClosed'); } catch (e) {}
-      player.classList.remove('hidden');
-      player.classList.remove('expanded');
+  const readClosed = () => { try { return sessionStorage.getItem(KEY_CLOSED) === '1'; } catch { return false; } };
+  const writeClosed = (v: boolean) => { try { v ? sessionStorage.setItem(KEY_CLOSED, '1') : sessionStorage.removeItem(KEY_CLOSED); } catch { /* blocked */ } };
+
+  function mount(el: HTMLElement): () => void {
+    const disc = el.querySelector<HTMLButtonElement>('.mini-radio-disc')!;
+    const playBtn = el.querySelector<HTMLButtonElement>('[data-mini-action="toggle"]');
+    const statusEl = el.querySelector<HTMLElement>('[data-mini-status]');
+    const nameEl = el.querySelector<HTMLElement>('[data-mini-name]');
+    const hostEl = el.querySelector<HTMLElement>('[data-mini-host]');
+
+    let closed = readClosed();
+    let heroVisible = false;
+    let prevStatus = radio.state.status;
+
+    const render = () => {
+      el.hidden = closed || heroVisible || !radio.state.activated;
+    };
+
+    const setOpen = (open: boolean) => {
+      el.classList.toggle('is-open', open);
+      disc.setAttribute('aria-expanded', String(open));
+      disc.setAttribute('aria-label', open ? 'Hide radio controls' : 'Show radio controls');
+      requestAnimationFrame(clamp);
+    };
+
+    const unsubscribe = radio.subscribe((state, station) => {
+      // A fresh play anywhere on the site brings a closed mini player back
+      const wasActive = prevStatus === 'playing' || prevStatus === 'connecting';
+      if (state.status === 'connecting' && !wasActive && closed) { closed = false; writeClosed(false); }
+      prevStatus = state.status;
+
+      el.dataset.status = state.status;
+      el.dataset.genre = station.genre;
+      if (statusEl) statusEl.textContent = STATUS_LABEL[state.status];
+      if (nameEl) nameEl.textContent = station.name;
+      if (hostEl) hostEl.textContent = station.host;
+      const active = state.status === 'playing' || state.status === 'connecting';
+      playBtn?.setAttribute('aria-pressed', String(active));
+      playBtn?.setAttribute('aria-label', active ? 'Pause radio' : 'Play radio');
+      render();
+    });
+
+    // Hide while a full-size player is on screen (home page card)
+    const heroes = document.querySelectorAll('[data-radio-hero]');
+    let observer: IntersectionObserver | null = null;
+    if (heroes.length && 'IntersectionObserver' in window) {
+      const visible = new Set<Element>();
+      observer = new IntersectionObserver((entries) => {
+        entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
+        heroVisible = visible.size > 0;
+        render();
+      }, { threshold: 0.35 });
+      heroes.forEach((h) => observer!.observe(h));
     }
 
-    // Closed state: keep hidden unless a play was explicitly requested
-    const closed = sessionStorage.getItem('miniRadioClosed') === '1';
-    if (closed) {
-      player.classList.add('hidden');
-      player.classList.remove('expanded');
-      return;
+    // ---- Position + dragging ----
+    function clamp() {
+      if (!el.style.left) return;
+      const rect = el.getBoundingClientRect();
+      const left = Math.min(Math.max(EDGE, rect.left), window.innerWidth - rect.width - EDGE);
+      const top = Math.min(Math.max(EDGE, rect.top), window.innerHeight - rect.height - EDGE);
+      el.style.left = `${left}px`;
+      el.style.top = `${top}px`;
     }
+    const place = (left: number, top: number) => {
+      el.style.left = `${left}px`;
+      el.style.top = `${top}px`;
+      el.style.bottom = 'auto';
+      clamp();
+    };
+    try {
+      const pos = JSON.parse(localStorage.getItem(KEY_POS) ?? 'null') as { left?: number; top?: number } | null;
+      if (pos && typeof pos.left === 'number' && typeof pos.top === 'number') place(pos.left, pos.top);
+    } catch { /* ignore */ }
 
-    const trackEl = player.querySelector('.mini-radio-track');
-    const artistEl = player.querySelector('.mini-radio-artist');
-    const playIcon = player.querySelector('.mini-play-icon');
-    const pauseIcon = player.querySelector('.mini-pause-icon');
+    let start: { x: number; y: number; dx: number; dy: number; id: number } | null = null;
+    let dragged = false;
 
-    if (trackEl) trackEl.textContent = state.trackName || 'Press Play';
-    if (artistEl) artistEl.textContent = state.artistName || 'Lo-fi Beats';
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      const rect = el.getBoundingClientRect();
+      start = { x: e.clientX, y: e.clientY, dx: e.clientX - rect.left, dy: e.clientY - rect.top, id: e.pointerId };
+      dragged = false;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!start || e.pointerId !== start.id) return;
+      if (!dragged && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5) return;
+      if (!dragged) { dragged = true; disc.setPointerCapture(e.pointerId); el.classList.add('is-dragging'); }
+      place(e.clientX - start.dx, e.clientY - start.dy);
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!start || e.pointerId !== start.id) return;
+      start = null;
+      if (!dragged) return;
+      el.classList.remove('is-dragging');
+      const rect = el.getBoundingClientRect();
+      try { localStorage.setItem(KEY_POS, JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) })); } catch { /* blocked */ }
+    };
+    const onDiscClick = (e: MouseEvent) => {
+      if (dragged) { dragged = false; e.preventDefault(); return; }
+      setOpen(!el.classList.contains('is-open'));
+    };
+    const onAction = (e: Event) => {
+      const action = (e.target as Element).closest<HTMLElement>('[data-mini-action]')?.dataset.miniAction;
+      if (action === 'toggle') radio.toggle();
+      else if (action === 'prev') radio.prev();
+      else if (action === 'next') radio.next();
+      else if (action === 'close') {
+        radio.stop();
+        closed = true;
+        writeClosed(true);
+        setOpen(false);
+        render();
+      }
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && el.classList.contains('is-open')) { setOpen(false); disc.focus(); } };
 
-    if (state.isPlaying) {
-      player.classList.add('playing', 'stay-visible');
-      player.classList.remove('hidden');
-      if (playIcon) playIcon.style.display = 'none';
-      if (pauseIcon) pauseIcon.style.display = 'block';
-    } else {
-      player.classList.remove('playing');
-      player.classList.add('stay-visible');
-      if (playIcon) playIcon.style.display = 'block';
-      if (pauseIcon) pauseIcon.style.display = 'none';
-    }
+    disc.addEventListener('pointerdown', onDown);
+    disc.addEventListener('pointermove', onMove);
+    disc.addEventListener('pointerup', onUp);
+    disc.addEventListener('pointercancel', onUp);
+    disc.addEventListener('click', onDiscClick);
+    el.addEventListener('click', onAction);
+    el.addEventListener('keydown', onKey);
+    window.addEventListener('resize', clamp);
+
+    return () => {
+      unsubscribe();
+      observer?.disconnect();
+      window.removeEventListener('resize', clamp);
+    };
   }
 
-  function initMiniPlayer() {
-    const player = getMiniPlayer();
-    if (!player) return;
-
-    // Apply persisted closed state
-    if (sessionStorage.getItem('miniRadioClosed') === '1') {
-      player.classList.add('hidden');
-      player.classList.remove('expanded');
-    }
-
-    // Restore saved position
-    const saved = localStorage.getItem('miniRadioPosition');
-    if (saved) {
-      try {
-        const pos = JSON.parse(saved);
-        if (pos.left !== undefined && pos.top !== undefined) {
-          player.style.left = `${pos.left}px`;
-          player.style.top = `${pos.top}px`;
-          player.style.right = 'auto';
-          player.style.bottom = 'auto';
-        }
-      } catch (e) {}
-    }
-
-// Guard against duplicate listeners when the same element persists across view transitions
-    if (player.dataset.miniInit === 'true') return;
-    player.dataset.miniInit = 'true';
-
-    // Register for instant state updates (play/pause/connecting/error)
-    window.__lofiState.uiUpdaters.add(updateMiniPlayer);
-    updateMiniPlayer();
-
-    const head = player.querySelector('.mini-radio-head');
-    if (head) {
-      head.addEventListener('pointerdown', (e) => {
-        if (player.classList.contains('hidden')) return;
-        if (e.target.closest('.mini-close')) return;
-
-        isDragging = false;
-        expandOnClick = true;
-        pointerStartX = e.clientX;
-        pointerStartY = e.clientY;
-        
-        const rect = player.getBoundingClientRect();
-        dragStartX = e.clientX - rect.left;
-        dragStartY = e.clientY - rect.top;
-
-        head.setPointerCapture(e.pointerId);
-      });
-
-      head.addEventListener('pointermove', (e) => {
-        if (!head.hasPointerCapture(e.pointerId)) return;
-
-        const dx = Math.abs(e.clientX - pointerStartX);
-        const dy = Math.abs(e.clientY - pointerStartY);
-
-        if (dx > 4 || dy > 4) {
-          isDragging = true;
-          expandOnClick = false;
-          
-          const x = e.clientX - dragStartX;
-          const y = e.clientY - dragStartY;
-          const maxX = window.innerWidth - player.offsetWidth - 12;
-          const maxY = window.innerHeight - player.offsetHeight - 12;
-          
-          player.style.left = `${Math.max(12, Math.min(maxX, x))}px`;
-          player.style.top = `${Math.max(12, Math.min(maxY, y))}px`;
-          player.style.right = 'auto';
-          player.style.bottom = 'auto';
-        }
-      });
-
-      head.addEventListener('pointerup', (e) => {
-        if (head.hasPointerCapture(e.pointerId)) {
-          head.releasePointerCapture(e.pointerId);
-        }
-
-        if (expandOnClick && !isDragging) {
-          player.classList.toggle('expanded');
-          const isExpanded = player.classList.contains('expanded');
-          head.setAttribute('aria-expanded', isExpanded);
-        }
-
-        if (isDragging) {
-          const rect = player.getBoundingClientRect();
-          try {
-            localStorage.setItem('miniRadioPosition', JSON.stringify({ left: rect.left, top: rect.top }));
-          } catch (err) {}
-        }
-        isDragging = false;
-      });
-    }
-
-    // Close button handler
-    const closeBtn = player.querySelector('.mini-close');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        player.classList.add('hidden');
-        player.classList.remove('expanded');
-        try { sessionStorage.setItem('miniRadioClosed', '1'); } catch (err) {}
-      });
-    }
-
-    // Play/Pause button
-    const playBtn = player.querySelector('.mini-btn.mini-play');
-    if (playBtn) {
-      playBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const state = window.__lofiState;
-        const audio = window.__lofiAudio;
-        if (!audio || !state) return;
-        
-        if (state.isPlaying) {
-          audio.pause();
-          state.isPlaying = false;
-        } else {
-          if (!audio.src && state.streams?.length) {
-            const idx = state.currentStreamIndex || 0;
-            const stream = state.streams[idx];
-            if (stream) {
-              state.trackName = stream.name;
-              state.artistName = stream.subtitle;
-              audio.src = stream.url;
-              audio.load();
-            }
-          }
-          audio.play().then(() => {
-            state.isPlaying = true;
-          }).catch(() => {});
-        }
-        updateMiniPlayer();
-      });
-    }
-
-    // Station controls
-    const prevBtn = player.querySelector('.mini-btn.mini-prev');
-    const nextBtn = player.querySelector('.mini-btn.mini-next');
-    const switchBtn = player.querySelector('.mini-btn.mini-switch');
-
-    if (prevBtn) prevBtn.addEventListener('click', () => { window.prevStream?.(); updateMiniPlayer(); });
-    if (nextBtn) nextBtn.addEventListener('click', () => { window.nextStream?.(); updateMiniPlayer(); });
-    if (switchBtn) switchBtn.addEventListener('click', () => { window.randomStream?.(); updateMiniPlayer(); });
-
-    // Polling interval for updates (single instance across view transitions)
-    if (!window.__miniRadioTimer) {
-      window.__miniRadioTimer = setInterval(updateMiniPlayer, 400);
-    }
-  }
-
-  // Re-init listeners on each Astro view transition (uiUpdaters is cleared by RadioPlayer)
-  document.addEventListener('astro:before-swap', () => {
-    const player = getMiniPlayer();
-    if (player) player.dataset.miniInit = '';
+  document.addEventListener('astro:page-load', () => {
+    cleanup?.();
+    const el = document.querySelector<HTMLElement>('[data-mini-radio]');
+    cleanup = el ? mount(el) : null;
   });
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initMiniPlayer);
-  } else {
-    initMiniPlayer();
-  }
-
-  document.addEventListener('astro:page-load', initMiniPlayer);
+  document.addEventListener('astro:before-swap', () => { cleanup?.(); cleanup = null; });
 </script>
-

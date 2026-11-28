@@ -262,9 +262,9 @@ const accentStart = manifestoWords.findIndex((word) => word === 'all');
         <h2 class="section-title">The Masked Frequency</h2>
         <p class="section-subtitle">A transmission for those who listen</p>
       </header>
-      <div class="radio-card" data-reveal data-pause-offscreen style="--reveal-delay:140ms">
+      <div class="radio-card" data-reveal data-pause-offscreen data-radio-hero style="--reveal-delay:140ms">
         <div class="radio-card-glow"></div>
-        <RadioPlayer />
+        <RadioPlayer stations />
       </div>
     </div>
   </section>
@@ -493,13 +493,13 @@ const accentStart = manifestoWords.findIndex((word) => word === 'all');
 
   /* ============ RADIO ============ */
   .radio-section { padding: 3rem 2rem 6rem; position: relative; z-index: 1; }
-  .radio-card { position: relative; max-width: 640px; margin: 0 auto; padding: 2.25rem 2.5rem; border-radius: 8px; background: linear-gradient(160deg, var(--color-bg-card) 0%, var(--color-bg-elevated) 100%); border: 1px solid var(--color-accent-purple); overflow: hidden; isolation: isolate; box-shadow: 0 0 60px -20px rgba(241, 196, 15, 0.3), inset 0 1px 0 rgba(241, 196, 15, 0.1); }
-  .radio-card-glow { position: absolute; inset: 0; background: radial-gradient(500px circle at 50% 0%, var(--color-primary-soft), transparent 60%); pointer-events: none; z-index: -1; }
+  .radio-card { position: relative; max-width: 760px; margin: 0 auto; padding: 1.25rem; border-radius: 20px; background: linear-gradient(160deg, var(--color-bg-card) 0%, var(--color-bg-elevated) 100%); border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border)); overflow: hidden; isolation: isolate; box-shadow: 0 30px 80px -40px rgba(241, 196, 15, 0.35), inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent); }
+  .radio-card-glow { position: absolute; inset: 0; background: radial-gradient(520px circle at 15% 0%, var(--color-primary-soft), transparent 60%), radial-gradient(420px circle at 100% 100%, rgba(123, 92, 255, 0.12), transparent 65%); pointer-events: none; z-index: -1; }
   html.motion-ready .radio-card.is-visible .radio-card-glow { animation: radioGlow 5s ease-in-out 0.6s infinite alternate; }
   @keyframes radioGlow { from { opacity: 0.55; transform: scale(0.96); } to { opacity: 1; transform: scale(1.04); } }
   .radio-card .radio-player-instance { margin-top: 0; }
-  .radio-card .radio-inner { background: rgba(0, 0, 0, 0.3); border: 1px solid var(--color-accent-purple); border-radius: 8px; padding: 0.85rem 1.1rem; }
-  @media (max-width: 600px) { .radio-section { padding: 2rem 1.5rem 4rem; } .radio-card { padding: 1.5rem 1rem; } }
+  .radio-card .radio-inner { background: color-mix(in srgb, var(--color-bg-darker) 45%, transparent); border: 1px solid var(--color-border); border-radius: 14px; }
+  @media (max-width: 600px) { .radio-section { padding: 2rem 1.5rem 4rem; } .radio-card { padding: 0.75rem; border-radius: 16px; } }
 
   @media (prefers-reduced-motion: reduce) {
     .btn-secondary::before, .marquee-track, .marquee-row, .section-header, .eyebrow-caret, .stats-grid::after, .radio-card-glow, .stat-flame { animation: none !important; }
@@ -516,7 +516,7 @@ const accentStart = manifestoWords.findIndex((word) => word === 'all');
   [data-theme="light"] .feature-card .card-glare { mix-blend-mode: multiply; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(212, 168, 14, 0.2) 0%, rgba(212, 168, 14, 0.05) 20%, transparent 50%); }
   [data-theme="light"] .marquee { background: linear-gradient(180deg, rgba(212, 168, 14, 0.06), transparent); border-color: rgba(212, 168, 14, 0.3); }
   [data-theme="light"] .radio-card { background: linear-gradient(160deg, #fdfaf2 0%, #ffffff 100%); }
-  [data-theme="light"] .radio-card .radio-inner { background: rgba(255, 255, 255, 0.6); }
+  [data-theme="light"] .radio-card .radio-inner { background: rgba(255, 255, 255, 0.7); }
   [data-theme="light"] .recent-posts::before { background: radial-gradient(900px circle at 50% 0%, rgba(212, 168, 14, 0.12), transparent 55%); }
   [data-theme="light"] .btn-secondary { border-color: rgba(100, 84, 21, 0.25); }
   [data-theme="light"] .btn-secondary:hover { border-color: transparent; }
