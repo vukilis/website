@@ -184,9 +184,9 @@
   outline-offset: 3px;
 }
 
-/* WebDev: the browser mock fills the hero centre, so the kicker sits in
-   the top row opposite the back link instead of over the mock's URL bar. */
-.colab-page .wd-hero .colab-hero-top {
+/* The kicker sits in the top row opposite the back link, keeping the hero
+   centre free for the terminal / browser mock. Hidden on mobile. */
+.colab-page :is(.colab-hero, .wd-hero) .colab-hero-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -194,10 +194,10 @@
   gap: 0.75rem 1rem;
 }
 
-.colab-page .wd-hero .hero-kicker { margin-top: 1.5rem; }
+.colab-page :is(.colab-hero, .wd-hero) .hero-kicker { margin-top: 1.5rem; }
 
 @media (max-width: 768px) {
-  .colab-page .wd-hero .hero-kicker { display: none; }
+  .colab-page :is(.colab-hero, .wd-hero) .hero-kicker { display: none; }
 }
 
 /* Short viewports: CTAs need the room the scroll hint used */

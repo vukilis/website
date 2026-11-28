@@ -12,100 +12,136 @@ import '../../../styles/colab/web-design/web-design-hero.css';
   </div>
 
   <div class="wd-hero-content">
-    <div class="wd-browser">
-      <div class="wd-browser-chrome">
-        <div class="window-dots">
-          <span class="dot dot-red"></span>
-          <span class="dot dot-yellow"></span>
-          <span class="dot dot-green"></span>
+    <div class="wd-browser" aria-hidden="true">
+      <div class="wd-side wd-side-code">
+        <div class="wd-win wd-win-code">
+          <div class="wd-chrome">
+            <div class="window-dots">
+              <span class="dot dot-red"></span>
+              <span class="dot dot-yellow"></span>
+              <span class="dot dot-green"></span>
+            </div>
+            <div class="wd-code-tabs">
+              <span class="wd-code-tab is-active">Hero.astro</span>
+              <span class="wd-code-tab">hero.css</span>
+            </div>
+          </div>
+          <div class="wd-code">
+            <ol class="wd-code-lines">
+              <li style="--l:0"><span class="t-p">&lt;</span><span class="t-tag">section</span> <span class="t-attr">class</span><span class="t-p">=</span><span class="t-str">"hero"</span><span class="t-p">&gt;</span></li>
+              <li style="--l:1">  <span class="t-p">&lt;</span><span class="t-tag">h1</span><span class="t-p">&gt;</span>Ship it fast<span class="t-p">&lt;/</span><span class="t-tag">h1</span><span class="t-p">&gt;</span></li>
+              <li style="--l:2" class="is-hl">  <span class="t-p">&lt;</span><span class="t-tag">a</span> <span class="t-attr">class</span><span class="t-p">=</span><span class="t-str">"cta"</span><span class="t-p">&gt;</span></li>
+              <li style="--l:3" class="is-hl">    Get started</li>
+              <li style="--l:4" class="is-hl">  <span class="t-p">&lt;/</span><span class="t-tag">a</span><span class="t-p">&gt;</span></li>
+              <li style="--l:5"><span class="t-p">&lt;/</span><span class="t-tag">section</span><span class="t-p">&gt;</span></li>
+              <li style="--l:6"> </li>
+              <li style="--l:7"><span class="t-sel">.hero</span> <span class="t-p">&#123;</span></li>
+              <li style="--l:8">  <span class="t-prop">display</span><span class="t-p">:</span> <span class="t-val">grid</span><span class="t-p">;</span></li>
+              <li style="--l:9">  <span class="t-prop">gap</span><span class="t-p">:</span> <span class="t-val">clamp(1rem, 4vw, 3rem)</span><span class="t-p">;</span></li>
+              <li style="--l:10"><span class="t-p">&#125;</span><span class="wd-caret"></span></li>
+            </ol>
+            <div class="wd-term">
+              <span class="wd-term-line" style="--k:0"><b>$</b> pnpm build</span>
+              <span class="wd-term-line wd-term-ok" style="--k:1">✓ 210 pages built in 4.8s</span>
+              <span class="wd-term-line" style="--k:2"><b>$</b> wrangler deploy</span>
+              <span class="wd-term-line wd-term-ok" style="--k:3">✓ live at vukilis.com</span>
+            </div>
+          </div>
         </div>
-        <div class="wd-url-bar">
-          <svg class="wd-lock-icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span class="wd-url-text">vukilis.com</span>
-        </div>
-        <span class="wd-window-spacer"></span>
       </div>
 
-      <div class="wd-browser-body">
-        <div class="wd-nav">
-          <div class="wd-logo">V</div>
-          <div class="wd-nav-links">
-            <span class="wd-nav-link wd-nav-link-active">Home</span>
-            <span class="wd-nav-link">Work</span>
-            <span class="wd-nav-link">About</span>
+      <div class="wd-side wd-side-preview">
+        <div class="wd-win wd-win-preview">
+          <div class="wd-chrome">
+            <div class="window-dots">
+              <span class="dot dot-red"></span>
+              <span class="dot dot-yellow"></span>
+              <span class="dot dot-green"></span>
+            </div>
+            <div class="wd-url-bar">
+              <svg class="wd-lock-icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <span class="wd-url-text">vukilis.com<span class="wd-url-path">/new-site</span></span>
+              <svg class="wd-reload-icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+              </svg>
+            </div>
+            <span class="wd-viewport-badge">1440 × 900</span>
+            <span class="wd-load-bar"></span>
           </div>
-          <div class="wd-nav-cta"></div>
-        </div>
+          <div class="wd-canvas">
+            <div class="wd-grid-overlay"></div>
 
-        <div class="wd-hero-grid">
-          <div class="wd-hero-text">
-            <div class="wd-hero-tag">
-              <span class="wd-tag-dot"></span>
-              <span>v1.0 · just shipped</span>
-            </div>
-            <div class="wd-hero-h">
-              <span class="wd-h-line wd-h-line-1"></span>
-              <span class="wd-h-line wd-h-line-2"></span>
-              <span class="wd-h-line wd-h-line-3"></span>
-            </div>
-            <div class="wd-hero-p">
-              <span class="wd-p-line wd-p-line-1"></span>
-              <span class="wd-p-line wd-p-line-2"></span>
-              <span class="wd-p-line wd-p-line-3"></span>
-              <span class="wd-p-line wd-p-line-4"></span>
-            </div>
-            <div class="wd-hero-buttons">
-              <div class="wd-btn wd-btn-primary"></div>
-              <div class="wd-btn wd-btn-secondary"></div>
-            </div>
-          </div>
-
-          <div class="wd-hero-image">
-            <div class="wd-image-frame">
-              <div class="wd-image-skyline">
-                <div class="wd-img-rect wd-img-rect-1"></div>
-                <div class="wd-img-rect wd-img-rect-2"></div>
-                <div class="wd-img-rect wd-img-rect-3"></div>
-                <div class="wd-img-rect wd-img-rect-4"></div>
-                <div class="wd-img-rect wd-img-rect-5"></div>
+            <div class="wd-page">
+              <div class="wd-b wd-p-nav" style="--i:0">
+                <span class="wd-fill">
+                  <i class="wd-nav-logo"></i>
+                  <i class="wd-nav-link"></i>
+                  <i class="wd-nav-link"></i>
+                  <i class="wd-nav-link"></i>
+                  <i class="wd-nav-btn"></i>
+                </span>
               </div>
-              <div class="wd-image-circle"></div>
-            </div>
-          </div>
-        </div>
 
-        <div class="wd-features-strip">
-          <div class="wd-feature-card">
-            <div class="wd-feature-icon"></div>
-            <div class="wd-feature-lines">
-              <span class="wd-feature-line"></span>
-              <span class="wd-feature-line wd-feature-line-short"></span>
-            </div>
-          </div>
-          <div class="wd-feature-card">
-            <div class="wd-feature-icon"></div>
-            <div class="wd-feature-lines">
-              <span class="wd-feature-line"></span>
-              <span class="wd-feature-line wd-feature-line-short"></span>
-            </div>
-          </div>
-          <div class="wd-feature-card">
-            <div class="wd-feature-icon"></div>
-            <div class="wd-feature-lines">
-              <span class="wd-feature-line"></span>
-              <span class="wd-feature-line wd-feature-line-short"></span>
-            </div>
-          </div>
-        </div>
+              <div class="wd-p-hero">
+                <div class="wd-p-copy">
+                  <div class="wd-b wd-p-tag" style="--i:1"><span class="wd-fill"><i></i></span></div>
+                  <div class="wd-b wd-p-h1" style="--i:2"><span class="wd-fill"></span></div>
+                  <div class="wd-b wd-p-h1 wd-p-h1-short" style="--i:3"><span class="wd-fill"></span></div>
+                  <div class="wd-b wd-p-text" style="--i:4"><span class="wd-fill"><i></i><i></i><i></i></span></div>
+                  <div class="wd-p-actions">
+                    <div class="wd-b wd-p-cta" style="--i:5"><span class="wd-fill"><i class="wd-ripple"></i></span></div>
+                    <div class="wd-b wd-p-ghost" style="--i:6"><span class="wd-fill"></span></div>
+                  </div>
+                </div>
 
-        <div class="wd-cursor-marker" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"></path>
-            <path d="m13 13 6 6"></path>
-          </svg>
+                <div class="wd-b wd-p-media" style="--i:7">
+                  <span class="wd-fill">
+                    <i class="wd-media-glow"></i>
+                    <i class="wd-media-chip"><b></b><b></b></i>
+                  </span>
+                  <span class="wd-select">
+                    <i class="wd-handle wd-h-tl"></i>
+                    <i class="wd-handle wd-h-tr"></i>
+                    <i class="wd-handle wd-h-bl"></i>
+                    <i class="wd-handle wd-h-br"></i>
+                    <span class="wd-select-label">img · 320 × 220</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="wd-p-cards">
+                <div class="wd-b wd-p-card" style="--i:8"><span class="wd-fill"><i></i><b></b><b></b></span></div>
+                <div class="wd-b wd-p-card" style="--i:9"><span class="wd-fill"><i></i><b></b><b></b></span></div>
+                <div class="wd-b wd-p-card" style="--i:10"><span class="wd-fill"><i></i><b></b><b></b></span></div>
+              </div>
+            </div>
+
+            <div class="wd-toast">
+              <span class="wd-toast-check">
+                <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </span>
+              Deployed to edge · 38ms
+            </div>
+
+            <div class="wd-score">
+              <svg class="wd-score-ring" viewBox="0 0 40 40">
+                <circle class="wd-score-track" cx="20" cy="20" r="16"></circle>
+                <circle class="wd-score-value" cx="20" cy="20" r="16" pathLength="100"></circle>
+              </svg>
+              <span class="wd-score-num"></span>
+              <span class="wd-score-label">Performance</span>
+            </div>
+
+            <div class="wd-cursor-track">
+              <svg class="wd-cursor" viewBox="0 0 24 24" width="16" height="16">
+                <path d="M4 3l6.5 17 2.4-7.1 7.1-2.4L4 3z"></path>
+              </svg>
+            </div>
+          </div>
         </div>
       </div>
     </div>
