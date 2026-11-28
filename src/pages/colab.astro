@@ -2,7 +2,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Navigation from '../components/Navigation.astro';
 import TiltCards from '../components/other/TiltCards.astro';
+import ProjectsMotion from '../components/projects/ProjectsMotion.astro';
 import '../styles/projects/layout.css';
+import '../styles/projects/category-card.css';
 import '../styles/colab/colab-cards.css';
 import ColabCards from '../components/colab/ColabCards.astro';
 ---
@@ -14,9 +16,11 @@ import ColabCards from '../components/colab/ColabCards.astro';
 >
   <Navigation />
 
-  <main class="projects-page" id="main-content">
+  <main class="projects-page colab-index" id="main-content">
+    <ProjectsMotion />
     <div class="container">
       <header class="projects-header">
+        <div class="proj-ornament" aria-hidden="true"><span class="proj-ornament-glyph">✦</span></div>
         <h1 class="page-title">Collaboration</h1>
         <p class="page-subtitle">Select a service to explore</p>
       </header>
