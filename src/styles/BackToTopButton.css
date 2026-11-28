@@ -205,9 +205,39 @@
 .btt-arrow {
   width: 22px;
   height: 22px;
+  overflow: visible;
   color: var(--btt-accent);
   opacity: 0;
-  transform: translateY(120%);
+  transform: translateY(45%);
+}
+
+/* Arrow parts. Shown state = fully drawn; hidden state = shaft undrawn,
+   head collapsed onto the tip. */
+.btt-arrow-body,
+.btt-arrow-head,
+.btt-arrow-trail {
+  transform-box: fill-box;
+}
+
+.btt-arrow-shaft {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 200ms ease;
+}
+
+.btt-arrow-head {
+  transform-origin: 50% 0;
+  opacity: 0;
+  transform: translateY(5px) scale(0.4);
+  transition:
+    transform 200ms ease,
+    opacity 150ms ease;
+}
+
+.btt-arrow-trail {
+  transform-origin: 50% 0;
+  opacity: 0;
+  stroke-width: 1.6;
 }
 
 /* Hover / focus / finished: swap the number for the arrow */
@@ -225,6 +255,49 @@
   transform: translateY(0);
 }
 
+/* Shaft draws from the bottom up, then the head snaps on with overshoot */
+.btt-button:hover .btt-arrow-shaft,
+.btt-button:focus-visible .btt-arrow-shaft,
+.btt-button.is-complete .btt-arrow-shaft {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 360ms cubic-bezier(0.65, 0, 0.35, 1) 60ms;
+}
+
+.btt-button:hover .btt-arrow-head,
+.btt-button:focus-visible .btt-arrow-head,
+.btt-button.is-complete .btt-arrow-head {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    transform 420ms cubic-bezier(0.34, 1.8, 0.64, 1) 260ms,
+    opacity 160ms ease 260ms;
+}
+
+/* While hovered: the arrow floats and a ghost chevron rises off the tip.
+   Pointer-hover only, so a tap on touch screens doesn't leave it looping. */
+@media (hover: hover) {
+  .btt-button:hover .btt-arrow-body,
+  .btt-button:focus-visible .btt-arrow-body {
+    animation: btt-float 1.5s ease-in-out 680ms infinite;
+  }
+
+  .btt-button:hover .btt-arrow-trail,
+  .btt-button:focus-visible .btt-arrow-trail {
+    animation: btt-trail 1.5s cubic-bezier(0.22, 1, 0.36, 1) 680ms infinite;
+  }
+}
+
+@keyframes btt-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes btt-trail {
+  0%, 35% { transform: translateY(0) scale(1); opacity: 0; }
+  45% { opacity: 0.6; }
+  100% { transform: translateY(-7px) scale(0.75); opacity: 0; }
+}
+
 /* Touch devices have no hover: show the arrow, keep the ring for progress */
 @media (hover: none) {
   .btt-percent {
@@ -235,12 +308,26 @@
     opacity: 1;
     transform: translateY(0);
   }
+
+  .btt-arrow-shaft {
+    stroke-dashoffset: 0;
+  }
+
+  .btt-arrow-head {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* ---------- Click: arrow launches upward ---------- */
 
 .btt-button.is-launching .btt-arrow {
   animation: btt-launch 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btt-button.is-launching .btt-arrow-body,
+.btt-button.is-launching .btt-arrow-trail {
+  animation: none;
 }
 
 @keyframes btt-launch {
@@ -258,7 +345,9 @@
   .btt-glow,
   .btt-ring-fill,
   .btt-percent,
-  .btt-arrow {
+  .btt-arrow,
+  .btt-arrow-shaft,
+  .btt-arrow-head {
     transition: none !important;
   }
 
@@ -266,8 +355,10 @@
     transform: none;
   }
 
-  .btt-button.is-launching .btt-arrow {
-    animation: none;
+  .btt-button .btt-arrow,
+  .btt-button .btt-arrow-body,
+  .btt-button .btt-arrow-trail {
+    animation: none !important;
   }
 }
 

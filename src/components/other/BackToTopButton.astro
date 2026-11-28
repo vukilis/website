@@ -1,5 +1,4 @@
 ---
-import IconArrowNarrowUp from "../../assets/icons/IconArrowNarrowUp.svg";
 import "../../styles/BackToTopButton.css";
 
 // Rounded square traced clockwise from the top centre so progress starts at 12 o'clock.
@@ -27,7 +26,24 @@ const ringPath =
 
     <span class="btt-face" aria-hidden="true">
       <span class="btt-percent"><span data-btt-percent>0</span><small>%</small></span>
-      <IconArrowNarrowUp class="btt-arrow" />
+      <!-- Arrow split into parts so the shaft can draw in and the head can pop -->
+      <svg
+        class="btt-arrow"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <g class="btt-arrow-body">
+          <path class="btt-arrow-trail" d="M8 9l4 -4l4 4" />
+          <path class="btt-arrow-shaft" d="M12 19V5" pathLength="1" />
+          <path class="btt-arrow-head" d="M8 9l4 -4l4 4" />
+        </g>
+      </svg>
     </span>
   </button>
 </div>
