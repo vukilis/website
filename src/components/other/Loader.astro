@@ -1,320 +1,414 @@
 ---
 // src/components/other/Loader.astro
+// First-visit boot loader (once per session, ~2s).
+// Contract used by the *Motion scripts, Hero and BaseLayout: the element id
+// `app-loader`, the `.loaded` class when it lifts, the `app:ready` event, the
+// `html.app-ready` class and the `loader-seen` session flag. Keep them stable.
+// Motion runs only on transform, opacity and stroke-dashoffset.
+const TICKS = 36;
+const ticks = Array.from({ length: TICKS }, (_, i) => ({
+  angle: (360 / TICKS) * i,
+  delay: (i / TICKS) * 1.6 + 0.2,
+  long: i % 9 === 0,
+}));
+const word = 'VUK1LIS'.split('');
+
+// Case-fan rotor at the centre of the emblem: swept blades between hub and shroud.
+const BLADES = 7;
+const pt = (r: number, deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  return `${(60 + r * Math.sin(a)).toFixed(2)} ${(60 - r * Math.cos(a)).toFixed(2)}`;
+};
+const HUB = 9;
+const TIP = 38;
+const blades = Array.from({ length: BLADES }, (_, i) => {
+  const b = (360 / BLADES) * i;
+  return [
+    `M${pt(HUB, b)}`,
+    `Q${pt(26, b + 4)} ${pt(TIP, b + 30)}`,
+    `A${TIP} ${TIP} 0 0 1 ${pt(TIP, b + 68)}`,
+    `Q${pt(24, b + 44)} ${pt(HUB, b + 34)}`,
+    `A${HUB} ${HUB} 0 0 0 ${pt(HUB, b)}Z`,
+  ].join(' ');
+});
 ---
 
 <div id="app-loader" aria-hidden="true">
-  <div class="server-chassis">
-    <div class="server-left">
-      <div class="power-section">
-        <div class="power-led"></div>
-        <div class="power-label">PWR</div>
+  <div class="ldr-glow"></div>
+
+  <div class="ldr-stage">
+    <div class="ldr-emblem">
+      <!-- The fan is its own <svg> box so its spin runs on the compositor and
+           keeps turning even while the page boots behind the fading loader. -->
+      <div class="ldr-fan">
+        <svg class="ldr-fan-rotor" viewBox="0 0 120 120" focusable="false">
+          <circle class="ldr-fan-shroud" cx="60" cy="60" r="41" />
+          {blades.map((d) => <path class="ldr-blade" d={d} />)}
+          <circle class="ldr-fan-hub" cx="60" cy="60" r={HUB} />
+          <circle class="ldr-fan-cap" cx="60" cy="60" r="3.5" />
+        </svg>
       </div>
-      <div class="vents">
-        <span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span>
-      </div>
+
+      <svg class="ldr-svg" viewBox="0 0 120 120" focusable="false">
+        <defs>
+          <linearGradient id="ldr-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f9e076" />
+            <stop offset="0.55" stop-color="#f1c40f" />
+            <stop offset="1" stop-color="#d4a80e" />
+          </linearGradient>
+        </defs>
+
+        <g class="ldr-ticks">
+          {ticks.map((t) => (
+            <line
+              class:list={['ldr-tick', t.long && 'ldr-tick--long']}
+              x1="60" y1={t.long ? 9 : 10.5} x2="60" y2="13.5"
+              transform={`rotate(${t.angle} 60 60)`}
+              style={`animation-delay:${t.delay.toFixed(3)}s`}
+            />
+          ))}
+        </g>
+
+        <circle class="ldr-track" cx="60" cy="60" r="52" />
+        <circle class="ldr-arc" cx="60" cy="60" r="52" pathLength="100" />
+      </svg>
     </div>
-    
-    <div class="server-center">
-      <div class="fan-grill">
-        <div class="fan-blades">
-          <svg viewBox="0 0 100 100">
-            <path d="M50,50 L90,50 C90,70 70,90 50,90 C60,70 70,60 50,50 Z" fill="#1a1a0a" />
-            <path d="M50,50 L10,50 C10,30 30,10 50,10 C40,30 30,40 50,50 Z" fill="#1a1a0a" />
-            <path d="M50,50 L50,90 C30,90 10,70 10,50 C30,60 40,70 50,50 Z" fill="#1a1a0a" />
-            <path d="M50,50 L50,10 C70,10 90,30 90,50 C70,40 60,30 50,50 Z" fill="#1a1a0a" />
-          </svg>
-        </div>
-        <div class="fan-hub"></div>
-      </div>
+
+    <div class="ldr-word">
+      {word.map((ch, i) => (
+        <span class:list={['ldr-char', i === 0 && 'ldr-char--v']} style={`--i:${i}`}>{ch}</span>
+      ))}
     </div>
-    
-    <div class="server-right">
-      <div class="drive-bay">
-        <div class="bay-led bay-led-1"></div>
-        <div class="bay-text">root</div>
-      </div>
-      <div class="drive-bay">
-        <div class="bay-led bay-led-2"></div>
-        <div class="bay-text">/vukilis</div>
-      </div>
-      <div class="drive-bay">
-        <div class="bay-led bay-led-3"></div>
-        <div class="bay-text">sys</div>
-      </div>
-      <div class="drive-bay">
-        <div class="bay-led bay-led-4"></div>
-        <div class="bay-text">init</div>
-      </div>
+
+    <div class="ldr-status">
+      <span class="ldr-prompt">$</span>
+      <span class="ldr-msgs">
+        <span class="ldr-msg ldr-msg--1">mounting /vukilis</span>
+        <span class="ldr-msg ldr-msg--2">starting services</span>
+        <span class="ldr-msg ldr-msg--3">system ready</span>
+      </span>
+      <span class="ldr-pct"></span>
     </div>
-  </div>
-  
-  <div class="terminal-text">
-    <span class="v-symbol">V</span>
-    <span>UK1LIS</span>
-    <span class="cursor">_</span>
+
+    <div class="ldr-bar"><span></span></div>
   </div>
 </div>
 
 <style>
-  /* INSTANTLY hide the loader if the session flag is set */
+  @property --ldr-pct {
+    syntax: '<integer>';
+    inherits: false;
+    initial-value: 0;
+  }
+
+  /* Hide instantly when the session flag is set (class added in <head>). */
   html.loader-seen #app-loader {
     display: none !important;
   }
 
   #app-loader {
+    --ldr-bg: #0b0b0c;
+    --ldr-fg: #faf7f0;
+    --ldr-dim: #8a7f72;
+    --ldr-gold: #f1c40f;
+    --ldr-gold-soft: rgba(241, 196, 15, 0.14);
+    --ldr-track: rgba(255, 255, 255, 0.07);
+    --ldr-ease: cubic-bezier(0.65, 0, 0.35, 1);
+    --ldr-out: cubic-bezier(0.16, 1, 0.3, 1);
+
     position: fixed;
     inset: 0;
-    width: 100%;
-    height: 100vh;
-    background-color: #0b0b0c;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2rem;
     z-index: 9999;
-    transition: opacity 0.6s ease, visibility 0.6s ease;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--ldr-bg);
+    color: var(--ldr-fg);
+    transition: opacity 0.6s ease, visibility 0s linear 0.6s;
   }
 
-  [data-theme="light"] #app-loader {
-    background-color: #faf7f0;
+  /* :global() keeps Astro from scoping the <html> attribute selector. */
+  :global([data-theme="light"]) #app-loader {
+    --ldr-bg: #faf7f0;
+    --ldr-fg: #0b0b0c;
+    --ldr-dim: #6b6e72;
+    --ldr-gold: #d4a80e;
+    --ldr-gold-soft: rgba(241, 196, 15, 0.22);
+    --ldr-track: rgba(0, 0, 0, 0.08);
   }
 
+  /* Exit: a plain fade. Everything inside, the fan included, keeps moving. */
   #app-loader.loaded {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
   }
 
-  /* --- Server Chassis --- */
-  .server-chassis {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 380px;
-    height: 100px;
-    background: linear-gradient(145deg, #24262b, #1c1e22);
-    border: 1px solid rgba(241, 196, 15, 0.15);
-    border-radius: 4px;
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    padding: 0 20px;
-    box-sizing: border-box;
-    font-family: 'Space Grotesk', sans-serif;
+  /* --- Ambient glow --- */
+  .ldr-glow {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: min(820px, 150vw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--ldr-gold-soft) 0, transparent 65%);
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0;
+    animation: ldr-glow 2.4s var(--ldr-out) forwards;
   }
 
-  [data-theme="light"] .server-chassis {
-    background: linear-gradient(145deg, #fdfaf2, #f5f0e5);
-    border: 1px solid rgba(241, 196, 15, 0.3);
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  }
-
-  /* --- Left Side (Power & Vents) --- */
-  .server-left {
+  /* --- Stage --- */
+  .ldr-stage {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    width: 60px;
-  }
-
-  .power-section {
-    display: flex;
     align-items: center;
-    gap: 6px;
+    gap: clamp(1.4rem, 3.5vh, 2.1rem);
   }
 
-  .power-led {
-    width: 8px;
-    height: 8px;
-    background: #f1c40f;
-    border-radius: 50%;
-    box-shadow: 0 0 8px #f1c40f;
-    animation: power-pulse 1.5s ease-in-out infinite;
-  }
-
-  .power-label {
-    font-size: 8px;
-    color: #ffe8a3;
-    letter-spacing: 0.1em;
-  }
-
-  [data-theme="light"] .power-label {
-    color: #6b6e72;
-  }
-
-  .vents {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 3px;
-  }
-
-  .vents span {
-    display: block;
-    width: 100%;
-    height: 12px;
-    background: #0a0a0a;
-    border-radius: 1px;
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.9);
-  }
-
-  [data-theme="light"] .vents span {
-    background: #e8e4d9;
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.15);
-  }
-
-  /* --- Center (Cooling Fan) --- */
-  .server-center {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .fan-grill {
+  .ldr-emblem {
     position: relative;
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background: #0b0b0c;
-    border: 2px solid rgba(241, 196, 15, 0.2);
-    box-shadow: inset 0 0 10px #000, 0 0 5px rgba(0,0,0,0.5);
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: clamp(180px, 46vw, 248px);
+    aspect-ratio: 1;
+    animation: ldr-pop 0.9s var(--ldr-out) both;
   }
 
-  [data-theme="light"] .fan-grill {
-    background: #faf7f0;
-    border: 2px solid rgba(241, 196, 15, 0.4);
-    box-shadow: inset 0 0 10px rgba(0,0,0,0.05), 0 0 5px rgba(0,0,0,0.08);
-  }
-
-  .fan-blades {
+  .ldr-svg {
+    position: relative;
     width: 100%;
     height: 100%;
-    animation: spin 0.4s linear infinite; /* Spinning fast */
-    transform-origin: center;
+    overflow: visible;
   }
 
-  .fan-hub {
+  .ldr-track {
+    fill: none;
+    stroke: var(--ldr-track);
+    stroke-width: 2;
+  }
+
+  .ldr-arc {
+    fill: none;
+    stroke: url(#ldr-grad);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    transform: rotate(-90deg);
+    transform-origin: 60px 60px;
+    filter: drop-shadow(0 0 4px rgba(241, 196, 15, 0.55));
+    animation: ldr-arc 1.8s var(--ldr-ease) 0.1s forwards;
+  }
+
+  .ldr-tick {
+    stroke: var(--ldr-dim);
+    stroke-width: 1;
+    stroke-linecap: round;
+    opacity: 0.28;
+    animation: ldr-tick 0.5s ease-out forwards;
+  }
+
+  .ldr-tick--long { stroke-width: 1.6; }
+
+  /* --- Case fan --- */
+  .ldr-fan {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 16px;
-    height: 16px;
-    background: radial-gradient(circle, #f1c40f, #d4a80e);
-    border-radius: 50%;
-    border: 1px solid rgba(241, 196, 15, 0.3);
-    z-index: 2;
+    inset: 0;
+    color: var(--ldr-gold);
+    animation: ldr-fan-in 0.8s ease-out both;
   }
 
-  /* --- Right Side (Drive Bays) --- */
-  .server-right {
+  .ldr-fan-shroud {
+    fill: none;
+    stroke: currentColor;
+    stroke-opacity: 0.4;
+    stroke-width: 1.2;
+  }
+
+  .ldr-blade {
+    fill: currentColor;
+    fill-opacity: 0.22;
+    stroke: currentColor;
+    stroke-opacity: 0.6;
+    stroke-width: 0.6;
+    stroke-linejoin: round;
+  }
+
+  .ldr-fan-hub {
+    fill: var(--ldr-bg);
+    stroke: currentColor;
+    stroke-opacity: 0.55;
+    stroke-width: 1;
+  }
+
+  .ldr-fan-cap {
+    fill: currentColor;
+    fill-opacity: 0.6;
+  }
+
+  /* Constant, infinite spin from the first frame until the loader is removed. */
+  .ldr-fan-rotor {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 50%;
+    will-change: transform;
+    animation: ldr-spin 0.9s linear infinite;
+  }
+
+  /* --- Wordmark --- */
+  .ldr-word {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    width: 110px;
-  }
-
-  .drive-bay {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: #0a0a0a;
-    border: 1px solid rgba(241, 196, 15, 0.15);
-    border-radius: 2px;
-    padding: 4px 8px;
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.9);
-  }
-
-  [data-theme="light"] .drive-bay {
-    background: #f5f0e5;
-    border: 1px solid rgba(241, 196, 15, 0.3);
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.08);
-  }
-
-  .bay-led {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: rgba(241, 196, 15, 0.25);
-  }
-
-  .bay-led-1 { animation: led-blink 1s ease-in-out infinite; }
-  .bay-led-2 { animation: led-blink 1.2s ease-in-out infinite 0.2s; }
-  .bay-led-3 { animation: led-blink 0.8s ease-in-out infinite 0.4s; }
-  .bay-led-4 { animation: led-blink 1.5s ease-in-out infinite 0.1s; }
-
-  .bay-text {
-    font-size: 9px;
-    color: #ffe8a3;
-    letter-spacing: 0.05em;
-    font-weight: 600;
-  }
-
-  [data-theme="light"] .bay-text {
-    color: #6b6e72;
-  }
-
-  /* --- Terminal Text (V for Vendetta Style) --- */
-  .terminal-text {
-    font-family: 'Space Grotesk', monospace;
-    color: #faf7f0;
-    font-size: 1rem;
+    padding-left: 0.55em; /* balance trailing letter-spacing */
+    font-family: var(--font-heading, 'Space Grotesk', system-ui, sans-serif);
+    font-size: clamp(1.35rem, 5vw, 1.85rem);
     font-weight: 700;
-    letter-spacing: 0.5em;
-    text-transform: uppercase;
+    letter-spacing: 0.55em;
+  }
+
+  .ldr-char {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(0.6em);
+    filter: blur(6px);
+    animation: ldr-char 0.7s var(--ldr-out) forwards;
+    animation-delay: calc(0.45s + var(--i) * 0.06s);
+  }
+
+  .ldr-char--v {
+    color: var(--ldr-gold);
+    text-shadow: 0 0 14px rgba(241, 196, 15, 0.55);
+  }
+
+  /* --- Status line --- */
+  .ldr-status {
     display: flex;
     align-items: center;
-    text-shadow: 0 0 10px rgba(241, 196, 15, 0.8), 0 0 20px rgba(241, 196, 15, 0.4);
+    gap: 0.6rem;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: clamp(0.8rem, 2.4vw, 0.92rem);
+    color: var(--ldr-dim);
+    opacity: 0;
+    animation: ldr-fade 0.5s ease 0.7s forwards;
   }
 
-  [data-theme="light"] .terminal-text {
-    color: #0b0b0c;
-    text-shadow: 0 0 10px rgba(241, 196, 15, 0.4), 0 0 20px rgba(241, 196, 15, 0.2);
+  .ldr-prompt { color: var(--ldr-gold); }
+
+  .ldr-msgs {
+    display: grid;
+    min-width: 17ch;
+    overflow: hidden;
   }
 
-  .v-symbol {
-    font-size: 1.4rem;
-    margin-right: 4px;
-    color: #f1c40f;
-    text-shadow: 0 0 15px #f1c40f;
+  .ldr-msg {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: translateY(100%);
   }
 
-  .cursor {
-    margin-left: 8px;
-    color: #f1c40f;
-    animation: cursor-blink 1s steps(2) infinite;
+  .ldr-msg--1 { animation: ldr-msg 0.6s var(--ldr-out) 0.7s both; }
+  .ldr-msg--2 { animation: ldr-msg 0.6s var(--ldr-out) 1.25s both; }
+  .ldr-msg--3 {
+    color: var(--ldr-fg);
+    animation: ldr-msg-last 0.5s var(--ldr-out) 1.8s forwards;
+  }
+
+  .ldr-pct {
+    min-width: 4ch;
+    text-align: right;
+    color: var(--ldr-fg);
+    font-variant-numeric: tabular-nums;
+    counter-reset: ldr-pct var(--ldr-pct);
+    animation: ldr-count 1.8s var(--ldr-ease) 0.1s forwards;
+  }
+
+  .ldr-pct::after { content: counter(ldr-pct) '%'; }
+
+  .ldr-bar {
+    width: clamp(200px, 64vw, 280px);
+    height: 3px;
+    border-radius: 2px;
+    background: var(--ldr-track);
+    overflow: hidden;
+    opacity: 0;
+    animation: ldr-fade 0.5s ease 0.7s forwards;
+  }
+
+  .ldr-bar span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, var(--ldr-gold) 40%, #f9e076);
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: ldr-bar 1.8s var(--ldr-ease) 0.1s forwards;
   }
 
   /* --- Keyframes --- */
-  @keyframes spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+  @keyframes ldr-fade { to { opacity: 1; } }
+
+  @keyframes ldr-glow {
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   }
 
-  @keyframes power-pulse {
-    0%, 100% { opacity: 0.6; box-shadow: 0 0 4px #f1c40f; }
-    50% { opacity: 1; box-shadow: 0 0 10px #f1c40f, 0 0 15px #f9e076; }
+  @keyframes ldr-pop {
+    from { opacity: 0; transform: scale(0.7) rotate(-20deg); }
+    to { opacity: 1; transform: none; }
   }
 
-  @keyframes led-blink {
-    0%, 100% { background: rgba(241, 196, 15, 0.15); box-shadow: none; }
-    50% { background: #f1c40f; box-shadow: 0 0 6px #f1c40f; }
+  @keyframes ldr-arc { to { stroke-dashoffset: 0; } }
+
+  @keyframes ldr-tick {
+    to { opacity: 1; stroke: var(--ldr-gold); }
   }
 
-  @keyframes cursor-blink {
-    0%, 50% { opacity: 1; }
-    51%, 100% { opacity: 0; }
+  @keyframes ldr-spin { to { transform: rotate(360deg); } }
+
+  @keyframes ldr-fan-in { from { opacity: 0; } }
+
+  @keyframes ldr-char {
+    to { opacity: 1; transform: none; filter: blur(0); }
   }
+
+  @keyframes ldr-msg {
+    0% { opacity: 0; transform: translateY(100%); }
+    30%, 70% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-100%); }
+  }
+
+  @keyframes ldr-msg-last {
+    from { opacity: 0; transform: translateY(100%); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes ldr-count { to { --ldr-pct: 100; } }
+
+  @keyframes ldr-bar { to { transform: scaleX(1); } }
 
   @media (prefers-reduced-motion: reduce) {
-    .fan-blades, .power-led, .bay-led, .cursor {
+    #app-loader *,
+    #app-loader *::after {
       animation: none !important;
     }
-    .power-led { background: #f1c40f; box-shadow: 0 0 5px #f1c40f; }
-    .bay-led { background: rgba(241, 196, 15, 0.4); }
+
+    /* The fan never stops: here it turns slowly and steadily, with no spin-up. */
+    #app-loader .ldr-fan .ldr-fan-rotor {
+      animation: ldr-spin 2.4s linear infinite !important;
+    }
+
+    .ldr-status,
+    .ldr-bar,
+    .ldr-char,
+    .ldr-msg--3 {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+
+    .ldr-glow { opacity: 1; transform: translate(-50%, -50%); }
+    .ldr-arc { stroke-dashoffset: 0; }
+    .ldr-tick { opacity: 1; stroke: var(--ldr-gold); }
+    .ldr-bar span { transform: none; }
+    .ldr-pct { display: none; }
   }
 </style>
 
@@ -334,15 +428,15 @@
       try {
         sessionStorage.setItem('loader-seen', 'true');
       } catch (e) {}
-      
+
       setTimeout(function() {
         var loader = document.getElementById('app-loader');
         if (loader) {
           loader.classList.add('loaded');
           markReady();
-          setTimeout(function() { 
-            if (loader) loader.remove(); 
-          }, 600);
+          setTimeout(function() {
+            if (loader) loader.remove();
+          }, 650);
         }
       }, 2000); // Show loader for 2 seconds
     } else {
