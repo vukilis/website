@@ -20,7 +20,13 @@ import '../../styles/projects/motion.css';
     page.setAttribute('data-motion-start', String(performance.now()));
     // First visit: the site loader covers the page for ~2s. Hold the intro
     // (paused at its first frame) until it lifts, so it is not played unseen.
-    if (!document.documentElement.classList.contains('app-ready')) {
+    // Hold only while the loader overlay is actually on screen (same check as
+    // Hero.astro). Don't rely on html.app-ready alone: the client router swaps
+    // <html> attributes on navigation, which drops that class, and the
+    // loader's inline script does not re-run, so app:ready would never fire
+    // and the reveal would wait for the fallback timer.
+    var loader = document.getElementById('app-loader');
+    if (loader && !loader.classList.contains('loaded') && !document.documentElement.classList.contains('app-ready')) {
       page.classList.add('pm-hold');
       var release = function () {
         if (!page.classList.contains('pm-hold')) return;
