@@ -9,20 +9,21 @@ const year = new Date().getFullYear();
 <footer class="footer" role="contentinfo" id="connect" aria-label="connect">
   <!-- Themed atmosphere -->
   <div class="footer-bg" aria-hidden="true">
+    <div class="footer-glow"></div>
     <div class="footer-grain"></div>
     <div class="footer-flame-line"></div>
   </div>
 
   <div class="footer-container">
     <!-- Top banner with motto -->
-    <div class="footer-banner">
+    <div class="footer-banner" data-reveal style="--d: 0">
       <p class="banner-text">Ideas are bulletproof</p>
     </div>
 
     <!-- Main 3D grid -->
     <div class="footer-main">
       <!-- Brand block -->
-      <div class="footer-brand">
+      <div class="footer-brand" data-reveal style="--d: 1">
         <a href="/" class="footer-logo" aria-label="Vuk1lis Home">
           <div class="logo-frame">
             <img src="/favicon.svg" alt="Vuk1lis" class="logo-img" width="280" height="280" decoding="async" loading="lazy" />
@@ -45,7 +46,7 @@ const year = new Date().getFullYear();
       </div>
 
       <!-- Sponsoring block -->
-      <div class="footer-block">
+      <div class="footer-block" data-reveal style="--d: 2">
         <div class="block-inner">
           <div class="block-icon">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -57,7 +58,7 @@ const year = new Date().getFullYear();
       </div>
 
       <!-- Connect block -->
-      <div class="footer-block">
+      <div class="footer-block" data-reveal style="--d: 3">
         <div class="block-inner">
           <div class="block-icon">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -69,7 +70,7 @@ const year = new Date().getFullYear();
       </div>
 
       <!-- Manifesto block -->
-      <div class="footer-block footer-block-quote">
+      <div class="footer-block footer-block-quote" data-reveal style="--d: 4">
         <div class="block-inner">
           <div class="block-icon">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
@@ -86,7 +87,7 @@ const year = new Date().getFullYear();
     </div>
 
     <!-- Bottom bar -->
-    <div class="footer-bottom">
+    <div class="footer-bottom" data-reveal style="--d: 5">
       <div class="bottom-left">
         <span class="bottom-cmd">vuk1lis@web:</span>
         <span class="bottom-path">~/</span>
@@ -114,6 +115,11 @@ const year = new Date().getFullYear();
   /* ============ ATMOSPHERE ============ */
   .footer-bg { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
   .footer-grain { position: absolute; inset: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.95 0 0 0 0 0.77 0 0 0 0 0.06 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 200px 200px; opacity: 0.05; mix-blend-mode: overlay; }
+  .footer-glow { position: absolute; top: -40%; left: 50%; width: min(900px, 120%); height: 420px; transform: translateX(-50%); background: radial-gradient(ellipse at center, rgba(241, 196, 15, 0.09) 0%, rgba(241, 196, 15, 0.03) 40%, transparent 70%); animation: footerBreathe 12s ease-in-out infinite; }
+  @keyframes footerBreathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+  .footer-flame-line { overflow: hidden; }
+  .footer-flame-line::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 18%; background: linear-gradient(90deg, transparent, rgba(255, 248, 208, 0.9), transparent); transform: translateX(-120%); animation: footerSweep 9s cubic-bezier(0.45, 0, 0.55, 1) infinite; opacity: 0.7; }
+  @keyframes footerSweep { 0% { transform: translateX(-120%); } 45%, 100% { transform: translateX(680%); } }
   .footer-flame-line { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent 0%, rgba(241, 196, 15, 0.3) 20%, var(--color-primary) 50%, rgba(241, 196, 15, 0.3) 80%, transparent 100%); box-shadow: 0 0 20px rgba(241, 196, 15, 0.6), 0 0 40px rgba(241, 196, 15, 0.3); }
 
   /* ============ CONTAINER ============ */
@@ -121,6 +127,8 @@ const year = new Date().getFullYear();
 
   /* ============ BANNER ============ */
   .footer-banner { display: flex; align-items: center; justify-content: center; gap: 1.5rem; margin-bottom: 4rem; padding: 1.5rem; border-top: 1px solid rgba(241, 196, 15, 0.2); border-bottom: 1px solid rgba(241, 196, 15, 0.2); background: linear-gradient(90deg, transparent, rgba(241, 196, 15, 0.04), transparent); }
+  .footer-banner::before, .footer-banner::after { content: ''; flex: 0 1 clamp(1.5rem, 9vw, 7rem); height: 1px; background: linear-gradient(90deg, transparent, rgba(241, 196, 15, 0.55)); transform-origin: right center; transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s; }
+  .footer-banner::after { background: linear-gradient(270deg, transparent, rgba(241, 196, 15, 0.55)); transform-origin: left center; }
   .banner-text { margin: 0; font-family: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif; font-size: clamp(1rem, 2.2vw, 1.5rem); font-weight: 600; font-style: italic; color: var(--color-accent-purple); letter-spacing: 0.15em; text-transform: uppercase; text-shadow: 0 0 16px rgba(241, 196, 15, 0.4); }
 
   /* ============ MAIN GRID ============ */
@@ -128,7 +136,8 @@ const year = new Date().getFullYear();
 
   /* ============ BRAND ============ */
   .footer-brand { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; padding: 2rem 1.5rem; border-radius: 1rem; background: linear-gradient(160deg, var(--color-bg-card) 0%, var(--color-bg-elevated) 100%); border: 1px solid transparent; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07), 0 12px 24px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(241, 196, 15, 0.1); transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
-  .footer-brand:hover { border-color: var(--color-accent-purple); box-shadow: 0 0 0 1px var(--color-accent-purple), 0 20px 60px -10px rgba(241, 196, 15, 0.3); }
+  .footer-brand { position: relative; }
+  .footer-brand:hover { border-color: rgba(241, 196, 15, 0.35); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07), 0 18px 40px -16px rgba(241, 196, 15, 0.22), inset 0 1px 0 rgba(241, 196, 15, 0.14); transform: translateY(-3px); }
   .footer-logo { text-decoration: none; }
   .logo-frame { position: relative; display: inline-block; padding: 1.25rem; }
   .footer-logo:hover .logo-frame { transform: rotate(-3deg) scale(1.05); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
@@ -154,7 +163,13 @@ const year = new Date().getFullYear();
   /* ============ BLOCK (Sponsoring / Connect / Manifesto) ============ */
   .footer-block { border-radius: 1rem; }
   .block-inner { position: relative; display: flex; flex-direction: column; gap: 0.85rem; padding: 1.85rem 1.5rem; border-radius: 1rem; background: linear-gradient(160deg, var(--color-bg-card) 0%, var(--color-bg-elevated) 100%); border: 1px solid transparent; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07), 0 12px 24px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(241, 196, 15, 0.1); height: 100%; transition: border-color 0.3s ease, box-shadow 0.3s ease; }
-  .footer-block:hover .block-inner { border-color: var(--color-accent-purple); box-shadow: 0 0 0 1px var(--color-accent-purple), 0 20px 60px -10px rgba(241, 196, 15, 0.3); }
+  .block-inner { transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .footer-block:hover .block-inner { border-color: rgba(241, 196, 15, 0.35); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07), 0 18px 40px -16px rgba(241, 196, 15, 0.22), inset 0 1px 0 rgba(241, 196, 15, 0.14); transform: translateY(-3px); }
+  /* Thin top highlight that draws in on hover */
+  .footer-brand::after, .block-inner::after { content: ''; position: absolute; top: -1px; left: 1.5rem; right: 1.5rem; height: 1px; background: linear-gradient(90deg, transparent, var(--color-primary), transparent); opacity: 0.8; transform: scaleX(0); transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; }
+  .footer-brand:hover::after, .footer-block:hover .block-inner::after, .footer-block:focus-within .block-inner::after { transform: scaleX(1); }
+  .block-icon { transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease; }
+  .footer-block:hover .block-icon { transform: scale(1.06); border-color: rgba(241, 196, 15, 0.6); box-shadow: 0 0 20px rgba(241, 196, 15, 0.28); }
   .block-icon { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle, rgba(241, 196, 15, 0.18) 0%, transparent 70%); border: 1px solid rgba(241, 196, 15, 0.4); color: var(--color-accent-purple); box-shadow: 0 0 16px rgba(241, 196, 15, 0.2); margin-bottom: 0.25rem; }
   .footer-heading { font-family: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif; font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.18em; color: var(--color-text); margin: 0; }
   .block-desc { font-size: 0.85rem; color: var(--color-text-dim); line-height: 1.5; margin: 0 0 0.5rem; }
@@ -176,8 +191,8 @@ const year = new Date().getFullYear();
   .bottom-cmd { color: var(--color-accent-purple); font-weight: 600; }
   .bottom-path { color: var(--color-accent-purple); }
   .bottom-msg { color: var(--color-text-dim); }
-  .bottom-cursor { color: var(--color-primary); animation: cursorBlink 1.1s step-end infinite; }
-  @keyframes cursorBlink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+  .bottom-cursor { color: var(--color-primary); animation: cursorBlink 1.2s ease-in-out infinite; }
+  @keyframes cursorBlink { 0%, 45% { opacity: 1; } 55%, 100% { opacity: 0.1; } }
   .footer-copyright { font-size: 0.85rem; color: var(--color-text-dim); margin: 0; }
   .copy-v { color: var(--color-accent-purple); font-weight: 700; text-shadow: 0 0 8px rgba(241, 196, 15, 0.5); }
   .footer-legal { display: flex; align-items: center; gap: 0.75rem; }
@@ -186,6 +201,17 @@ const year = new Date().getFullYear();
   .footer-legal-link:hover { color: var(--color-primary); }
   .footer-legal-link:hover::after { width: 100%; }
   .footer-separator { width: 3px; height: 3px; border-radius: 50%; background: var(--color-border); opacity: 0.6; }
+
+  /* ============ FOCUS ============ */
+  .footer-logo:focus-visible, .footer-legal-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; border-radius: 0.5rem; }
+  .footer-legal-link:focus-visible { color: var(--color-primary); }
+  .footer-legal-link:focus-visible::after { width: 100%; }
+
+  /* ============ ENTRANCE (armed by script, only when footer starts off-screen) ============ */
+  .footer.is-armed [data-reveal] { opacity: 0; transform: translateY(16px); }
+  .footer.is-armed .footer-banner::before, .footer.is-armed .footer-banner::after { transform: scaleX(0); }
+  .footer.is-armed.is-revealed [data-reveal] { opacity: 1; transform: none; transition: opacity 0.8s ease calc(var(--d, 0) * 90ms), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--d, 0) * 90ms); }
+  .footer.is-armed.is-revealed .footer-banner::before, .footer.is-armed.is-revealed .footer-banner::after { transform: scaleX(1); }
 
   /* ============ RESPONSIVE ============ */
   @media (max-width: 1024px) { .footer-main { grid-template-columns: 1fr 1fr; } }
@@ -198,7 +224,10 @@ const year = new Date().getFullYear();
     .bottom-left { justify-content: center; flex-wrap: wrap; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .footer-bottom .bottom-cursor { animation: none; }
+    .footer-bottom .bottom-cursor, .footer-glow, .footer-flame-line::after { animation: none; }
+    .footer-flame-line::after { display: none; }
+    .footer-brand, .block-inner, .block-icon, .logo-frame, .brand-letter, .footer-banner::before, .footer-banner::after, .footer-brand::after, .block-inner::after { transition: none; }
+    .footer-brand:hover, .footer-block:hover .block-inner, .footer-block:hover .block-icon, .footer-logo:hover .logo-frame, .footer-brand:hover .brand-letter { transform: none; }
   }
 
   /* ============ LIGHT THEME ============ */
@@ -207,5 +236,31 @@ const year = new Date().getFullYear();
   [data-theme="light"] .footer-brand, [data-theme="light"] .block-inner { background: linear-gradient(160deg, #fdfaf2 0%, #ffffff 100%); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 12px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(212, 168, 14, 0.15); }
   [data-theme="light"] .footer-brand:hover, [data-theme="light"] .footer-block:hover .block-inner { box-shadow: 0 0 0 1px rgba(212, 168, 14, 0.4), 0 20px 60px -10px rgba(212, 168, 14, 0.2); }
   [data-theme="light"] .brand-letter { background: linear-gradient(180deg, #6b4f00 0%, #d4a80e 50%, #b8860b 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; }
+  [data-theme="light"] .footer-glow { background: radial-gradient(ellipse at center, rgba(212, 168, 14, 0.12) 0%, rgba(212, 168, 14, 0.04) 40%, transparent 70%); }
+  [data-theme="light"] .footer-flame-line::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent); }
+  [data-theme="light"] .footer-banner::before { background: linear-gradient(90deg, transparent, rgba(184, 134, 11, 0.5)); }
+  [data-theme="light"] .footer-banner::after { background: linear-gradient(270deg, transparent, rgba(184, 134, 11, 0.5)); }
   [data-theme="light"] .footer-flame-line { background: linear-gradient(90deg, transparent 0%, rgba(212, 168, 14, 0.3) 20%, #b8860b 50%, rgba(212, 168, 14, 0.3) 80%, transparent 100%); }
 </style>
+
+<script>
+  function initFooterReveal() {
+    const footer = document.querySelector<HTMLElement>('.footer');
+    if (!footer || footer.dataset.revealInit) return;
+    footer.dataset.revealInit = '1';
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    // Already on screen (short page): show as-is, no pop-in.
+    if (footer.getBoundingClientRect().top < window.innerHeight) return;
+
+    footer.classList.add('is-armed');
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      footer.classList.add('is-revealed');
+      // Drop the reveal classes afterwards so hover transitions apply normally.
+      window.setTimeout(() => footer.classList.remove('is-armed', 'is-revealed'), 1600);
+    }, { rootMargin: '0px 0px -8% 0px' });
+    io.observe(footer);
+  }
+  document.addEventListener('astro:page-load', initFooterReveal);
+</script>
