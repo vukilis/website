@@ -1,4 +1,5 @@
 ---
+import '../../styles/projects/card-ring.css';
 import '../../styles/music/card.css';
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 }
 
 const { item, index } = Astro.props;
+const fallback = `https://img.youtube.com/vi/${item.id}/hqdefault.jpg`;
 ---
 
 <article
@@ -29,50 +31,68 @@ const { item, index } = Astro.props;
   data-pub-date={new Date(item.pubDate).toISOString()}
 >
   <div class="card-inner">
-    <div class="card-visual">
-    {index === 0 && <span class="latest-badge">Latest Release</span>}
-    <img
-      src={item.cover}
-      alt={`${item.title} thumbnail`}
-      class="card-thumb"
-      loading={index === 0 ? 'eager' : 'lazy'}
-      onerror={`this.src='https://img.youtube.com/vi/${item.id}/hqdefault.jpg'`}
-    />
-    <div class="card-overlay">
-      <button class="play-btn" aria-label={`Play ${item.title}`}>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M8 5v14l11-7z" />
-        </svg>
-      </button>
-    </div>
-    {item.duration && <span class="card-duration">{item.duration}</span>}
-  </div>
-  <div class="card-body">
-    <h3 class="card-title">{item.title}</h3>
-    <p class="card-desc">{item.description}</p>
-    <div class="card-tags">
-      {item.tags.map((tag) => (
-        <span class="card-tag">{tag}</span>
-      ))}
-    </div>
+    <span class="card-ring" aria-hidden="true"></span>
 
-    <button
-      class="lyrics-toggle"
-      aria-expanded="false"
-      aria-controls={`lyrics-${item.id}`}
-    >
-      <span class="lyrics-toggle__text">Show Lyrics</span>
-      <svg class="lyrics-toggle__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M15 3h6v6" />
-        <path d="M9 21H3v-6" />
-        <path d="M21 3l-7 7" />
-        <path d="M3 21l7-7" />
-      </svg>
-    </button>
-    <div id={`lyrics-${item.id}`} class="lyrics-panel" hidden>
-      <pre class="lyrics-text">{item.lyrics}</pre>
+    <div class="mc-surface">
+      <!-- Album-art glow: the cover, blurred once (static paint) -->
+      <span class="mc-ambient" aria-hidden="true" style={`--cover: url('${item.cover}'), url('${fallback}')`}></span>
+
+      <div class="card-visual">
+        {index === 0 && <span class="latest-badge"><span class="latest-badge-dot" aria-hidden="true"></span>Latest Release</span>}
+        <img
+          src={item.cover}
+          alt={`${item.title} thumbnail`}
+          class="card-thumb"
+          loading={index === 0 ? 'eager' : 'lazy'}
+          decoding="async"
+          onerror={`this.src='${fallback}'`}
+        />
+        <span class="mc-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <div class="card-overlay">
+          <button class="play-btn" aria-label={`Play ${item.title}`}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </button>
+        </div>
+        {item.duration && <span class="card-duration">{item.duration}</span>}
+      </div>
+
+      <div class="card-body">
+        <div class="mc-meta" aria-hidden="true">
+          <span class="mc-meta-note">♪</span>
+          <span>{item.year}</span>
+          {item.tags[0] && <><span class="mc-meta-sep">·</span><span>{item.tags[0]}</span></>}
+        </div>
+        <h3 class="card-title">{item.title}</h3>
+        <p class="card-desc">{item.description}</p>
+        <div class="card-tags">
+          {item.tags.map((tag) => (
+            <span class="card-tag">{tag}</span>
+          ))}
+        </div>
+
+        <button
+          class="lyrics-toggle"
+          aria-expanded="false"
+          aria-controls={`lyrics-${item.id}`}
+        >
+          <svg class="lyrics-toggle__lead" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h10M4 18h7" />
+          </svg>
+          <span class="lyrics-toggle__text">Show Lyrics</span>
+          <svg class="lyrics-toggle__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h6v6" />
+            <path d="M9 21H3v-6" />
+            <path d="M21 3l-7 7" />
+            <path d="M3 21l7-7" />
+          </svg>
+        </button>
+        <div id={`lyrics-${item.id}`} class="lyrics-panel" hidden>
+          <pre class="lyrics-text">{item.lyrics}</pre>
+        </div>
+      </div>
     </div>
     <div class="card-glare"></div>
-  </div>
   </div>
 </article>

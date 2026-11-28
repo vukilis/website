@@ -19,75 +19,99 @@ interface Props {
 const base = import.meta.env.BASE_URL;
 const { title, description, image, link, github, blog, tags, categories, license, featured, draft, status } = Astro.props;
 const imageSrc = image?.startsWith('/') ? `${base}${image.slice(1)}` : image;
+const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const statusLabel = status === 'active' ? 'Active' : status === 'archived' ? 'Archived' : null;
 ---
 
 {draft ? null : (
-  <article class="project-card" class:list={{ featured }}>
+  <article class="project-card" class:list={{ featured, [`is-${status}`]: !!status }}>
     <div class="card-inner">
+      <!-- Rotating gold ring behind the 1px frame (transform-only animation) -->
+      <span class="pc-ring" aria-hidden="true"></span>
+
       <div class="project-card-content">
-      {featured && <span class="featured-badge">Featured</span>}
-      {status === 'active' && <span class="active-badge">Active</span>}
-      {status === 'archived' && <span class="archived-badge">Archived</span>}
-      {image && (
-        <div class="project-image">
-          <img src={imageSrc} alt={title} loading="lazy" />
+        <span class="pc-spotlight" aria-hidden="true"></span>
+        <span class="pc-pattern" aria-hidden="true"></span>
+
+        <div class="pc-bar">
+          <span class="pc-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="pc-path" aria-hidden="true">~/projects/<b>{slug}</b></span>
+          {statusLabel && (
+            <span class={`pc-status pc-status--${status}`}>
+              <span class="pc-status-dot" aria-hidden="true"></span>{statusLabel}
+            </span>
+          )}
         </div>
-      )}
-      <h3 class="project-title">{title}</h3>
-      <p class="project-description">{description}</p>
-      {categories && categories.length > 0 && (
-        <div class="project-categories">
-          {categories.map((cat) => (
-            <span class="category">{cat}</span>
-          ))}
-        </div>
-      )}
-      {tags && tags.length > 0 && (
-        <div class="project-tags">
-          {tags.map((tag) => (
-            <span class="tag">{tag}</span>
-          ))}
-        </div>
-      )}
-      <div class="project-links">
-        {link && (
-          <a href={link} class="project-link" target="_blank" rel="noopener noreferrer">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-              <polyline points="15 3 21 3 21 9"></polyline>
-              <line x1="10" y1="14" x2="21" y2="3"></line>
-            </svg>
-            Live
-          </a>
-        )}
-        {github && (
-          <a href={github} class="project-link" target="_blank" rel="noopener noreferrer">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
-            </svg>
-            GitHub
-          </a>
-        )}
-        {blog && (
-          <a href={blog} class="project-link" rel="noopener noreferrer">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="16" y1="13" x2="8" y2="13"></line>
-              <line x1="16" y1="17" x2="8" y2="17"></line>
-              <polyline points="10 9 9 9 8 9"></polyline>
-            </svg>
-            Blog
-          </a>
-        )}
-        {license && (
-          <div class="project-license">
-            <span class="license-badge">{license}</span>
+
+        {image && (
+          <div class="project-image">
+            <img src={imageSrc} alt={title} loading="lazy" decoding="async" />
+            <span class="pc-sheen" aria-hidden="true"></span>
+            {featured && (
+              <span class="featured-badge">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z"/></svg>
+                Featured
+              </span>
+            )}
           </div>
         )}
+
+        <div class="pc-body">
+          <h3 class="project-title">{title}</h3>
+          <p class="project-description">{description}</p>
+
+          {categories && categories.length > 0 && (
+            <div class="project-categories">
+              {categories.map((cat) => (
+                <span class="category">{cat}</span>
+              ))}
+            </div>
+          )}
+          {tags && tags.length > 0 && (
+            <div class="project-tags">
+              {tags.map((tag) => (
+                <span class="tag">{tag}</span>
+              ))}
+            </div>
+          )}
+
+          <div class="project-links">
+            {link && (
+              <a href={link} class="project-link project-link--primary" target="_blank" rel="noopener noreferrer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+                Live
+              </a>
+            )}
+            {github && (
+              <a href={github} class="project-link" target="_blank" rel="noopener noreferrer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                </svg>
+                GitHub
+              </a>
+            )}
+            {blog && (
+              <a href={blog} class="project-link">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                Blog
+              </a>
+            )}
+            {license && (
+              <span class="license-badge" title={`License: ${license}`}>{license}</span>
+            )}
+          </div>
+        </div>
       </div>
       <div class="card-glare"></div>
     </div>
-  </div>
   </article>
 )}
