@@ -1,6 +1,6 @@
 # VUKILIS BRAIN — SYSTEM SPECIFICATION & RULES
 
-This document is the single source of truth for generating MDX content for `vukilis.com`, covering technical blog posts and yerbamate reviews.
+This document is the single source of truth for generating MDX content for `vukilis.com`, covering technical blog posts, yerbamate reviews, and IT, design, and music projects. Schemas are enforced by `src/content.config.ts`; scaffolds live in `main.sh`.
 
 ---
 
@@ -344,3 +344,159 @@ When generating a new yerbamate review, use this prompt structure:
 > - Include at least one local Image import and component
 > - End with Image component display
 > - Use bold inline callouts for **Best for**, **Cleaning tip**, **favorite** etc.
+---
+
+## PROJECTS MDX SPECIFICATION
+
+Projects are frontmatter-only entries (no body content is rendered). Each one becomes a card on its listing page. All three collections use kebab-case filenames generated from the title.
+
+### 16. IT PROJECT SCHEMA
+
+Path: `src/content/projects/it/slug.mdx` → listed at `/projects/it/` and `/projects/it/category/<category>/`.
+
+```yaml
+---
+title: 'Docker Ninja'
+description: 'One or two first-person sentences: the problem, what the project does, who it is for.'
+image: 'https://assets.vukilis.com/it/project_name.webp'
+github: 'https://github.com/vukilis/repo-name'
+link: 'https://project-site.example/'
+blog: '/blog/YYYY/related-post-slug/'
+tags: [docker, compose, homelab, selfhost]
+categories: [Web]
+featured: false
+status: active
+draft: false
+license: "MIT"
+---
+```
+
+#### Field Rules
+* **Required**: `title`, `description`.
+* **`image`**: External WebP on `https://assets.vukilis.com/it/`.
+* **`github` / `link` / `blog`**: Optional; omit a field rather than leave it empty. `blog` is a root-relative post URL with trailing slash (`/blog/YYYY/slug/`).
+* **`tags`**: Lowercase kebab-case, 3-5 items.
+* **`categories`**: 1-2 Title Case values from the ones in use: `Linux`, `Homelab`, `Web`, `Scripts`, `Windows`, `Tool`, `Game`. Every new value creates a new filter and category route; reuse one when it fits.
+* **`status`**: `active` (maintained), `normal` (done, works), or `archived` (no longer maintained). Sorting is featured first, then by status.
+* **`featured`**: `true` only for flagship projects (keep this list short).
+
+---
+
+### 17. DESIGN PROJECT SCHEMA
+
+Path: `src/content/projects/design/slug.mdx` → gallery at `/projects/design/`.
+
+```yaml
+---
+cat: [steam, retro]
+type: 'WEBP'
+year: 2020
+pubDate: 2020-06-02
+src: 'https://assets.vukilis.com/steam-artwork-name-2020.webp'
+cover: 'https://assets.vukilis.com/cover/cover-steam-artwork-name-2020.webp'
+title: 'Artwork Title'
+draft: false
+---
+```
+
+Video artwork variant:
+
+```yaml
+---
+cat: ['music']
+type: 'VIDEO'
+year: 2026
+pubDate: 2026-01-01
+id: 'YouTubeVideoId'
+cover: 'https://img.youtube.com/vi/YouTubeVideoId/maxresdefault.jpg'
+title: 'MATE'
+draft: false
+---
+```
+
+#### Field Rules
+* **Required**: `cat`, `type`, `year`, `cover`, `title`, `pubDate`.
+* **`type`**: `'WEBP'` (static or animated image, uses `src`) or `'VIDEO'` (YouTube, uses `id`). WEBP items sort before VIDEO.
+* **`cat`**: Lowercase filter tags from the ones in use: `steam`, `retro`, `gaming`, `tv`, `music`. Each value becomes a filter button.
+* **`year`**: Number (not quoted), matches `pubDate` year.
+* **`pubDate`**: Date only (`YYYY-MM-DD`).
+* **`src` / `cover`**: External URLs on `https://assets.vukilis.com/`; cover lives under `/cover/` and is prefixed `cover-`. For VIDEO, `cover` is the YouTube `maxresdefault.jpg`.
+
+---
+
+### 18. MUSIC PROJECT SCHEMA
+
+Path: `src/content/projects/music/slug.mdx` → listed at `/projects/music/` (card + modal with lyrics).
+
+```yaml
+---
+cat: [Top 4]
+type: 'VIDEO'
+year: 2025
+pubDate: 2025-12-26
+id: 'YouTubeVideoId'
+cover: 'https://img.youtube.com/vi/YouTubeVideoId/maxresdefault.jpg'
+title: 'UNO'
+description: 'One-line hook taken from the lyrics.'
+tags: [Hip-Hop]
+duration: '3:15'
+lyrics: |
+  [Verse 1]
+  ...
+
+  [Chorus]
+  ...
+---
+```
+
+#### Field Rules
+* **Required**: `cat`, `type`, `year`, `id`, `cover`, `title`, `description`, `pubDate`, `lyrics`.
+* **`type`**: Always `'VIDEO'`.
+* **`cat`**: Filter groups from the ones in use: `Top 4` (highlighted tracks, keep it to four), `Srb/Esp` (Serbian/Spanish mixed). Use `[]` when none apply.
+* **`tags`**: Genre in Title Case (`Hip-Hop`, `Rap`, `Synthwave`, `Reggae`, `Pop Rap`, `Electro House`, `Rock Nacional de Argentina`, ...).
+* **`description`**: Short hook line in the song's language, usually a lyric.
+* **`duration`**: `'M:SS'` string.
+* **`lyrics`**: YAML block scalar (`|`) indented two spaces, sections labeled `[Intro]`, `[Verse N]`, `[Prechorus]`, `[Chorus]`, `[Bridge]`, `[Outro]`, blank line between sections. Keep the original language and spelling (Serbian Latin with diacritics, Spanish); never translate or "correct" lyrics.
+* **No `draft` field**: music entries are always published; do not add a file until the track is out.
+
+> **Note:** A track that also has a video artwork gets a matching `src/content/projects/design/slug.mdx` with `type: 'VIDEO'` and `cat: ['music']`, using the same YouTube `id`.
+
+---
+
+### 19. PROJECTS IDEAS WORKFLOW
+
+Source files at `ideas/projects/{it,design,music}/*.txt`:
+
+```text
+Kind: music
+Title: UNO
+Year: 2025
+YouTube: Ot6Rp_rts7A
+Genre: Hip-Hop
+Duration: 3:15
+Cat: Top 4
+Lyrics:
+[Chorus]
+...
+```
+
+For IT projects, provide `Title`, `Description` notes, `GitHub`, `Link`, `Blog`, `Tags`, `Category`, `Status`. For design, provide `Title`, `Year`, `Type`, `Cat`, and the asset URL or YouTube id.
+
+#### Processing Rules
+
+1. **Read idea file** → map fields to the matching schema (Section 16, 17, or 18)
+2. **Generate slug** from title: lowercase, kebab-case, max 60 chars
+3. **Check for an existing file** with the same slug; never overwrite
+4. **Save as** `src/content/projects/<kind>/slug.mdx`
+5. **Move idea file** to `ideas/projects/archive/`
+
+### 20. PROJECTS QUALITY CHECKLIST
+
+- [ ] Frontmatter matches the schema for its collection
+- [ ] Filename is kebab-case and has no spaces
+- [ ] External images use `https://assets.vukilis.com/` (or YouTube thumbnail for videos)
+- [ ] `cat` / `categories` reuse existing values unless a new filter is intended
+- [ ] IT: `status` is `active`, `normal`, or `archived`; empty link fields are omitted
+- [ ] Design: `year` is a number and matches `pubDate`
+- [ ] Music: lyrics block is indented and section-labeled; `duration` is `M:SS`
+- [ ] `pnpm build` passes
