@@ -566,7 +566,7 @@ const accentStart = manifestoWords.findIndex((word) => word === 'all');
         .querySelectorAll<HTMLElement>('[data-reveal], [data-word-reveal]')
         .forEach((element) => element.classList.add('is-visible'));
 
-      document.querySelectorAll<HTMLElement>('[data-count]').forEach((element) => {
+      document.querySelectorAll<HTMLElement>('.stat-value[data-count]').forEach((element) => {
         if (element.dataset.counted === 'true') return;
         element.dataset.counted = 'true';
         element.textContent = `${element.dataset.count}${element.dataset.suffix || ''}`;
@@ -597,9 +597,10 @@ const accentStart = manifestoWords.findIndex((word) => word === 'all');
     };
 
     const init = () => {
+      // The handler persists across ClientRouter swaps and the Footer carries
+      // [data-reveal] on every page, so gate on a home-only landmark.
+      if (!document.getElementById('dispatches')) return;
       bindPauseObserver();
-      const hasMotionTargets = document.querySelector('[data-reveal], [data-word-reveal]');
-      if (!hasMotionTargets) return;
 
       if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
         document.documentElement.classList.remove('motion-ready');
@@ -659,7 +660,7 @@ const accentStart = manifestoWords.findIndex((word) => word === 'all');
         { threshold: 0.6 }
       );
 
-      document.querySelectorAll<HTMLElement>('[data-count]').forEach((element) => {
+      document.querySelectorAll<HTMLElement>('.stat-value[data-count]').forEach((element) => {
         countObserver?.observe(element);
       });
     };
