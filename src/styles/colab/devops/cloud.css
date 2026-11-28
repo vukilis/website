@@ -28,8 +28,13 @@
   to { stroke-dashoffset: -8; }
 }
 
+/* Halo via stroke instead of drop-shadow: a filter on an element that SMIL
+   moves every frame is re-rasterized every frame. */
 .net-packet {
-  filter: drop-shadow(0 0 4px currentColor);
+  stroke: currentColor;
+  stroke-opacity: 0.3;
+  stroke-width: 5;
+  paint-order: stroke;
 }
 .packet-cyan { fill: var(--color-accent-cyan, #06b6d4); color: var(--color-accent-cyan, #06b6d4); }
 .packet-pink { fill: var(--color-accent-pink, #ec4899); color: var(--color-accent-pink, #ec4899); }
@@ -157,6 +162,10 @@
 .node-br .node-icon { color: var(--color-primary); }
 .node-br .node-bar-fill { background: var(--color-primary); animation-delay: 1.5s; }
 
+@media (max-width: 768px), (pointer: coarse) {
+  .net-line { animation: none; }
+}
+
 @media (max-width: 768px) {
   .cloud-edge-node {
     width: 52px;
@@ -171,9 +180,6 @@
 @media (max-width: 480px) {
   .cloud-net-svg {
     opacity: 0.6;
-  }
-  .net-packet {
-    filter: none;
   }
   .cloud-core-icon {
     filter: none;

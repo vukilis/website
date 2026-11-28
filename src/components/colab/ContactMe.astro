@@ -1,5 +1,7 @@
 ---
 import '../../styles/colab/contact-me.css';
+
+const email = 'vuk.lekic@vukilis.com';
 ---
 
 <section class="service-section contact-section" id="contact">
@@ -8,20 +10,113 @@ import '../../styles/colab/contact-me.css';
   </div>
   <div class="container">
     <div class="service-header centered">
+      <span class="section-kicker">Get in touch</span>
       <h2 class="service-title">Contact Me</h2>
       <p class="service-desc">Interested in working together? Reach out directly.</p>
     </div>
 
     <div class="contact-card">
-      <a href="mailto:vuk.lekic@vukilis.com" class="contact-email">
-        <span class="contact-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-          </svg>
-        </span>
-        <span class="contact-address">vuk.lekic@vukilis.com</span>
-      </a>
+      <div class="contact-panel">
+        <span class="contact-ring" aria-hidden="true"></span>
+        <div class="contact-surface">
+          <span class="contact-aurora" aria-hidden="true"><i></i><i></i></span>
+          <span class="contact-label" aria-hidden="true">$ mail --to</span>
+          <a href={`mailto:${email}`} class="contact-email">
+            <span class="contact-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg>
+            </span>
+            <span class="contact-address">{email}</span>
+          </a>
+          <!-- Shown once the script runs (it needs JS to copy). -->
+          <button type="button" class="contact-copy" data-copy={email} hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span class="contact-copy-label">Copy address</span>
+          </button>
+          <span class="contact-copy-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
     </div>
   </div>
 </section>
+
+<script>
+  // Clipboard API needs a secure context (https / localhost) and a focused
+  // document, and can be denied; over plain http (dev server via a LAN IP)
+  // it is undefined. Fall back to a hidden textarea + execCommand('copy'),
+  // same as the lyrics modal.
+  async function copyText(text: string): Promise<boolean> {
+    if (!text) return false;
+    if (window.isSecureContext && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // fall through to the legacy path
+      }
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+    document.body.appendChild(area);
+    area.select();
+    area.setSelectionRange(0, text.length);
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    area.remove();
+    return ok;
+  }
+
+  // Last resort: select the visible address so Ctrl/Cmd+C works.
+  function selectAddress(btn: HTMLElement) {
+    const address = btn.parentElement?.querySelector('.contact-address');
+    const selection = window.getSelection();
+    if (!address || !selection) return;
+    const range = document.createRange();
+    range.selectNodeContents(address);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  const bindCopy = () => {
+    document.querySelectorAll<HTMLButtonElement>('.contact-copy[data-copy]').forEach((btn) => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = 'true';
+      btn.hidden = false;
+      const label = btn.querySelector<HTMLElement>('.contact-copy-label');
+      const status = btn.parentElement?.querySelector<HTMLElement>('.contact-copy-status');
+      let timer = 0;
+      btn.addEventListener('click', async () => {
+        const ok = await copyText(btn.dataset.copy ?? '');
+        btn.classList.toggle('is-copied', ok);
+        btn.classList.toggle('is-failed', !ok);
+        if (ok) {
+          if (label) label.textContent = 'Copied';
+          if (status) status.textContent = 'Email address copied to clipboard';
+        } else {
+          selectAddress(btn);
+          if (label) label.textContent = 'Press Ctrl+C to copy';
+          if (status) status.textContent = 'Could not copy automatically. The address is selected, press Control or Command plus C.';
+        }
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          btn.classList.remove('is-copied', 'is-failed');
+          if (label) label.textContent = 'Copy address';
+          if (status) status.textContent = '';
+        }, ok ? 2200 : 4000);
+      });
+    });
+  };
+
+  document.addEventListener('astro:page-load', bindCopy);
+</script>

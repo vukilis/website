@@ -26,13 +26,12 @@
   transform: translateX(-50%) scale(var(--rack-scale, 1));
   animation: rackBreathe 12s ease-in-out infinite;
   contain: layout paint style;
-  will-change: transform;
 }
 
-@media (max-width: 768px) {
+/* Phones / touch: racks stand still (no 3D layer per rack), lighter glow. */
+@media (max-width: 768px), (pointer: coarse) {
   .bg-rack {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    animation: none;
     box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.03), 0 0 20px var(--color-shadow);
   }
 }
@@ -116,8 +115,11 @@
   border-radius: 50%;
   background: #27c93f;
   box-shadow: 0 0 4px rgba(39, 201, 63, 0.6);
-  animation: ledPulse 4s ease-in-out infinite;
+  opacity: 0.7;
 }
+
+/* Only the budgeted subset (ColabScript adds .blink) animates. */
+.bay-slot.blink::after { animation: ledPulse 4s ease-in-out infinite; animation-delay: inherit; }
 
 .switch-ports {
   display: flex;
@@ -139,16 +141,19 @@
   margin: 1px auto;
   background: var(--color-accent-cyan);
   box-shadow: 0 0 4px var(--color-accent-cyan);
-  animation: ledFlicker 2s ease-in-out infinite;
 }
+
+.switch-port.active.blink::after { animation: ledFlicker 2s ease-in-out infinite; animation-delay: inherit; }
 
 .bg-led {
   width: 5px;
   height: 5px;
   border-radius: 50%;
   flex-shrink: 0;
-  animation: ledPulse 4s ease-in-out infinite;
+  opacity: 0.75;
 }
+
+.bg-led.blink { animation: ledPulse 4s ease-in-out infinite; }
 
 .bg-led.blue { background: var(--color-accent-blue); box-shadow: 0 0 6px var(--color-accent-blue); }
 .bg-led.green { background: #27c93f; box-shadow: 0 0 6px rgba(39, 201, 63, 0.6); animation-duration: 6s; }

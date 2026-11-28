@@ -1,0 +1,447 @@
+/* ============================================
+   COLAB MOTION SYSTEM (/colab/devops/, /colab/webdev/)
+   Armed by ColabMotion.astro:
+   - main.colab-gate: off-screen stages / hero pause their loops.
+   - main.colab-motion: entrances + scroll scrubs (never with reduced motion).
+   Hidden pre-states live on :not(.is-in); long entrance transitions only
+   on .is-settling, so hover transitions are untouched afterwards.
+   Animated properties: transform / translate / scale / opacity, plus
+   clip-path for the stage "boot" wipe.
+   ============================================ */
+
+main.colab-motion {
+  --cm-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --cm-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --cm-snap: cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+/* ---------- Performance gate ---------- */
+/* Descendants only: the gated elements' own animations are scroll-driven
+   scrubs, which must keep tracking the scroll position. */
+.colab-gate :is(.animation-stage, .colab-hero, .wd-hero, .colab-marquee, .contact-panel):not(.is-onscreen)::after,
+.colab-gate :is(.animation-stage, .colab-hero, .wd-hero, .colab-marquee, .contact-panel):not(.is-onscreen) *,
+.colab-gate :is(.animation-stage, .colab-hero, .wd-hero, .colab-marquee, .contact-panel):not(.is-onscreen) *::before,
+.colab-gate :is(.animation-stage, .colab-hero, .wd-hero, .colab-marquee, .contact-panel):not(.is-onscreen) *::after {
+  animation-play-state: paused !important;
+}
+
+/* Held behind the first-visit loader: every keyframe waits on frame 0. */
+.cm-hold *,
+.cm-hold *::before,
+.cm-hold *::after {
+  animation-play-state: paused !important;
+}
+
+/* ---------- Scroll progress ---------- */
+.colab-progress {
+  position: fixed;
+  top: var(--nav-height);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: 2px;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, transparent, var(--color-primary) 30%, var(--color-accent-purple));
+  box-shadow: 0 0 12px var(--color-shadow);
+  pointer-events: none;
+  display: none;
+}
+
+/* ============================================
+   SECTION HEADERS: ornament draws, title wipes in behind a gold scanline
+   ============================================ */
+
+.colab-motion .service-title { position: relative; }
+
+.colab-motion .service-title::after {
+  content: '';
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  left: 0;
+  width: 100%;
+  background: linear-gradient(90deg, transparent 70%, rgba(241, 196, 15, 0.28) calc(100% - 3px), var(--color-primary) calc(100% - 2px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.colab-motion .service-header:not(.is-in) .service-title { clip-path: inset(-20% 100% -20% 0); }
+.colab-motion .service-header:not(.is-in) .service-desc {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+}
+.colab-motion .service-header:not(.is-in) .section-kicker {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  letter-spacing: 0.6em;
+}
+
+/* clip-path cannot interpolate to `none`: settle on an explicit inset. */
+.colab-motion .service-header.is-settling .service-title {
+  clip-path: inset(-20% 0 -20% 0);
+  transition: clip-path 1.15s var(--cm-snap);
+  transition-delay: calc(var(--stagger, 0ms) + 120ms);
+}
+
+.colab-motion .service-header.is-settling .service-title::after {
+  animation: cmTitleScan 1.15s var(--cm-snap) both;
+  animation-delay: calc(var(--stagger, 0ms) + 120ms);
+}
+
+.colab-motion .service-header.is-settling .service-desc {
+  transition: opacity 0.8s ease, transform 1s var(--cm-expo);
+  transition-delay: calc(var(--stagger, 0ms) + 520ms);
+}
+
+/* Kicker tracks in (letter-spacing is a one-off layout transition on a
+   single short line, only while settling). */
+.colab-motion .service-header.is-settling .section-kicker {
+  transition: opacity 0.6s ease, transform 0.8s var(--cm-expo), letter-spacing 1s var(--cm-expo);
+  transition-delay: var(--stagger, 0ms);
+}
+
+/* ============================================
+   SERVICE BLOCKS: header slides in, icon spins up, the stage tips upright
+   and "boots" top-to-bottom behind a scanline. Alternate sides in 2x2.
+   ============================================ */
+
+.colab-motion .service-block:nth-child(odd) { --cm-from: -56px; --cm-rot: 10deg; }
+.colab-motion .service-block:nth-child(even) { --cm-from: 56px; --cm-rot: -10deg; }
+
+.colab-motion .service-block:not(.is-in) .block-header {
+  opacity: 0;
+  transform: translate3d(var(--cm-from, 0), 0, 0);
+}
+
+.colab-motion .service-block:not(.is-in) .service-icon {
+  opacity: 0;
+  transform: scale(0.4) rotate(-50deg);
+}
+
+.colab-motion .service-block:not(.is-in) .animation-stage {
+  opacity: 0;
+  transform: perspective(1400px) translate3d(var(--cm-from, 0), 80px, 0) rotateY(var(--cm-rot, 0deg)) rotateX(12deg) scale(0.93);
+  clip-path: inset(0 0 100% 0 round var(--cm-stage-r, 20px));
+}
+
+@media (max-width: 480px) {
+  .colab-motion .animation-stage { --cm-stage-r: 14px; }
+}
+
+.colab-motion .service-block.is-settling .block-header {
+  transition: opacity 0.7s ease, transform 1s var(--cm-expo);
+  transition-delay: var(--stagger, 0ms);
+}
+
+.colab-motion .service-block.is-settling .service-icon {
+  transition: opacity 0.5s ease, transform 0.9s var(--cm-spring);
+  transition-delay: calc(var(--stagger, 0ms) + 180ms);
+}
+
+.colab-motion .service-block.is-settling .animation-stage {
+  clip-path: inset(0 0 0 0 round var(--cm-stage-r, 20px));
+  transition:
+    opacity 0.6s ease,
+    transform 1.3s var(--cm-expo),
+    clip-path 1.1s var(--cm-snap);
+  transition-delay: calc(var(--stagger, 0ms) + 140ms);
+}
+
+/* Boot scanline, synced with the clip wipe */
+.colab-motion .animation-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: linear-gradient(
+    to bottom,
+    transparent calc(100% - 90px),
+    rgba(241, 196, 15, 0.14) calc(100% - 3px),
+    var(--color-primary) 100%
+  );
+  opacity: 0;
+  transform: translate3d(0, -100%, 0);
+  pointer-events: none;
+}
+
+.colab-motion .service-block.is-settling .animation-stage::after {
+  animation: cmStageScan 1.1s var(--cm-snap) both;
+  animation-delay: calc(var(--stagger, 0ms) + 140ms);
+}
+
+/* ============================================
+   OFFER CARDS: tip up from below, icon pops, number slides, tags cascade,
+   one sweep of light
+   ============================================ */
+
+.colab-motion .workflow-card:not(.is-in) {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(0, 64px, 0) rotateX(16deg) scale(0.95);
+  transform-origin: 50% 100%;
+}
+
+.colab-motion .workflow-card.is-settling {
+  transition: opacity 0.8s ease, transform 1.1s var(--cm-expo);
+  transition-delay: var(--stagger, 0ms);
+}
+
+.colab-motion .workflow-card:not(.is-in) .workflow-icon {
+  opacity: 0;
+  transform: scale(0.5) rotate(-20deg);
+}
+
+.colab-motion .workflow-card.is-settling .workflow-icon {
+  transition: opacity 0.5s ease, transform 0.8s var(--cm-spring);
+  transition-delay: calc(var(--stagger, 0ms) + 260ms);
+}
+
+.colab-motion .workflow-card:not(.is-in) .workflow-number {
+  opacity: 0;
+  transform: translate3d(28px, 0, 0);
+}
+
+.colab-motion .workflow-card.is-settling .workflow-number {
+  transition: opacity 0.8s ease, transform 1s var(--cm-expo);
+  transition-delay: calc(var(--stagger, 0ms) + 320ms);
+}
+
+/* Tags: cascade on reveal instead of on page load (unseen). */
+.colab-motion .workflow-card .tag { animation: none; }
+
+.colab-motion .workflow-card:not(.is-in) .tag {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0) scale(0.85);
+}
+
+.colab-motion .workflow-card.is-settling .tag {
+  transition: opacity 0.45s ease, transform 0.6s var(--cm-spring);
+  transition-delay: calc(var(--stagger, 0ms) + 440ms);
+}
+.colab-motion .workflow-card.is-settling .tag:nth-child(2) { transition-delay: calc(var(--stagger, 0ms) + 500ms); }
+.colab-motion .workflow-card.is-settling .tag:nth-child(n + 3) { transition-delay: calc(var(--stagger, 0ms) + 560ms); }
+
+.colab-motion :is(.workflow-card, .contact-surface)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(241, 196, 15, 0.13) 50%, transparent 65%);
+  transform: translate3d(-110%, 0, 0);
+  pointer-events: none;
+}
+
+.colab-motion .workflow-card.is-settling::after {
+  animation: cmSweep 1.4s var(--cm-snap) both;
+  animation-delay: calc(var(--stagger, 0ms) + 500ms);
+}
+
+/* ============================================
+   CONTACT
+   ============================================ */
+
+.colab-motion .contact-card:not(.is-in) {
+  opacity: 0;
+  transform: translate3d(0, 44px, 0) scale(0.94);
+}
+
+.colab-motion .contact-card.is-settling {
+  transition: opacity 0.7s ease, transform 1s var(--cm-spring);
+  transition-delay: calc(var(--stagger, 0ms) + 120ms);
+}
+
+.colab-motion .contact-card:not(.is-in) .contact-icon {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) rotate(-12deg) scale(0.6);
+}
+
+.colab-motion .contact-card.is-settling .contact-icon {
+  transition: opacity 0.5s ease, transform 0.8s var(--cm-spring);
+  transition-delay: calc(var(--stagger, 0ms) + 420ms);
+}
+
+.colab-motion .contact-card.is-settling .contact-surface::after {
+  animation: cmSweep 1.3s var(--cm-snap) both;
+  animation-delay: calc(var(--stagger, 0ms) + 650ms);
+}
+
+/* ============================================
+   SCROLL SCRUBS (progressive, compositor-only)
+   ============================================ */
+
+@supports (animation-timeline: scroll()) {
+  /* Longhands on purpose: the CSS minifier folds a full `animation`
+     shorthand + `animation-timeline` into `animation: ... <timeline>`,
+     which Chrome rejects (the shorthand cannot carry a timeline), dropping
+     the whole declaration. */
+  .colab-motion .colab-progress {
+    display: block;
+    animation-name: cmProgress;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+  }
+
+  .colab-motion :is(.colab-hero, .wd-hero) { view-timeline: --cm-hero block; }
+
+  /* Hero copy lifts away faster than the page... */
+  .colab-motion :is(.colab-title, .subtitle-wrapper, .wd-hero-title, .wd-subtitle-wrapper) {
+    animation-name: cmHeroOut;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --cm-hero;
+    animation-range: exit 0% exit 90%;
+  }
+
+  .colab-motion :is(.subtitle-wrapper, .wd-subtitle-wrapper) { --cm-lift: -18vh; }
+
+  /* ...while the datacenter / browser backdrop lags behind (parallax). */
+  .colab-motion .hero-bg-scene {
+    animation-name: cmHeroDrift;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --cm-hero;
+    animation-range: exit 0% exit 100%;
+  }
+
+  .colab-motion .wd-browser {
+    animation-name: wdBrowserIn, cmBrowserDrift;
+    animation-duration: 0.7s, auto;
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1), linear;
+    animation-fill-mode: none, both;
+    animation-timeline: auto, --cm-hero;
+    animation-range: normal, exit 0% exit 100%;
+  }
+
+  .colab-motion .scroll-indicator {
+    animation-name: cmFadeOut;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --cm-hero;
+    animation-range: exit 0% exit 30%;
+  }
+
+  /* Services spine fills as the viewport centre travels down the rows */
+  .colab-motion .infra-grid::after {
+    animation-name: cmSpine;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --cp-spine;
+    animation-range: cover 50vh cover calc(100% - 50vh);
+  }
+
+  /* Each row: the stage swings in from its outer side, the info column
+     drifts against the scroll (individual properties, so they compose
+     with the reveal transforms). */
+  .colab-motion .infra-grid .service-block:nth-child(odd) { --cm-swing: -18deg; }
+  .colab-motion .infra-grid .service-block:nth-child(even) { --cm-swing: 18deg; }
+
+  .colab-motion .infra-grid .animation-stage {
+    animation-name: cmStageSwing;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 45%;
+  }
+
+  .colab-motion .infra-grid .block-header {
+    animation-name: cmInfoDrift;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+
+  /* Section grids drift against the scroll */
+  .colab-motion .service-section .bg-grid {
+    animation-name: cmGridDrift;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+}
+
+/* ---------- Narrow / touch: shorter, flatter moves ---------- */
+@media (max-width: 900px) {
+  .colab-motion .service-block:nth-child(n) { --cm-from: 0px; --cm-rot: 0deg; }
+  .colab-motion .infra-grid :is(.animation-stage, .block-header) { animation: none; }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .colab-motion .service-block:not(.is-in) .animation-stage {
+    transform: translate3d(0, 44px, 0) scale(0.97);
+  }
+
+  .colab-motion .service-block:not(.is-in) .block-header {
+    transform: translate3d(0, 20px, 0);
+  }
+
+  .colab-motion .workflow-card:not(.is-in) {
+    transform: translate3d(0, 36px, 0) scale(0.97);
+  }
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes cmProgress { to { transform: scaleX(1); } }
+
+@keyframes cmTitleScan {
+  0% { transform: translateX(-100%); opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+
+@keyframes cmStageScan {
+  0% { transform: translate3d(0, -100%, 0); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(0, 0, 0); opacity: 0; }
+}
+
+@keyframes cmSweep {
+  from { transform: translate3d(-110%, 0, 0); }
+  to { transform: translate3d(110%, 0, 0); }
+}
+
+@keyframes cmHeroOut {
+  to {
+    opacity: 0;
+    translate: 0 var(--cm-lift, -12vh);
+    scale: 0.94;
+  }
+}
+
+@keyframes cmHeroDrift {
+  to {
+    opacity: 0.35;
+    translate: 0 26vh;
+  }
+}
+
+@keyframes cmBrowserDrift {
+  to {
+    translate: 0 20vh;
+    scale: 0.92;
+  }
+}
+
+@keyframes cmFadeOut { to { opacity: 0; } }
+
+@keyframes cmSpine {
+  from { transform: translateX(-50%) scaleY(0); }
+  to { transform: translateX(-50%) scaleY(1); }
+}
+
+@keyframes cmStageSwing {
+  from { rotate: y var(--cm-swing, 0deg); scale: 0.9; }
+  to { rotate: y 0deg; scale: 1; }
+}
+
+@keyframes cmInfoDrift {
+  from { translate: 0 48px; }
+  to { translate: 0 -48px; }
+}
+
+@keyframes cmGridDrift {
+  from { transform: translate3d(0, -40px, 0) scale(1.1); }
+  to { transform: translate3d(0, 40px, 0) scale(1.1); }
+}

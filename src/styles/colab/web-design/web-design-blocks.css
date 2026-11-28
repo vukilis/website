@@ -126,14 +126,15 @@
 }
 
 .wd-perf-ring {
-  stroke-dasharray: 628.32; /* Umesto 565.48 */
+  stroke-dasharray: 628.32;
   stroke-dashoffset: 0;
   animation: wdRingBreathe 6s ease-in-out infinite;
 }
 
+/* Opacity instead of stroke-width / colour: no geometry recompute per frame */
 @keyframes wdRingBreathe {
-  0%, 100% { stroke-width: 14; stroke: #22c55e; }
-  50%      { stroke-width: 16; stroke: #4ade80; }
+  0%, 100% { opacity: 0.85; }
+  50%      { opacity: 1; }
 }
 
 /* Bright trailing dash that travels around the full ring */
@@ -143,8 +144,11 @@
   animation: wdRingTrail 5s linear infinite;
 }
 
+/* The circle's own transform attribute (rotate(-90 150 150)) is replaced by
+   the CSS animation, so the -90deg start is carried in the keyframes. */
 @keyframes wdRingTrail {
-  to { transform: rotate(-90 150 150) rotate(360deg); }
+  from { transform: rotate(-90deg); }
+  to { transform: rotate(270deg); }
 }
 
 /* Outer tick marks rotate slowly */

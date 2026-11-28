@@ -622,6 +622,9 @@
     max-width: 100%;
     transform: translate(-50%, -50%) scale(1.05);
   }
+
+  /* A filter on a moving element is re-rasterized with it on phones. */
+  .wd-cursor-marker { filter: none; }
 }
 
 /* ===== LIGHT THEME ===== */

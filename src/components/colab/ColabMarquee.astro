@@ -1,0 +1,23 @@
+---
+// Infinite skills ticker between the hero and the first section.
+// The list is rendered twice (second copy aria-hidden) so the loop is
+// seamless; the track only animates transform and pauses off-screen via the
+// ColabMotion gate, on hover, and entirely with reduced motion (it wraps).
+interface Props {
+  items: string[];
+  label: string;
+}
+
+const { items, label } = Astro.props;
+---
+
+<div class="colab-marquee" role="region" aria-label={label}>
+  <div class="colab-marquee-track">
+    <ul class="colab-marquee-list">
+      {items.map((item) => <li>{item}</li>)}
+    </ul>
+    <ul class="colab-marquee-list" aria-hidden="true">
+      {items.map((item) => <li>{item}</li>)}
+    </ul>
+  </div>
+</div>

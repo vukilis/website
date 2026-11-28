@@ -6,6 +6,11 @@ import InfrastructureSection from '../../components/colab/devops/InfrastructureS
 import OfferServices from '../../components/colab/devops/OfferServices.astro';
 import ContactMe from '../../components/colab/ContactMe.astro';
 import ColabScript from '../../components/colab/ColabScript.astro';
+import ColabMotion from '../../components/colab/ColabMotion.astro';
+import ColabMarquee from '../../components/colab/ColabMarquee.astro';
+import '../../styles/colab/page.css';
+
+const skills = ['Linux', 'Bash', 'Python', 'Docker', 'Compose', 'Terraform', 'Ansible', 'Nginx', 'IaC', 'Microservices', 'Cloud', 'Virtualization', 'Rack Installation', 'Cable Management'];
 ---
 
 <BaseLayout
@@ -16,7 +21,9 @@ import ColabScript from '../../components/colab/ColabScript.astro';
   <Navigation />
 
   <main class="colab-page" id="main-content">
+    <ColabMotion />
     <DevopsHero />
+    <ColabMarquee items={skills} label="DevOps skills" />
     <InfrastructureSection />
     <OfferServices />
     <ContactMe />

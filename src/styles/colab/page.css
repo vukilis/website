@@ -1,0 +1,542 @@
+/* ═══════════════════════════════════════════════
+   COLAB SUBPAGES — layout redesign (/colab/devops/, /colab/webdev/)
+   Everything is scoped under .colab-page so it wins over the older
+   section styles regardless of stylesheet order. Entrance / scroll motion
+   lives in motion.css (only with .colab-motion); this file is the static
+   design plus hover states, and works without JS.
+   - Hero: kicker chip, CTA pair, fade into the page.
+   - Marquee: skills ticker under the hero.
+   - Services: alternating feature rows on a gold spine with step nodes.
+   - Stages / offer cards / contact: cursor spotlight (--mx / --my, set
+     by ColabMotion on fine pointers).
+   ═══════════════════════════════════════════════ */
+
+.colab-page {
+  --cp-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --cp-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --cp-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  --cp-gold-line: rgba(241, 196, 15, 0.35);
+}
+
+[data-theme="light"] .colab-page { --cp-gold-line: rgba(107, 79, 0, 0.3); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(main.colab-page) { scroll-behavior: smooth; }
+}
+
+.colab-page .service-section { scroll-margin-top: var(--nav-height); }
+
+/* ═══════════════ HERO ═══════════════ */
+
+/* Back link: same pill as "Back to Projects" (projects/controls.css) */
+.colab-page .colab-back-link {
+  gap: 0.45rem;
+  padding: 0.45rem 0.95rem 0.45rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-card) 55%, transparent);
+  color: var(--color-accent-purple);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.colab-page .colab-back-link::before { display: none; }
+
+.colab-page .colab-back-link:hover {
+  transform: none;
+  color: var(--color-text);
+  border-color: rgba(241, 196, 15, 0.4);
+  background: rgba(241, 196, 15, 0.08);
+}
+
+[data-theme="light"] .colab-page .colab-back-link { color: var(--color-accent-purple); }
+[data-theme="light"] .colab-page .colab-back-link:hover { color: var(--color-text); }
+
+.colab-page .colab-back-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.colab-page .back-link-icon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  transition: translate 0.4s var(--cp-spring);
+}
+
+.colab-page .colab-back-link:hover .back-link-icon { translate: -3px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .colab-page .back-link-icon { transition: none; }
+}
+
+.colab-page :is(.colab-hero, .wd-hero) { --cp-kicker-delay: 0.3s; --cp-cta-delay: 0.55s; }
+.colab-page .wd-hero { --cp-kicker-delay: 0.8s; --cp-cta-delay: 1.9s; }
+
+/* Fade the hero backdrop into the page */
+.colab-page :is(.colab-hero, .wd-hero)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 26%;
+  background: linear-gradient(to bottom, transparent, var(--color-bg-dark));
+  pointer-events: none;
+}
+
+.colab-page :is(.scroll-indicator, .wd-scroll-indicator) { z-index: 2; }
+
+.colab-page .hero-kicker {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+  padding: 0.4rem 0.95rem 0.4rem 0.8rem;
+  border: 1px solid var(--cp-gold-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-card) 72%, transparent);
+  font-family: var(--cp-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  animation: cpRise 0.8s var(--cp-ease) var(--cp-kicker-delay) backwards;
+}
+
+.colab-page .hero-kicker i {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+/* Ping ring: transform / opacity only */
+.colab-page .hero-kicker i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-primary);
+  animation: cpPing 2.4s ease-out infinite;
+}
+
+.colab-page .hero-ctas {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  animation: cpRise 0.8s var(--cp-ease) var(--cp-cta-delay) backwards;
+}
+
+.colab-page .hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.35rem;
+  border: 1px solid var(--color-border-hover);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-card) 78%, transparent);
+  color: var(--color-text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    transform 0.4s var(--cp-spring),
+    border-color 0.3s ease,
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.colab-page .hero-cta:hover {
+  transform: translateY(-2px);
+  border-color: var(--cp-gold-line);
+}
+
+.colab-page .hero-cta--primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--color-primary-hover), var(--color-primary));
+  color: #1a1404;
+  box-shadow: 0 10px 28px -12px rgba(241, 196, 15, 0.7);
+}
+
+.colab-page .hero-cta--primary:hover {
+  border-color: transparent;
+  box-shadow: 0 16px 34px -12px rgba(241, 196, 15, 0.85);
+}
+
+.colab-page .hero-cta svg { transition: transform 0.4s var(--cp-spring); }
+.colab-page .hero-cta--primary:hover svg { transform: translateY(2px); }
+
+.colab-page .hero-cta:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+/* WebDev: the browser mock fills the hero centre, so the kicker sits in
+   the top row opposite the back link instead of over the mock's URL bar. */
+.colab-page .wd-hero .colab-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.colab-page .wd-hero .hero-kicker { margin-top: 1.5rem; }
+
+@media (max-width: 768px) {
+  .colab-page .wd-hero .hero-kicker { display: none; }
+}
+
+/* Short viewports: CTAs need the room the scroll hint used */
+@media (max-height: 760px) {
+  .colab-page :is(.scroll-indicator, .wd-scroll-indicator) { display: none; }
+}
+
+/* ═══════════════ MARQUEE ═══════════════ */
+
+.colab-page .colab-marquee {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  padding: 1.15rem 0;
+  border-block: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg-card) 50%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.colab-page .colab-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: cpMarquee 42s linear infinite;
+}
+
+.colab-page .colab-marquee:hover .colab-marquee-track { animation-play-state: paused; }
+
+.colab-page .colab-marquee-list {
+  display: flex;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.colab-page .colab-marquee-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.75rem;
+  padding-right: 1.75rem;
+  font-family: var(--font-heading);
+  font-size: clamp(1rem, 2.2vw, 1.4rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--color-text-dim);
+}
+
+.colab-page .colab-marquee-list li::after {
+  content: '✦';
+  font-size: 0.65em;
+  color: var(--color-primary);
+}
+
+[data-theme="light"] .colab-page .colab-marquee-list li::after { color: var(--color-accent-purple); }
+
+/* ═══════════════ SECTION HEADERS ═══════════════ */
+
+.colab-page .service-header.centered { gap: 1.1rem; }
+
+.colab-page .section-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-family: var(--cp-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.colab-page .section-kicker::before,
+.colab-page .section-kicker::after {
+  content: '';
+  width: 32px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+
+.colab-page .section-kicker::after { background: linear-gradient(90deg, currentColor, transparent); }
+
+[data-theme="light"] .colab-page .section-kicker { color: var(--color-accent-purple); }
+
+.colab-page .service-title {
+  margin: 0;
+  font-size: clamp(2.3rem, 5.5vw, 3.6rem);
+  line-height: 1.05;
+}
+
+.colab-page .service-header.centered .service-desc {
+  max-width: 560px;
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+/* ═══════════════ SERVICES: SPINE + ALTERNATING ROWS ═══════════════ */
+
+.colab-page .infra-grid {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4.5rem, 10vw, 8rem);
+  padding-block: 1.5rem;
+  counter-reset: cp-svc;
+  view-timeline: --cp-spine block;
+}
+
+/* Track + fill (the fill is scrubbed in motion.css; static = full) */
+.colab-page .infra-grid::before,
+.colab-page .infra-grid::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.colab-page .infra-grid::before {
+  background: linear-gradient(to bottom, transparent, var(--color-border-hover) 6%, var(--color-border-hover) 94%, transparent);
+}
+
+.colab-page .infra-grid::after {
+  width: 2px;
+  transform-origin: 50% 0;
+  background: linear-gradient(to bottom, transparent, var(--color-primary) 5%, var(--color-primary) 95%, transparent);
+  box-shadow: 0 0 14px var(--color-shadow);
+}
+
+.colab-page .infra-grid .service-block {
+  counter-increment: cp-svc;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(4rem, 9vw, 8rem);
+  perspective: 1600px;
+}
+
+.colab-page .infra-grid .service-block:nth-child(even) .block-header { order: 2; }
+
+/* Step node on the spine; lights up once the row is revealed */
+.colab-page .infra-grid .service-block::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--color-border-hover);
+  border-radius: 50%;
+  background: var(--color-bg-dark);
+  transition: border-color 0.5s ease, background-color 0.5s ease, box-shadow 0.5s ease;
+}
+
+.colab-page .infra-grid .service-block.is-in::before,
+.colab-page:not(.colab-motion) .infra-grid .service-block::before {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  box-shadow: 0 0 0 6px rgba(241, 196, 15, 0.14), 0 0 18px var(--color-shadow);
+}
+
+/* Info column: outlined step number, icon + title, description */
+.colab-page .infra-grid .block-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.1rem 1.2rem;
+}
+
+.colab-page .infra-grid .block-header > div { display: contents; }
+
+.colab-page .infra-grid .block-header::before {
+  content: counter(cp-svc, decimal-leading-zero);
+  grid-column: 1 / -1;
+  font-family: var(--font-heading);
+  font-size: clamp(4rem, 8vw, 6.5rem);
+  font-weight: 700;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--cp-gold-line);
+  transition: -webkit-text-stroke-color 0.4s ease;
+}
+
+.colab-page .infra-grid .service-block:hover .block-header::before { -webkit-text-stroke-color: var(--color-primary); }
+
+.colab-page .infra-grid .block-title {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  line-height: 1.15;
+}
+
+.colab-page .infra-grid .block-header .service-desc {
+  grid-column: 1 / -1;
+  max-width: 40ch;
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
+
+.colab-page .infra-grid .service-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  border-color: var(--cp-gold-line);
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
+}
+
+/* Stage: framed surface with a cursor spotlight */
+.colab-page .infra-grid .animation-stage {
+  border-radius: 20px;
+  background:
+    radial-gradient(420px circle at var(--mx, 50%) var(--my, -40%), rgba(241, 196, 15, 0.1), transparent 45%),
+    var(--color-bg-card);
+  box-shadow: 0 30px 60px -32px rgba(0, 0, 0, 0.7);
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.colab-page .infra-grid .service-block:hover .animation-stage {
+  border-color: var(--cp-gold-line);
+  box-shadow: 0 30px 60px -32px rgba(0, 0, 0, 0.7), 0 0 50px -24px var(--color-shadow);
+}
+
+[data-theme="light"] .colab-page .infra-grid .animation-stage { box-shadow: 0 24px 50px -30px rgba(0, 0, 0, 0.18); }
+
+/* Narrow: one column, spine on the left */
+@media (max-width: 900px) {
+  .colab-page .infra-grid { gap: 4rem; }
+
+  .colab-page .infra-grid::before,
+  .colab-page .infra-grid::after { left: 7px; }
+
+  .colab-page .infra-grid .service-block {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.75rem;
+    padding-left: 2.25rem;
+  }
+
+  .colab-page .infra-grid .service-block:nth-child(even) .block-header { order: 0; }
+
+  .colab-page .infra-grid .service-block::before {
+    top: 1.6rem;
+    left: 7px;
+  }
+
+  .colab-page .infra-grid .block-header::before { font-size: 3.5rem; }
+}
+
+/* ═══════════════ OFFER CARDS ═══════════════ */
+
+.colab-page .workflow-grid { gap: 1.5rem; }
+
+.colab-page .workflow-card {
+  --cp-card-bg:
+    radial-gradient(380px circle at var(--mx, 50%) var(--my, -40%), rgba(241, 196, 15, 0.09), transparent 45%),
+    linear-gradient(180deg, var(--color-bg-card), color-mix(in srgb, var(--color-bg-card) 70%, var(--color-bg-darker)));
+  padding: 2.25rem 2rem 2rem;
+  border-radius: 22px;
+  background: var(--cp-card-bg);
+  transition:
+    transform 0.5s var(--cp-spring),
+    border-color 0.3s ease,
+    box-shadow 0.4s ease;
+}
+
+.colab-page .workflow-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--cp-gold-line);
+  background: var(--cp-card-bg);
+  box-shadow: 0 26px 50px -30px rgba(0, 0, 0, 0.75), 0 0 44px -24px var(--color-shadow);
+}
+
+.colab-page .workflow-card .workflow-number {
+  top: 1.1rem;
+  right: 1.5rem;
+  font-family: var(--font-heading);
+  font-size: 4.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--cp-gold-line);
+  transition: -webkit-text-stroke-color 0.35s ease, translate 0.5s var(--cp-spring);
+}
+
+.colab-page .workflow-card:hover .workflow-number {
+  -webkit-text-stroke-color: var(--color-primary);
+  translate: 0 -3px;
+}
+
+.colab-page .workflow-card .workflow-icon {
+  border-radius: 16px;
+  transition: rotate 0.5s var(--cp-spring), scale 0.5s var(--cp-spring);
+}
+
+.colab-page .workflow-card:hover .workflow-icon {
+  rotate: -6deg;
+  scale: 1.06;
+}
+
+.colab-page .workflow-card .workflow-title { font-size: 1.35rem; }
+
+/* ═══════════════ KEYFRAMES ═══════════════ */
+
+@keyframes cpRise {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes cpPing {
+  0% { transform: scale(1); opacity: 0.9; }
+  80%, 100% { transform: scale(2.8); opacity: 0; }
+}
+
+@keyframes cpMarquee { to { transform: translate3d(-50%, 0, 0); } }
+
+/* ═══════════════ REDUCED MOTION ═══════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  .colab-page :is(.hero-kicker, .hero-ctas),
+  .colab-page .hero-kicker i::after { animation: none; }
+
+  .colab-page .colab-marquee-track {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    animation: none;
+  }
+
+  .colab-page .colab-marquee { -webkit-mask-image: none; mask-image: none; }
+  .colab-page .colab-marquee-list:last-child { display: none; }
+  .colab-page .colab-marquee-list { flex-wrap: wrap; justify-content: center; row-gap: 0.5rem; }
+
+  .colab-page .workflow-card,
+  .colab-page .workflow-card :is(.workflow-number, .workflow-icon) { transition: border-color 0.3s ease; }
+}

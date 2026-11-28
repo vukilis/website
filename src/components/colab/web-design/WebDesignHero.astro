@@ -1,14 +1,14 @@
 ---
-import Icon from '../../other/Icon.astro';
 import '../../../styles/colab/web-design/web-design-hero.css';
 ---
 
 <section class="wd-hero">
   <div class="colab-hero-top">
     <a href="/colab/" class="colab-back-link">
-      <Icon name="arrow-left" />
+      <svg class="back-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
       Back to Colab
     </a>
+    <span class="hero-kicker"><i aria-hidden="true"></i>Frontend · Design · Deploy</span>
   </div>
 
   <div class="wd-hero-content">
@@ -119,6 +119,13 @@ import '../../../styles/colab/web-design/web-design-hero.css';
       <p class="wd-hero-subtitle">
         Building modern frontend experiences that connect great design with real-world business needs
       </p>
+    </div>
+    <div class="hero-ctas">
+      <a href="#services" class="hero-cta hero-cta--primary">
+        Explore services
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+      </a>
+      <a href="#contact" class="hero-cta">Get in touch</a>
     </div>
   </div>
 

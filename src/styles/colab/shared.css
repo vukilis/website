@@ -5,18 +5,15 @@
 }
 
 /* ===== SERVICE SECTIONS ===== */
+/* Entrances are per element now (ColabMotion.astro + motion.css); the
+   section itself is always visible, also without JS. */
 .service-section {
   position: relative;
   padding: 6rem 2rem;
+  /* clip, not hidden: `hidden` makes the section a scroll container, which
+     freezes every scroll-driven (view()) animation inside it. */
   overflow: hidden;
-  opacity: 0;
-  transform: translateY(30px);
-  transition: opacity 0.8s ease-out, transform 0.8s ease-out;
-}
-
-.service-section.visible {
-  opacity: 1;
-  transform: translateY(0);
+  overflow: clip;
 }
 
 .section-bg {
@@ -24,6 +21,7 @@
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+  overflow: clip;
 }
 
 .bg-grid {
@@ -57,6 +55,7 @@
   text-align: center;
   justify-content: center;
 }
+
 
 .service-header.centered .service-desc {
   max-width: 600px;

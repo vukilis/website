@@ -6,6 +6,11 @@ import WebDesignSection from '../../components/colab/web-design/WebDesignSection
 import WebDesignOfferServices from '../../components/colab/web-design/WebDesignOfferServices.astro';
 import ContactMe from '../../components/colab/ContactMe.astro';
 import ColabScript from '../../components/colab/ColabScript.astro';
+import ColabMotion from '../../components/colab/ColabMotion.astro';
+import ColabMarquee from '../../components/colab/ColabMarquee.astro';
+import '../../styles/colab/page.css';
+
+const skills = ['Page Templates', 'Components', 'Responsive Layout', 'Modern Coding', 'Performance', 'Accessibility', 'Landing Pages', 'Portfolios', 'Dashboards', 'Staging Link', 'Iterations', 'Frontend Deploy', 'Server Setup', 'Ongoing Support'];
 ---
 
 <BaseLayout
@@ -16,7 +21,9 @@ import ColabScript from '../../components/colab/ColabScript.astro';
   <Navigation />
 
   <main class="colab-page" id="main-content">
+    <ColabMotion />
     <WebHero />
+    <ColabMarquee items={skills} label="Web development skills" />
     <WebDesignSection />
     <WebDesignOfferServices />
     <ContactMe />

@@ -1,0 +1,177 @@
+---
+// Scroll motion + animation gating for /colab/devops/ and /colab/webdev/.
+// Render as the FIRST child of the page <main> (it arms the state before the
+// sections are parsed, so nothing flashes visible and then hides).
+//
+// - Reveals: section headers, service blocks, offer cards and the contact
+//   card get `.is-in` (+ `.is-settling` while the entrance runs) as they
+//   enter. Progressive: without JS or with reduced motion the page is static.
+// - Scrubbed effects (hero parallax, progress bar, grid drift) are CSS
+//   scroll-driven animations in motion.css.
+// - Performance gate: every animation stage and the hero only run their
+//   CSS / SMIL loops while near the viewport (`.is-onscreen`); off-screen
+//   they are paused, so one-shot "build" sequences also wait until seen.
+import '../../styles/colab/motion.css';
+---
+
+<div class="colab-progress" aria-hidden="true"></div>
+<script is:inline>
+  (function () {
+    var s = document.currentScript;
+    var page = s && s.closest('main');
+    if (!page || !('IntersectionObserver' in window)) return;
+    // Pausing off-screen loops is always safe, motion or not.
+    page.classList.add('colab-gate');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      page.classList.add('colab-motion');
+      // First visit: hold the intro behind the site loader (same check as
+      // ProjectsMotion / Hero.astro).
+      var loader = document.getElementById('app-loader');
+      if (loader && !loader.classList.contains('loaded') && !document.documentElement.classList.contains('app-ready')) {
+        page.classList.add('cm-hold');
+        var release = function () {
+          if (!page.classList.contains('cm-hold')) return;
+          page.classList.remove('cm-hold');
+          document.dispatchEvent(new CustomEvent('colab:release'));
+        };
+        document.addEventListener('app:ready', release, { once: true });
+        setTimeout(release, 2800);
+      }
+    }
+    // Watchdog: if the controller never runs, drop every hidden / paused state.
+    setTimeout(function () {
+      if (!page.hasAttribute('data-colab-live')) page.classList.remove('colab-gate', 'colab-motion', 'cm-hold');
+    }, 5000);
+  })();
+</script>
+
+<script>
+  const REVEAL_SELECTOR = '.service-header, .service-block, .workflow-card, .contact-card';
+  const GATE_SELECTOR = '.animation-stage, .colab-hero, .wd-hero, .colab-marquee, .contact-panel';
+  const SPOT_SELECTOR = '.animation-stage, .workflow-card, .contact-panel';
+  const STAGGER_MS = 120;
+  const MAX_STAGGER_STEPS = 4;
+  const SETTLE_MS = 1700;
+
+  let revealObserver: IntersectionObserver | null = null;
+  let gateObserver: IntersectionObserver | null = null;
+
+  const setSmil = (el: Element, running: boolean) => {
+    el.querySelectorAll<SVGSVGElement>('svg').forEach((svg) => {
+      if (!svg.querySelector('animate, animateMotion, animateTransform')) return;
+      if (running) svg.unpauseAnimations();
+      else svg.pauseAnimations();
+    });
+  };
+
+  const reveal = (el: HTMLElement, delay: number) => {
+    el.style.setProperty('--stagger', `${Math.round(delay)}ms`);
+    el.classList.add('is-in', 'is-settling');
+    // The long entrance transitions only live while settling, so hover
+    // transitions are untouched afterwards.
+    window.setTimeout(() => {
+      el.classList.remove('is-settling');
+      el.style.removeProperty('--stagger');
+    }, delay + SETTLE_MS);
+  };
+
+  const observeReveals = (page: HTMLElement) => {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        const entering = entries
+          .filter((e) => e.isIntersecting)
+          .sort(
+            (a, b) =>
+              a.boundingClientRect.top - b.boundingClientRect.top ||
+              a.boundingClientRect.left - b.boundingClientRect.left
+          );
+        entering.forEach((entry, i) => {
+          reveal(entry.target as HTMLElement, Math.min(i, MAX_STAGGER_STEPS) * STAGGER_MS);
+          revealObserver?.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.18, rootMargin: '0px 0px -6% 0px' }
+    );
+    page.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach((el) => {
+      if (!el.classList.contains('is-in')) revealObserver?.observe(el);
+    });
+  };
+
+  const observeGate = (page: HTMLElement) => {
+    const targets = page.querySelectorAll<HTMLElement>(GATE_SELECTOR);
+    // Start SMIL paused; the observer resumes whatever is on screen.
+    targets.forEach((el) => setSmil(el, false));
+    gateObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const el = entry.target as HTMLElement;
+          el.classList.toggle('is-onscreen', entry.isIntersecting);
+          setSmil(el, entry.isIntersecting && !document.hidden);
+        });
+      },
+      { rootMargin: '120px 0px' }
+    );
+    targets.forEach((el) => gateObserver?.observe(el));
+  };
+
+  // Cursor spotlight (--mx / --my in px) for stages, offer cards and the
+  // contact panel. Fine pointers only; one rect read + two custom property
+  // writes per frame for the hovered surface.
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  let spotFrame = 0;
+  let spotEvent: PointerEvent | null = null;
+
+  const applySpot = () => {
+    spotFrame = 0;
+    const e = spotEvent;
+    if (!e || !(e.target instanceof Element)) return;
+    const el = e.target.closest<HTMLElement>(SPOT_SELECTOR);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`);
+    el.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`);
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse' || !finePointer.matches) return;
+    spotEvent = e;
+    if (!spotFrame) spotFrame = requestAnimationFrame(applySpot);
+  };
+
+  const bindSpotlight = (page: HTMLElement) => {
+    if (page.dataset.spotBound) return;
+    page.dataset.spotBound = 'true';
+    page.addEventListener('pointermove', onPointerMove, { passive: true });
+  };
+
+  const onVisibility = () => {
+    document.querySelectorAll<HTMLElement>('main.colab-gate .is-onscreen').forEach((el) => setSmil(el, !document.hidden));
+  };
+
+  const disconnectAll = () => {
+    revealObserver?.disconnect();
+    gateObserver?.disconnect();
+    revealObserver = null;
+    gateObserver = null;
+  };
+
+  const init = () => {
+    disconnectAll();
+    const page = document.querySelector<HTMLElement>('main.colab-gate');
+    if (!page) return;
+    page.setAttribute('data-colab-live', '');
+    observeGate(page);
+    bindSpotlight(page);
+
+    if (!page.classList.contains('colab-motion')) return;
+    if (page.classList.contains('cm-hold')) {
+      document.addEventListener('colab:release', () => requestAnimationFrame(() => observeReveals(page)), { once: true });
+    } else {
+      observeReveals(page);
+    }
+  };
+
+  document.addEventListener('visibilitychange', onVisibility);
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', disconnectAll);
+</script>

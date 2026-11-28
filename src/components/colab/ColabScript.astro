@@ -3,8 +3,8 @@
 
 <script>
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let observer = null;
-  let typewriterTimeout = null;
+  let observer: IntersectionObserver | null = null;
+  let typewriterTimeout: ReturnType<typeof setTimeout> | null = null;
 
   function resetHeroState() {
     const typedTextEl = document.getElementById('typed-text');
@@ -20,6 +20,9 @@
 
     document.querySelectorAll('.phys-unit.mounted').forEach(unit => {
       unit.classList.remove('mounted');
+    });
+    document.querySelectorAll('.physical-animation.is-mounted').forEach(stage => {
+      stage.classList.remove('is-mounted');
     });
   }
 
@@ -55,6 +58,7 @@
 
     const typedTextEl = document.getElementById('typed-text');
     if (typedTextEl) {
+      const typed: HTMLElement = typedTextEl;
       const commands = [
         "terraform apply colab",
         'git push "vuk.lekic@vukilis.com"',
@@ -66,11 +70,18 @@
       let charIndex = 0;
       let isDeleting = false;
 
+      const heroEl = typed.closest('.colab-hero');
+
       function typeLoop() {
-        const currentCmd = commands[cmdIndex];
+        // ColabMotion marks the hero on/off screen: idle while it is away.
+        if (heroEl && heroEl.closest('.colab-gate') && !heroEl.classList.contains('is-onscreen')) {
+          typewriterTimeout = setTimeout(typeLoop, 600);
+          return;
+        }
+        const currentCmd = commands[cmdIndex] ?? '';
 
         if (!isDeleting) {
-          typedTextEl.textContent = currentCmd.slice(0, charIndex + 1);
+          typed.textContent = currentCmd.slice(0, charIndex + 1);
           charIndex++;
 
           if (charIndex === currentCmd.length) {
@@ -80,7 +91,7 @@
           }
           typewriterTimeout = setTimeout(typeLoop, 70);
         } else {
-          typedTextEl.textContent = currentCmd.slice(0, charIndex - 1);
+          typed.textContent = currentCmd.slice(0, charIndex - 1);
           charIndex--;
 
           if (charIndex === 0) {
@@ -97,31 +108,44 @@
     }
 
     const observerOptions = {
-      threshold: 0.1
+      threshold: 0.35
     };
 
-    observer = new IntersectionObserver((entries) => {
+    // The rack used to mount when the (tall) services section first showed
+    // 10%, i.e. long before the physical block itself was on screen. Mount
+    // when the rack is actually visible so the sequence is seen.
+    function mountRack(rack: Element) {
+      const stage = rack.closest('.physical-animation');
+      if (!stage || stage.classList.contains('is-mounted')) return;
+      stage.classList.add('is-mounted');
+      const units = rack.querySelectorAll('.phys-unit');
+      if (prefersReducedMotion) {
+        units.forEach(unit => unit.classList.add('mounted'));
+        return;
+      }
+      units.forEach(unit => {
+        const delay = parseInt(unit.getAttribute('data-delay') || '0', 10);
+        setTimeout(() => {
+          unit.classList.add('mounted');
+        }, 250 + delay);
+      });
+    }
+
+    const io = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
-        if (entry.isIntersecting) {
+        if (!entry.isIntersecting) return;
+        if (entry.target.classList.contains('phys-rack')) {
+          mountRack(entry.target);
+        } else {
           entry.target.classList.add('visible');
-
-          if (entry.target.id === 'services' && !entry.target.dataset.animated) {
-            entry.target.dataset.animated = 'true';
-
-            const units = entry.target.querySelectorAll('.phys-unit');
-            units.forEach(unit => {
-              const delay = parseInt(unit.getAttribute('data-delay') || '0', 10);
-              setTimeout(() => {
-                unit.classList.add('mounted');
-              }, delay);
-            });
-          }
         }
+        io.unobserve(entry.target);
       });
     }, observerOptions);
+    observer = io;
 
-    document.querySelectorAll('.service-section').forEach(section => {
-      observer.observe(section);
+    document.querySelectorAll('.service-section, .phys-rack').forEach(el => {
+      io.observe(el);
     });
   }
 
@@ -145,6 +169,27 @@
 
     const ledColors = ['blue', 'green', 'cyan', 'orange'];
 
+    // Every independently animated light is its own compositor layer. The
+    // old scene animated ~250 of them (all LEDs, bay LEDs, active ports);
+    // only a budgeted, random subset blinks now, the rest glow steadily.
+    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    const lowPower =
+      nav.connection?.saveData === true ||
+      (nav.deviceMemory ?? 8) <= 4 ||
+      (navigator.hardwareConcurrency ?? 8) <= 4;
+    let blinkBudget = isSmallScreen ? 8 : 32;
+    let screenBudget = isSmallScreen ? 2 : 8;
+    if (lowPower) {
+      blinkBudget = Math.round(blinkBudget / 2);
+      screenBudget = Math.round(screenBudget / 2);
+    }
+    const maybeBlink = (el: HTMLElement, chance: number) => {
+      if (blinkBudget <= 0 || Math.random() > chance) return;
+      blinkBudget--;
+      el.classList.add('blink');
+      el.style.animationDelay = `${(Math.random() * 4).toFixed(2)}s`;
+    };
+
     function createServerUnit() {
       const unit = document.createElement('div');
       unit.className = 'bg-rack-unit';
@@ -155,12 +200,13 @@
       for (let j = 0; j < ledCount; j++) {
         const led = document.createElement('div');
         led.className = `bg-led ${ledColors[Math.floor(Math.random() * ledColors.length)]}`;
-        led.style.animationDelay = `${Math.random() * 4}s`;
+        maybeBlink(led, 0.35);
         unit.appendChild(led);
       }
 
       const bayType = Math.random();
-      if (bayType > 0.7) {
+      if (bayType > 0.7 && screenBudget > 0) {
+        screenBudget--;
         const screen = document.createElement('div');
         screen.className = 'bg-rack-screen';
         screen.style.animationDuration = `${15 + Math.random() * 10}s`;
@@ -173,6 +219,7 @@
         for (let j = 0; j < bayCount; j++) {
           const slot = document.createElement('div');
           slot.className = 'bay-slot';
+          maybeBlink(slot, 0.12);
           bayFrag.appendChild(slot);
         }
         bays.appendChild(bayFrag);
@@ -195,7 +242,10 @@
       for (let j = 0; j < portCount; j++) {
         const port = document.createElement('div');
         port.className = 'switch-port';
-        if (Math.random() > 0.6) port.classList.add('active');
+        if (Math.random() > 0.6) {
+          port.classList.add('active');
+          maybeBlink(port, 0.15);
+        }
         portFrag.appendChild(port);
       }
       ports.appendChild(portFrag);
@@ -239,10 +289,10 @@
       const rack = document.createElement('div');
       rack.className = 'bg-rack';
       rack.style.left = pos.left;
-      rack.style.setProperty('--rack-scale', pos.scale);
-      rack.style.opacity = pos.opacity;
+      rack.style.setProperty('--rack-scale', String(pos.scale));
+      rack.style.opacity = String(pos.opacity);
       rack.style.animationDelay = pos.delay;
-      rack.style.zIndex = pos.zIndex || 1;
+      rack.style.zIndex = String(pos.zIndex || 1);
 
       const unitCount = isSmallScreen
         ? Math.floor(Math.random() * 4) + 8
