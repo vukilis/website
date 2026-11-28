@@ -288,7 +288,8 @@
 .s-preview[style*="--steam-status: playing"] { --steam-color: var(--steam-playing); --steam-color-glow: rgba(255, 0, 255, 0.6); }
 
 /* Radar: concentric rings + a rotating sweep around the avatar */
-.s-radar { position: absolute; top: calc(50% - 0.8rem); left: 50%; width: 190px; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; z-index: 0; }
+.s-beacon { position: relative; display: inline-grid; place-items: center; flex-shrink: 0; }
+.s-radar { position: absolute; top: 50%; left: 50%; width: 190px; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; z-index: 0; }
 .s-radar > span { position: absolute; inset: 0; margin: auto; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--steam-color) 22%, transparent); }
 .s-radar > span:nth-child(2) { inset: 18%; }
 .s-radar > span:nth-child(3) { inset: 36%; }
@@ -442,3 +443,242 @@
 [data-theme="light"] .s-preview[style*="--steam-status: trading"] { --steam-color-glow: rgba(3, 105, 161, 0.45); }
 [data-theme="light"] .s-preview[style*="--steam-status: playing"] { --steam-color-glow: rgba(190, 24, 93, 0.45); }
 [data-theme="light"] .s-preview[style*="--steam-status: offline"] { --steam-color-glow: rgba(82, 82, 82, 0.4); }
+
+/* ============================================
+   DEEP-SPACE BACKDROP (.nms-sky)
+   Static still life by default: three tiled star fields, a nebula, a
+   ringed planet and a moon, faded out over long section edges so it blends
+   into the shared page wash (about/page.css). Loops (twinkle, nebula drift, planet
+   spin, comets) only run under .about-motion; scroll parallax lives in
+   about/motion.css. Every animated property is transform / translate /
+   opacity, so nothing repaints while it moves.
+   ============================================ */
+.nms-sky {
+  --nms-star: rgba(255, 255, 255, 0.85);
+  --nms-star-t: rgba(94, 234, 212, 0.85);
+  --nms-star-g: rgba(241, 196, 15, 0.8);
+  --nms-neb-a: rgba(0, 212, 170, 0.16);
+  --nms-neb-b: color-mix(in srgb, var(--color-accent-purple, #8b5cf6) 16%, transparent);
+  position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent);
+}
+
+/* Layers are taller than the section so the scroll drift never shows an edge. */
+.nms-layer { position: absolute; inset: -30% 0; }
+.nms-layer > * { position: absolute; inset: 0; }
+
+.nms-stars-far {
+  background-image:
+    radial-gradient(circle at 23px 41px, var(--nms-star) 0.7px, transparent 1.3px),
+    radial-gradient(circle at 97px 12px, var(--nms-star) 0.7px, transparent 1.3px),
+    radial-gradient(circle at 151px 88px, var(--nms-star) 0.7px, transparent 1.3px),
+    radial-gradient(circle at 61px 133px, var(--nms-star) 0.7px, transparent 1.3px),
+    radial-gradient(circle at 128px 170px, var(--nms-star-t) 0.7px, transparent 1.3px),
+    radial-gradient(circle at 9px 177px, var(--nms-star) 0.7px, transparent 1.3px),
+    radial-gradient(circle at 176px 140px, var(--nms-star) 0.7px, transparent 1.3px);
+  background-size: 190px 190px;
+  opacity: 0.55;
+}
+.nms-stars-mid {
+  background-image:
+    radial-gradient(circle at 41px 63px, var(--nms-star) 1px, transparent 1.7px),
+    radial-gradient(circle at 203px 29px, var(--nms-star-t) 1px, transparent 1.7px),
+    radial-gradient(circle at 131px 181px, var(--nms-star) 1px, transparent 1.7px),
+    radial-gradient(circle at 259px 227px, var(--nms-star-g) 1.1px, transparent 1.8px),
+    radial-gradient(circle at 77px 254px, var(--nms-star) 1px, transparent 1.7px),
+    radial-gradient(circle at 233px 132px, var(--nms-star) 1px, transparent 1.7px);
+  background-size: 290px 290px;
+  opacity: 0.6;
+}
+.nms-stars-near {
+  background-image:
+    radial-gradient(circle at 87px 121px, var(--nms-star) 1.4px, color-mix(in srgb, var(--nms-star) 25%, transparent) 2.4px, transparent 5px),
+    radial-gradient(circle at 341px 57px, var(--nms-star-t) 1.4px, color-mix(in srgb, var(--nms-star-t) 25%, transparent) 2.4px, transparent 5px),
+    radial-gradient(circle at 263px 389px, var(--nms-star-g) 1.5px, color-mix(in srgb, var(--nms-star-g) 25%, transparent) 2.6px, transparent 5.5px),
+    radial-gradient(circle at 431px 297px, var(--nms-star) 1.4px, color-mix(in srgb, var(--nms-star) 25%, transparent) 2.4px, transparent 5px);
+  background-size: 470px 470px;
+  opacity: 0.7;
+}
+
+.nms-nebula { border-radius: 50%; }
+.nms-layer-neb > .nms-nebula-a {
+  inset: auto; top: 18%; left: -18%; width: 75vmax; aspect-ratio: 1;
+  background: radial-gradient(closest-side, var(--nms-neb-a), transparent);
+}
+.nms-layer-neb > .nms-nebula-b {
+  inset: auto; bottom: 14%; right: -22%; width: 70vmax; aspect-ratio: 1;
+  background: radial-gradient(closest-side, var(--nms-neb-b), transparent);
+}
+
+/* Planet: base sphere, a surface texture sliding inside it (one tile per
+   cycle, so the loop is seamless), terminator shading on top. The ring is
+   split in two so its back half passes behind the body.
+   The wrap sits outside the edge-faded .nms-sky and the section clips, so
+   its top keeps room for the glow (~60px) plus the float and pointer
+   lift: otherwise the glow is cut into a hard line at the section seam.
+   The scroll drift (motion.css) only ever moves it down for the same
+   reason. */
+.nms-planet-wrap {
+  position: absolute; top: max(7%, 7rem); right: 4%; z-index: 3; width: clamp(110px, 15vw, 230px); aspect-ratio: 1;
+  pointer-events: none;
+}
+.nms-planet { position: absolute; inset: 0; }
+.nms-planet-body {
+  position: absolute; inset: 0; z-index: 1; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 32% 30%, #8ff7e2 0%, #14b8a6 22%, #0f5c55 52%, #06201f 82%);
+  box-shadow: 0 0 60px -12px rgba(0, 212, 170, 0.5);
+  opacity: 0.85;
+}
+.nms-planet-surface {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 200%;
+  background-image:
+    radial-gradient(ellipse 30% 9% at 22% 28%, rgba(255, 255, 255, 0.16), transparent 70%),
+    radial-gradient(ellipse 26% 8% at 70% 46%, rgba(0, 0, 0, 0.28), transparent 70%),
+    radial-gradient(ellipse 40% 7% at 45% 66%, rgba(241, 196, 15, 0.16), transparent 70%),
+    radial-gradient(ellipse 22% 6% at 85% 80%, rgba(255, 255, 255, 0.1), transparent 70%);
+  background-size: 50% 100%;
+}
+.nms-planet-body::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, transparent 38%, rgba(0, 0, 0, 0.6) 78%);
+}
+.nms-planet-ring {
+  position: absolute; left: 50%; top: 50%; width: 175%; height: 40%;
+  translate: -50% -50%; rotate: -18deg; border-radius: 50%;
+  border: 2px solid rgba(241, 196, 15, 0.5);
+  box-shadow: 0 0 14px rgba(241, 196, 15, 0.22), inset 0 0 10px rgba(241, 196, 15, 0.16);
+}
+.nms-planet-ring::before {
+  content: ''; position: absolute; inset: 12% 7%; border-radius: 50%;
+  border: 1px solid rgba(94, 234, 212, 0.35);
+}
+.nms-planet-ring-back { z-index: 0; }
+/* clip-path is in the ring's own (pre-rotation) box: keep its near half. */
+.nms-planet-ring-front { z-index: 2; clip-path: inset(50% -2px -2px -2px); }
+
+.nms-moon-wrap { position: absolute; top: 64%; left: 5%; width: clamp(26px, 3.2vw, 48px); aspect-ratio: 1; }
+.nms-moon {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fdf6d8 0%, #c9b98a 40%, #5b5136 80%);
+  box-shadow: 0 0 26px -4px rgba(241, 196, 15, 0.35);
+  opacity: 0.7;
+}
+
+/* Shooting stars exist only while the motion system runs. */
+.nms-comets { display: none; }
+
+@media (max-width: 768px) {
+  /* Planet is desktop scenery (its waypoints only exist >= 1025px); on
+     phones it just crowds the header and adds animated layers. */
+  .nms-planet-wrap { display: none; }
+  .nms-moon-wrap { top: auto; bottom: 6%; left: 4%; }
+  .nms-layer-near { display: none; }
+}
+
+/* ---------- Waypoints (desktop) ----------
+   Fixed 220px planet so beacons, routes and labels share one px grid.
+   Each link is static: its dot, route and label position against the
+   planet, and hovering any of them hovers the link. Labels sit on an
+   arc round the left limb (lx from the frontmatter). The route svg maps
+   1:1 onto planet px, reaching 220px out to the left. */
+.nms-wps { display: none; }
+
+@media (min-width: 1025px) {
+  .nms-planet-wrap { width: 220px; }
+  .nms-planet-body { pointer-events: auto; }
+
+  .nms-wps { display: block; list-style: none; margin: 0; padding: 0; }
+  .nms-wp { color: inherit; text-decoration: none; }
+  .nms-wp:focus-visible { outline: none; }
+
+  /* Bridge from the planet to the label column, live only while open, so
+     the pointer can travel to a label without the fan collapsing. */
+  .nms-planet::before {
+    content: ''; position: absolute; top: 0; right: 100%; width: 220px; height: 280px;
+  }
+  .nms-planet:is(:hover, :focus-within)::before { pointer-events: auto; }
+
+  .nms-route {
+    position: absolute; left: -220px; top: 0; width: 440px; height: 280px; z-index: 3;
+    overflow: visible; pointer-events: none;
+  }
+  .nms-route path {
+    fill: none; stroke: #f1c40f; stroke-width: 1.5; stroke-linecap: round;
+    stroke-dasharray: 1; stroke-dashoffset: 1;
+    opacity: 0;
+    transition: stroke-dashoffset 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.3s ease, stroke 0.3s ease;
+  }
+  .nms-route circle { fill: #f1c40f; opacity: 0; transition: opacity 0.3s ease; }
+
+  .nms-wp-dot {
+    position: absolute; z-index: 4; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+    background: #f1c40f; box-shadow: 0 0 0 2px rgba(6, 32, 31, 0.7), 0 0 10px rgba(241, 196, 15, 0.8);
+    pointer-events: auto; cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease;
+  }
+  /* Hit area bigger than the dot */
+  .nms-wp-dot::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+  .nms-wp-dot::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    border: 1px solid #f1c40f; opacity: 0;
+  }
+
+  .nms-wp-label {
+    position: absolute; z-index: 4;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem;
+    padding: 0.35rem 0.7rem; border-radius: 0.5rem; white-space: nowrap;
+    background: var(--color-bg-overlay-heavy); border: 1px solid var(--color-border);
+    box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+    translate: -6px -50%;
+    opacity: 0; pointer-events: none;
+    /* Hide a beat late, so a quick pass between beacons does not flicker. */
+    transition: opacity 0.25s ease 0.2s, translate 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.2s, border-color 0.3s ease;
+  }
+  .nms-wp-path { font-family: var(--font-mono, monospace); font-size: 0.8rem; font-weight: 700; color: var(--color-text-secondary); transition: color 0.3s ease; }
+  .nms-wp-desc { font-size: 0.7rem; letter-spacing: 0.04em; color: var(--color-text-muted); }
+
+  /* Fan open: every route draws, labels surface dimmed. */
+  .nms-planet:is(:hover, :focus-within) .nms-route path { stroke-dashoffset: 0; opacity: 0.35; }
+  .nms-planet:is(:hover, :focus-within) .nms-route circle { opacity: 0.45; }
+  /* Opaque even when dimmed (only the ink dims), so nothing behind shows through. */
+  .nms-planet:is(:hover, :focus-within) .nms-wp-label {
+    opacity: 1; translate: 0 -50%; pointer-events: auto;
+    transition-delay: 0.35s, 0.35s, 0s;
+  }
+
+  /* The beacon under the pointer (or keyboard focus) lights its route. */
+  .nms-wp:is(:hover, :focus-visible) .nms-route path { opacity: 1; stroke: #00d4aa; filter: drop-shadow(0 0 4px #00d4aa); }
+  .nms-wp:is(:hover, :focus-visible) .nms-route circle { opacity: 1; fill: #00d4aa; }
+  .nms-wp:is(:hover, :focus-visible) .nms-wp-dot { transform: scale(1.5); background: #00d4aa; }
+  .nms-wp:is(:hover, :focus-visible) .nms-wp-label {
+    opacity: 1; border-color: #00d4aa; transition-delay: 0s;
+  }
+  .nms-wp:is(:hover, :focus-visible) .nms-wp-path { color: #00d4aa; }
+  .nms-wp:focus-visible .nms-wp-dot { box-shadow: 0 0 0 2px var(--color-bg-dark), 0 0 0 4px #00d4aa; }
+  .nms-wp:focus-visible .nms-wp-label { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+  [data-theme="light"] .nms-wp:is(:hover, :focus-visible) .nms-wp-path { color: #00897b; }
+  [data-theme="light"] .nms-route path { stroke: #a87c00; }
+  [data-theme="light"] .nms-route circle { fill: #a87c00; }
+  [data-theme="light"] .nms-wp:is(:hover, :focus-visible) .nms-route path { stroke: #00897b; filter: none; }
+  [data-theme="light"] .nms-wp:is(:hover, :focus-visible) .nms-route circle { fill: #00897b; }
+  [data-theme="light"] .nms-wp-dot { background: #d4a80e; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8); }
+  [data-theme="light"] .nms-wp:is(:hover, :focus-visible) :is(.nms-wp-dot, .nms-wp-label) { border-color: #00897b; }
+  [data-theme="light"] .nms-wp:is(:hover, :focus-visible) .nms-wp-dot { background: #00897b; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nms-route path, .nms-route circle, .nms-wp-dot, .nms-wp-label { transition: none !important; }
+}
+
+[data-theme="light"] .nms-sky {
+  --nms-star: rgba(60, 52, 30, 0.45);
+  --nms-star-t: rgba(0, 137, 123, 0.6);
+  --nms-star-g: rgba(168, 124, 0, 0.6);
+  --nms-neb-a: rgba(0, 137, 123, 0.1);
+  --nms-neb-b: rgba(212, 168, 14, 0.12);
+}
+[data-theme="light"] .nms-planet-body { opacity: 0.7; box-shadow: 0 0 50px -14px rgba(0, 137, 123, 0.45); }
+[data-theme="light"] .nms-planet-ring { border-color: rgba(168, 124, 0, 0.55); box-shadow: none; }
+[data-theme="light"] .nms-moon { opacity: 0.55; box-shadow: none; }

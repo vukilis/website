@@ -1,0 +1,52 @@
+---
+// Pointer parallax for every /about/ section backdrop (vendetta roses,
+// universe sky, arcade horizon). Fine pointers only, no reduced motion.
+// Writes --px / --py (-1..1) once per frame on each `[data-ab-parallax]`
+// section that is on screen; the layers turn them into `translate`
+// (compositor only). Scroll parallax is CSS scroll-driven (motion.css and
+// the section stylesheets).
+---
+
+<script>
+  let abort: AbortController | null = null;
+
+  const init = () => {
+    abort?.abort();
+    abort = null;
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-ab-parallax]'));
+    if (!sections.length) return;
+    if (!matchMedia('(pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    abort = new AbortController();
+    let frame = 0;
+    let px = 0;
+    let py = 0;
+
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        px = (e.clientX / window.innerWidth) * 2 - 1;
+        py = (e.clientY / window.innerHeight) * 2 - 1;
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          const vh = window.innerHeight;
+          for (const s of sections) {
+            // Skip sections that are off screen.
+            const r = s.getBoundingClientRect();
+            if (r.bottom < 0 || r.top > vh) continue;
+            s.style.setProperty('--px', px.toFixed(3));
+            s.style.setProperty('--py', py.toFixed(3));
+          }
+        });
+      },
+      { passive: true, signal: abort.signal },
+    );
+  };
+
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', () => {
+    abort?.abort();
+    abort = null;
+  });
+</script>

@@ -1,9 +1,79 @@
 ---
 import '../../styles/about/NomansskySection.css';
 import TiltCards from '../other/TiltCards.astro';
+
+// Shooting stars: t / l = start (%), d = cycle (s), w = delay (s),
+// len = travel (px), a = heading (deg). Each streaks once per cycle.
+// Planet waypoints (desktop). x / y = beacon on the 220px planet, ly =
+// height of its label. Labels hug the planet's left limb in an arc
+// (lx follows the circle), fanned top to bottom so routes never tangle.
+const R = 110;
+const waypoints = [
+  { href: '/blog/', path: '~/blog', desc: 'Technical posts', x: 70, y: 62, ly: 18 },
+  { href: '/projects/', path: '~/projects', desc: 'IT · design · music', x: 140, y: 52, ly: 66 },
+  { href: '/homelab/', path: '~/homelab', desc: 'Status & devices', x: 96, y: 112, ly: 114 },
+  { href: '/yerbamate/', path: '~/yerbamate', desc: 'Mate reviews', x: 158, y: 140, ly: 162 },
+  { href: '/colab/', path: '~/colab', desc: 'Work with me', x: 82, y: 170, ly: 210 },
+].map((w) => ({ ...w, lx: Math.round(R - Math.sqrt(Math.max(0, R * R - (w.ly - R) ** 2)) - 22) }));
+// Leaves the beacon horizontally, eases into the label from the right.
+const route = (w: (typeof waypoints)[number]) =>
+  `M${w.x} ${w.y} C${w.x - 60} ${w.y}, ${w.lx + 40} ${w.ly}, ${w.lx} ${w.ly}`;
+
+const comets = [
+  { t: 8, l: 18, d: 13, w: -2, len: 520, a: 24 },
+  { t: 22, l: 58, d: 19, w: -11, len: 420, a: 32 },
+  { t: 48, l: 6, d: 23, w: -17, len: 600, a: 18 },
+];
 ---
 
-<section class="nomanssky" id="universe" data-ab-gate>
+<section class="nomanssky" id="universe" data-ab-gate data-ab-parallax>
+  <!-- Deep-space backdrop: three star fields at their own depth, a nebula,
+       a moon, shooting stars (the planet sits above, it carries links). Each wrapper carries
+       the scroll parallax (ab-scrub), the inner layer the pointer parallax
+       and its loop. -->
+  <div class="nms-sky" aria-hidden="true">
+    <div class="nms-layer nms-layer-far ab-scrub"><span class="nms-stars nms-stars-far ab-px"></span></div>
+    <div class="nms-layer nms-layer-neb ab-scrub">
+      <span class="nms-nebula nms-nebula-a ab-px"></span>
+      <span class="nms-nebula nms-nebula-b ab-px"></span>
+    </div>
+    <div class="nms-layer nms-layer-mid ab-scrub"><span class="nms-stars nms-stars-mid ab-px"></span></div>
+    <div class="nms-comets">
+      {comets.map((c) => (
+        <span class="nms-comet" style={`top:${c.t}%;left:${c.l}%;--d:${c.d}s;--w:${c.w}s;--len:${c.len}px;--a:${c.a}deg`}></span>
+      ))}
+    </div>
+    <div class="nms-moon-wrap ab-scrub"><span class="nms-moon ab-px"></span></div>
+    <div class="nms-layer nms-layer-near ab-scrub"><span class="nms-stars nms-stars-near ab-px"></span></div>
+  </div>
+
+  <!-- Waypoint planet: decorative sphere carrying real links. Hovering (or
+       focusing) it fans out a route from every beacon to its page label;
+       the hovered beacon's route lights up. Beacons are desktop only. -->
+  <nav class="nms-planet-wrap ab-scrub" aria-label="Universe waypoints">
+    <div class="nms-planet ab-px">
+      <span class="nms-planet-ring nms-planet-ring-back" aria-hidden="true"></span>
+      <span class="nms-planet-body" aria-hidden="true"><span class="nms-planet-surface"></span></span>
+      <span class="nms-planet-ring nms-planet-ring-front" aria-hidden="true"></span>
+      <ul class="nms-wps">
+        {waypoints.map((w) => (
+          <li>
+            <a class="nms-wp" href={w.href}>
+              <svg class="nms-route" viewBox="-220 0 440 280" aria-hidden="true" focusable="false">
+                <path d={route(w)} pathLength="1" />
+                <circle cx={w.lx} cy={w.ly} r="2.5" />
+              </svg>
+              <span class="nms-wp-dot" style={`left:${w.x}px;top:${w.y}px`} aria-hidden="true"></span>
+              <span class="nms-wp-label" style={`top:${w.ly}px;right:${2 * R - w.lx}px`}>
+                <span class="nms-wp-path">{w.path}</span>
+                <span class="nms-wp-desc">{w.desc}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </nav>
 
   <div class="nms-content">
     <div class="nms-header">
@@ -26,7 +96,7 @@ import TiltCards from '../other/TiltCards.astro';
           <h3>Homelab Network Diagram</h3>
           <a href="/homelab/diagram/" class="homelab-diagram">
             <div class="h-preview">
-              <img src="https://assets.vukilis.com/it/homelab-diagram.webp" alt="Homelab Network Diagram Preview" class="h-preview-img" />
+              <img src="https://assets.vukilis.com/it/homelab-diagram.webp" alt="Homelab Network Diagram Preview" class="h-preview-img" loading="lazy" decoding="async" />
               <span class="h-preview-badge">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -95,9 +165,11 @@ import TiltCards from '../other/TiltCards.astro';
           <h3>Steam Beacon</h3>
           <a href="https://steamcommunity.com/id/vuk1lis/" target="_blank" rel="noopener" class="steam-diagram" aria-label="Open Steam profile">
             <div class="s-preview">
-              <span class="s-radar" aria-hidden="true"><span></span><span></span><span></span></span>
-              <span class="home-avatar">
-                <img class="steam-icon" src="https://cdn.jsdelivr.net/gh/selfhst/icons@main/webp/steam.webp" alt="Steam" width="30" title="Steam Status">
+              <span class="s-beacon">
+                <span class="s-radar" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span class="home-avatar">
+                  <img class="steam-icon" src="https://cdn.jsdelivr.net/gh/selfhst/icons@main/webp/steam.webp" alt="Steam" width="30" height="30" loading="lazy" decoding="async" title="Steam Status">
+                </span>
               </span>
               <span class="s-preview-badge">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">

@@ -8,9 +8,40 @@ interface Props {
 
 const { games, shows, movies, clubs } = Astro.props;
 import '../../styles/about/ArcadeSection.css';
+
+// Rising pixel sprites: x = column (%), d = rise (s), w = delay (s),
+// s = pixel size (px), c = colour, p = plus shape instead of a square.
+const pixels = [
+  { x: 5, d: 16, w: 0, s: 5, c: '#f59e0b', p: false },
+  { x: 14, d: 21, w: -8, s: 4, c: '#ec4899', p: true },
+  { x: 27, d: 18, w: -13, s: 6, c: '#22d3ee', p: false },
+  { x: 39, d: 24, w: -4, s: 4, c: '#f59e0b', p: true },
+  { x: 53, d: 19, w: -16, s: 5, c: '#ec4899', p: false },
+  { x: 64, d: 22, w: -2, s: 4, c: '#22d3ee', p: true },
+  { x: 76, d: 17, w: -10, s: 6, c: '#f59e0b', p: false },
+  { x: 87, d: 25, w: -19, s: 4, c: '#ec4899', p: true },
+  { x: 95, d: 20, w: -6, s: 5, c: '#22d3ee', p: false },
+];
 ---
 
-<section class="arcade" id="gaming" data-ab-gate>
+<section class="arcade" id="gaming" data-ab-gate data-ab-parallax>
+  <!-- Synthwave horizon: stars, a striped sun that sinks as the section
+       scrolls by, rising pixel sprites and CRT scanlines. -->
+  <div class="arc-bg" aria-hidden="true">
+    <div class="arc-sky">
+      <div class="arc-stars-wrap ab-scrub"><span class="arc-stars ab-px"></span></div>
+    </div>
+    <div class="arc-sun-wrap ab-scrub">
+      <span class="arc-sun-glow"></span>
+      <span class="arc-sun"></span>
+    </div>
+    <div class="arc-pixels ab-px">
+      {pixels.map((p) => (
+        <span class={`arc-px${p.p ? ' arc-px-plus' : ''}`} style={`--x:${p.x}%;--d:${p.d}s;--w:${p.w}s;--s:${p.s}px;--c:${p.c}`}></span>
+      ))}
+    </div>
+    <span class="arc-scan"></span>
+  </div>
   <div class="arcade-content">
     <div class="arcade-header">
       <p class="arcade-pretitle" data-ab-reveal data-ab-delay="0">There's a little bit of V in all of us.</p>

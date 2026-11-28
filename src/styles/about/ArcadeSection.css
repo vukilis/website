@@ -443,3 +443,87 @@
   background: rgba(245,158,11,0.1);
   box-shadow: inset 0 -2px 0 #B45309;
 }
+
+/* ============================================
+   SYNTHWAVE BACKDROP (.arc-bg)
+   A horizon at --hz: stars fading toward it and a full striped sun
+   straddling it (below the headings, behind the tabs), drifting down as the section scrolls by. Rising pixel
+   sprites and CRT
+   scanlines sit on top, all behind the cards. Static by default; the
+   sprites and twinkle run under .about-motion, the sun sink and star
+   drift are scroll-driven (about/motion.css).
+   ============================================ */
+.arcade { isolation: isolate; }
+
+.arc-bg {
+  --hz: min(52%, 46rem);
+  --sun: clamp(200px, 28vw, 380px);
+  --arc-star: rgba(255, 255, 255, 0.75);
+  position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 82%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 82%, transparent);
+}
+
+/* ---------- Sky above the horizon ---------- */
+.arc-sky { position: absolute; left: 0; right: 0; top: 0; height: var(--hz); overflow: hidden; }
+
+.arc-stars-wrap {
+  position: absolute; inset: -20% 0 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 92%);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent 92%);
+}
+.arc-stars {
+  position: absolute; inset: 0;
+  background-image:
+    radial-gradient(circle at 31px 47px, var(--arc-star) 0.8px, transparent 1.4px),
+    radial-gradient(circle at 143px 19px, var(--arc-star) 0.8px, transparent 1.4px),
+    radial-gradient(circle at 211px 121px, rgba(236, 72, 153, 0.8) 1px, transparent 1.6px),
+    radial-gradient(circle at 87px 173px, var(--arc-star) 0.8px, transparent 1.4px),
+    radial-gradient(circle at 179px 229px, rgba(34, 211, 238, 0.8) 1px, transparent 1.6px),
+    radial-gradient(circle at 13px 241px, var(--arc-star) 0.8px, transparent 1.4px);
+  background-size: 250px 250px;
+  opacity: 0.5;
+}
+
+/* Full sun resting on the horizon; glow and disc share one wrapper so
+   the scroll drift moves them together. Top half solid, bottom half cut
+   into bars (mask layers add up). */
+.arc-sun-wrap {
+  position: absolute; left: 50%; top: calc(var(--hz) - var(--sun) * 0.62); width: var(--sun); aspect-ratio: 1;
+  margin-left: calc(var(--sun) / -2);
+}
+.arc-sun-glow {
+  position: absolute; left: 50%; top: 50%; width: 240%; aspect-ratio: 1;
+  translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(245, 158, 11, 0.28), rgba(236, 72, 153, 0.12) 45%, transparent);
+}
+.arc-sun {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: linear-gradient(to bottom, #fde68a 0%, #f59e0b 36%, #ec4899 76%, #a21caf 100%);
+  -webkit-mask-image:
+    linear-gradient(#000 0 50%, transparent 50%),
+    repeating-linear-gradient(to bottom, #000 0 calc(var(--sun) * 0.05), transparent calc(var(--sun) * 0.05) calc(var(--sun) * 0.078));
+  mask-image:
+    linear-gradient(#000 0 50%, transparent 50%),
+    repeating-linear-gradient(to bottom, #000 0 calc(var(--sun) * 0.05), transparent calc(var(--sun) * 0.05) calc(var(--sun) * 0.078));
+  opacity: 0.5;
+}
+
+/* ---------- Sprites and scanlines ---------- */
+.arc-pixels { display: none; }
+
+.arc-scan {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+  opacity: 0.5;
+}
+
+@media (max-width: 768px) {
+  .arc-bg { --hz: min(34%, 26rem); }
+}
+
+[data-theme="light"] .arc-bg {
+  --arc-star: rgba(60, 40, 20, 0.35);
+}
+[data-theme="light"] .arc-sun { opacity: 0.45; }
+[data-theme="light"] .arc-scan { background: repeating-linear-gradient(to bottom, rgba(120, 60, 0, 0.05) 0 1px, transparent 1px 3px); }

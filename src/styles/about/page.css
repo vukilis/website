@@ -1,0 +1,47 @@
+/* ============================================
+   ABOUT PAGE AMBIENT BACKDROP
+   One continuous wash behind every section, so the page reads as a single
+   surface: rose gold (vendetta) → teal / violet (universe) → magenta /
+   amber (arcade) → base. Stops sit around the section midpoints and
+   overlap across the seams, so no section edge ever shows as a line.
+   The section backdrops (.nms-sky, .arc-bg) fade into it with long masks.
+   Static and painted once: nothing here animates.
+   ============================================ */
+
+main.about-page {
+  --ab-wash-gold: rgba(241, 196, 15, 0.035);
+  --ab-wash-teal: rgba(0, 212, 170, 0.05);
+  --ab-wash-violet: rgba(139, 92, 246, 0.045);
+  --ab-wash-magenta: rgba(236, 72, 153, 0.045);
+  --ab-wash-amber: rgba(245, 158, 11, 0.03);
+  position: relative;
+  isolation: isolate;
+}
+
+main.about-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--ab-wash-gold) 8%,
+    var(--ab-wash-gold) 16%,
+    var(--ab-wash-teal) 36%,
+    var(--ab-wash-teal) 46%,
+    var(--ab-wash-violet) 60%,
+    var(--ab-wash-magenta) 76%,
+    var(--ab-wash-amber) 90%,
+    transparent 100%
+  );
+}
+
+[data-theme="light"] main.about-page {
+  --ab-wash-gold: rgba(212, 168, 14, 0.06);
+  --ab-wash-teal: rgba(0, 137, 123, 0.05);
+  --ab-wash-violet: rgba(124, 58, 237, 0.035);
+  --ab-wash-magenta: rgba(219, 39, 119, 0.04);
+  --ab-wash-amber: rgba(217, 119, 6, 0.04);
+}

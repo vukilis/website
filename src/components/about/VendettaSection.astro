@@ -44,7 +44,7 @@ const petalPaths = [
 ];
 ---
 
-<section class="vendetta" id="about" data-ab-gate>
+<section class="vendetta" id="about" data-ab-gate data-ab-parallax>
   <!-- Shared gradients for every rose (one set of ids, kept out of layout).
        Not display:none: that drops the gradients in some browsers. -->
   <svg class="v-rose-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -130,45 +130,3 @@ const petalPaths = [
   </div>
 </section>
 
-<script>
-  // Pointer parallax for the rose garden: fine pointers only, no reduced
-  // motion. Writes two custom properties on the section once per frame;
-  // the roses and petals turn them into `translate` (compositor only).
-  let abort: AbortController | null = null;
-
-  const init = () => {
-    abort?.abort();
-    abort = null;
-    const hero = document.querySelector<HTMLElement>('.vendetta');
-    if (!hero) return;
-    if (!matchMedia('(pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    abort = new AbortController();
-    let frame = 0;
-    let px = 0;
-    let py = 0;
-
-    window.addEventListener(
-      'pointermove',
-      (e) => {
-        px = (e.clientX / window.innerWidth) * 2 - 1;
-        py = (e.clientY / window.innerHeight) * 2 - 1;
-        if (frame) return;
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          // Skip work once the hero has scrolled away.
-          if (hero.getBoundingClientRect().bottom < 0) return;
-          hero.style.setProperty('--px', px.toFixed(3));
-          hero.style.setProperty('--py', py.toFixed(3));
-        });
-      },
-      { passive: true, signal: abort.signal },
-    );
-  };
-
-  document.addEventListener('astro:page-load', init);
-  document.addEventListener('astro:before-swap', () => {
-    abort?.abort();
-    abort = null;
-  });
-</script>

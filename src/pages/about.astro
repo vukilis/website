@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/about/page.css';
 import Navigation from '../components/Navigation.astro';
 import VendettaSection from '../components/about/VendettaSection.astro';
 import NomansskySection from '../components/about/NomansskySection.astro';
@@ -7,6 +8,7 @@ import ArcadeSection from '../components/about/ArcadeSection.astro';
 import TerminalLightbox from '../components/about/TerminalLightbox.astro';
 import AboutPageScript from '../components/about/AboutPageScript.astro';
 import AboutMotion from '../components/about/AboutMotion.astro';
+import AboutParallax from '../components/about/AboutParallax.astro';
 import partizanImg from '../assets/images/about/fk-partizan-logo.webp';
 import paokImg from '../assets/images/about/paok.png';
 import santosImg from '../assets/images/about/santos.png';
@@ -59,7 +61,7 @@ const clubs = [
   <Navigation />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
 
-  <main class="about-page">
+  <main class="about-page" data-particles-off-touch>
     <AboutMotion />
     <VendettaSection logo={LOGO} />
     <NomansskySection />
@@ -67,4 +69,5 @@ const clubs = [
   </main>
   <TerminalLightbox id="termLightbox" />
   <AboutPageScript />
+  <AboutParallax />
 </BaseLayout>

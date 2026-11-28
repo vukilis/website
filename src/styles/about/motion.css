@@ -30,14 +30,14 @@ main.about-page {
    Scroll-scrubbed elements are left out of the hold and the gate: a paused
    scroll-driven animation keeps its hold time and resumes out of step with
    the scroll position. */
-.about-motion.ab-hold *:not(.v-content, .v-rose > svg, .nms-header, .arcade-header, .h-preview-img, .card-bg),
+.about-motion.ab-hold *:not(.v-content, .v-rose > svg, .nms-header, .arcade-header, .h-preview-img, .card-bg, .ab-scrub),
 .about-motion.ab-hold *::before,
 .about-motion.ab-hold *::after {
   animation-play-state: paused !important;
 }
 
 /* Gate: loops (and pending entrances) pause while their section is off screen. */
-.about-gate [data-ab-gate]:not(.is-onscreen) *:not(.v-content, .v-rose > svg, .nms-header, .arcade-header, .h-preview-img, .card-bg),
+.about-gate [data-ab-gate]:not(.is-onscreen) *:not(.v-content, .v-rose > svg, .nms-header, .arcade-header, .h-preview-img, .card-bg, .ab-scrub),
 .about-gate [data-ab-gate]:not(.is-onscreen) *::before,
 .about-gate [data-ab-gate]:not(.is-onscreen) *::after {
   animation-play-state: paused !important;
@@ -489,8 +489,8 @@ main.about-page {
      artwork layers, scaled up and clipped by a rounded frame, recomposite on
      every scroll frame. Keep the one-shot settle, drop the drift. */
   @media (max-width: 768px), (pointer: coarse) {
-    .about-motion :is(.game-card, .show-card, .movie-card, .club-card-wrapper) { view-timeline: none; }
-    .about-motion :is(.game-card, .show-card, .movie-card, .club-card-wrapper) .card-bg {
+    .about-motion :is(.nms-homelab, .game-card, .show-card, .movie-card, .club-card-wrapper) { view-timeline: none; }
+    .about-motion :is(.h-preview-img, :is(.game-card, .show-card, .movie-card, .club-card-wrapper) .card-bg) {
       scale: none;
       animation-name: none;
       animation-timeline: auto;
@@ -646,4 +646,185 @@ main.about-page {
 @keyframes abImgSettle {
   from { transform: scale(1.1); }
   to { transform: none; }
+}
+
+/* ============================================
+   SECTION BACKDROPS (universe sky, arcade horizon)
+   Each section paints its own world behind the content; the vendetta rose
+   garden above is the hero's. Three kinds of motion, kept on separate
+   elements so they compose:
+   - Loops (twinkle, drift, spin, comets, beacons, sprites): `transform`
+     / `opacity`, paused off screen by the gate.
+   - Pointer parallax: `.ab-px` layers read --px / --py (AboutParallax)
+     through `translate`, each by its own depth (--pdx / --pdy).
+   - Scroll parallax: `.ab-scrub` wrappers drift on the section's view
+     timeline through `translate`, from --d0 to --d1. Far layers move with
+     the scroll, so they appear to lag; near ones move against it.
+   ============================================ */
+
+.about-motion [data-ab-parallax] .ab-px {
+  translate:
+    calc(var(--px, 0) * var(--pdx, 10px) * -1)
+    calc(var(--py, 0) * var(--pdy, 6px) * -1);
+  transition: translate 1.2s var(--ab-expo);
+}
+
+.nms-stars-far { --pdx: 6px; --pdy: 4px; }
+.nms-nebula { --pdx: 10px; --pdy: 6px; }
+.nms-stars-mid { --pdx: 14px; --pdy: 9px; }
+.nms-moon { --pdx: 22px; --pdy: 14px; }
+.nms-planet { --pdx: 12px; --pdy: 8px; }
+.nms-stars-near { --pdx: 36px; --pdy: 22px; }
+.arc-stars { --pdx: 8px; --pdy: 5px; }
+.arc-pixels { --pdx: 28px; --pdy: 14px; }
+
+/* ---------- Universe loops ---------- */
+.about-motion .nms-stars-far { animation: abTwinkle 7s ease-in-out infinite alternate; }
+.about-motion .nms-stars-mid { animation: abTwinkle 9s ease-in-out -4s infinite alternate; }
+.about-motion .nms-stars-near { animation: abTwinkle 11s ease-in-out -7s infinite alternate; }
+
+.about-motion .nms-nebula-a { animation: nmsNebula 40s ease-in-out infinite alternate; }
+.about-motion .nms-nebula-b { animation: nmsNebula 46s ease-in-out -20s infinite alternate-reverse; }
+
+.about-motion .nms-planet { animation: nmsFloat 14s ease-in-out infinite; }
+.about-motion .nms-planet-surface { animation: nmsSurfacePan 70s linear infinite; }
+/* Hold the planet still while its waypoints are open. */
+.about-motion .nms-planet:is(:hover, :focus-within) { animation-play-state: paused; }
+/* Beacons ping in turn. */
+.about-motion .nms-wp-dot::after { animation: nmsPing 3.2s ease-out infinite; }
+.about-motion .nms-wps li:nth-child(2) .nms-wp-dot::after { animation-delay: -0.6s; }
+.about-motion .nms-wps li:nth-child(3) .nms-wp-dot::after { animation-delay: -1.3s; }
+.about-motion .nms-wps li:nth-child(4) .nms-wp-dot::after { animation-delay: -1.9s; }
+.about-motion .nms-wps li:nth-child(5) .nms-wp-dot::after { animation-delay: -2.5s; }
+.about-motion .nms-moon { animation: nmsFloat 10s ease-in-out -3s infinite reverse; }
+
+/* Comets: the span streaks along its own heading (rotate), head first,
+   then stays dark for the rest of its cycle. */
+.about-motion .nms-comets { display: block; position: absolute; inset: 0; }
+.about-motion .nms-comet {
+  position: absolute;
+  width: 130px;
+  height: 1.5px;
+  border-radius: 2px;
+  rotate: var(--a);
+  transform-origin: 100% 50%;
+  background: linear-gradient(90deg, transparent, rgba(94, 234, 212, 0.45) 65%, #fff);
+  opacity: 0;
+  animation: nmsComet var(--d) ease-in var(--w) infinite;
+}
+[data-theme="light"] .about-motion .nms-comet {
+  background: linear-gradient(90deg, transparent, rgba(0, 137, 123, 0.4) 65%, #00897b);
+}
+
+/* ---------- Arcade loops ---------- */
+.about-motion .arc-stars { animation: abTwinkle 8s ease-in-out infinite alternate; }
+
+/* Sprites climb in hard steps, like an old sprite engine. */
+.about-motion .arc-pixels { display: block; position: absolute; inset: 0; container-type: size; }
+.about-motion .arc-px {
+  position: absolute;
+  top: 100%;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  background: var(--c);
+  opacity: 0;
+  animation:
+    arcRise var(--d) steps(56) var(--w) infinite,
+    arcBlink var(--d) linear var(--w) infinite;
+}
+.about-motion .arc-px-plus {
+  box-shadow:
+    var(--s) 0 var(--c),
+    calc(var(--s) * -1) 0 var(--c),
+    0 var(--s) var(--c),
+    0 calc(var(--s) * -1) var(--c);
+}
+
+/* Touch / narrow screens: the universe and arcade backdrops are a still
+   life. Both sit under an edge-fade mask (.nms-sky, .arc-bg); any layer
+   moving inside it (scroll drift, twinkle, comets, sprites) makes the
+   browser re-composite a section-sized masked surface every frame. With
+   nothing moving, each backdrop is painted once and scrolls as part of
+   its section. The scroll drift is switched off after the @supports
+   block below. */
+@media (max-width: 768px), (pointer: coarse) {
+  .about-motion [data-ab-parallax] .ab-px { transition: none; }
+  .about-motion :is(.nms-sky, .arc-bg) * { animation: none; }
+  .about-motion :is(.nms-comets, .arc-pixels) { display: none; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .about-motion :is(.nomanssky, .arcade) { view-timeline: --ab-sec block; }
+
+  .about-motion .ab-scrub {
+    animation-name: abLayerDrift;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --ab-sec;
+    animation-range: cover 0% cover 100%;
+  }
+
+  .nms-layer-far { --d0: -16vh; --d1: 16vh; }
+  .nms-layer-neb { --d0: -12vh; --d1: 12vh; }
+  .nms-layer-mid { --d0: -8vh; --d1: 8vh; }
+  /* Down only: an upward drift would push the planet glow past the
+     section's clipped top edge (see NomansskySection.css). */
+  .nms-planet-wrap { --d0: 0vh; --d1: 18vh; }
+  .nms-moon-wrap { --d0: -5vh; --d1: 5vh; }
+  .nms-layer-near { --d0: 8vh; --d1: -8vh; }
+  .arc-stars-wrap { --d0: -10vh; --d1: 10vh; }
+  /* The full sun drifts gently down as the arcade scrolls by. */
+  .arc-sun-wrap { --d0: calc(var(--sun) * -0.15); --d1: calc(var(--sun) * 0.25); }
+
+  /* Touch / narrow: static backdrops (see the loops block above). */
+  @media (max-width: 768px), (pointer: coarse) {
+    .about-motion .ab-scrub { animation-name: none; }
+  }
+}
+
+@keyframes abLayerDrift {
+  from { translate: 0 var(--d0, 0); }
+  to { translate: 0 var(--d1, 0); }
+}
+
+/* From-less: dims from the layer's own resting opacity */
+@keyframes abTwinkle {
+  to { opacity: 0.2; }
+}
+
+@keyframes nmsNebula {
+  from { transform: none; }
+  to { transform: translate3d(6%, -5%, 0) rotate(14deg) scale(1.1); }
+}
+
+@keyframes nmsFloat {
+  0%, 100% { transform: none; }
+  50% { transform: translate3d(0, -12px, 0) rotate(2deg); }
+}
+
+@keyframes nmsSurfacePan {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes nmsPing {
+  0% { opacity: 0.9; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(2.8); }
+}
+
+@keyframes nmsComet {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scaleX(0.3); }
+  1.5% { opacity: 1; }
+  7% { opacity: 0; transform: translate3d(var(--len), 0, 0) scaleX(1); }
+  100% { opacity: 0; transform: translate3d(var(--len), 0, 0) scaleX(1); }
+}
+
+@keyframes arcRise {
+  to { transform: translate3d(0, calc(-100cqh - 24px), 0); }
+}
+
+@keyframes arcBlink {
+  0% { opacity: 0; }
+  10%, 85% { opacity: 0.6; }
+  100% { opacity: 0; }
 }
