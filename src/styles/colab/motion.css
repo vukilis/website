@@ -313,6 +313,12 @@ main.colab-motion {
     animation-range: normal, exit 0% exit 100%;
   }
 
+  /* Touch / narrow: translate-only parallax. Scrubbing `scale` here
+     re-rasterizes the whole animated browser layer on every scroll frame. */
+  @media (max-width: 1279px), (pointer: coarse) {
+    .colab-motion .wd-browser { animation-name: wdBrowserIn, cmBrowserDriftLite; }
+  }
+
   .colab-motion .scroll-indicator {
     animation-name: cmFadeOut;
     animation-timing-function: linear;
@@ -423,6 +429,8 @@ main.colab-motion {
     scale: 0.92;
   }
 }
+
+@keyframes cmBrowserDriftLite { to { translate: 0 20vh; } }
 
 @keyframes cmFadeOut { to { opacity: 0; } }
 

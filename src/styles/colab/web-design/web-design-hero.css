@@ -1095,6 +1095,50 @@
   .wd-canvas { height: 280px; }
 }
 
+/* ===== TOUCH / NARROW: COMPOSITOR-ONLY LOOP =====
+   Phones repaint clip-path and @property animations on the main thread
+   every frame, and the scroll scrub rescales this whole layer while it
+   scrolls. Here the loop keeps only opacity / transform work. */
+@media (max-width: 1279px), (pointer: coarse) {
+  .wd-browser,
+  .wd-canvas { contain: layout paint; }
+
+  .wd-fill {
+    clip-path: none;
+    animation-name: wdFillLite;
+  }
+
+  .wd-code-lines li,
+  .wd-term-line {
+    clip-path: none;
+    animation-name: wdTypeLite;
+  }
+
+  .wd-media-glow,
+  .wd-reload-icon { animation: none; }
+
+  .wd-score-value,
+  .wd-score-num { animation: none; }
+  .wd-score-value { stroke-dashoffset: 0; }
+  .wd-score-num { --wd-score: 100; }
+}
+
+@keyframes wdFillLite {
+  0%   { opacity: 0; translate: -6px 0; }
+  6%   { opacity: 1; translate: 0 0; }
+  55%  { opacity: 1; translate: 0 0; }
+  62%  { opacity: 0; translate: 0 0; }
+  100% { opacity: 0; translate: 0 0; }
+}
+
+@keyframes wdTypeLite {
+  0%   { opacity: 0; translate: -4px 0; }
+  4%   { opacity: 1; translate: 0 0; }
+  80%  { opacity: 1; translate: 0 0; }
+  86%  { opacity: 0; translate: 0 0; }
+  100% { opacity: 0; translate: 0 0; }
+}
+
 /* ===== LIGHT THEME ===== */
 [data-theme="light"] .wd-browser {
   --wb-ink: 11, 11, 12;
