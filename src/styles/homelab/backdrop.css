@@ -1,0 +1,145 @@
+/* ============================================================
+   HOMELAB BACKDROP (HomelabBackdrop.astro)
+   Fixed and decorative. Static layers (ambient glows, faint grid) are
+   plain gradients painted once; the only animated layer is the canvas.
+   ============================================================ */
+
+.hl-backdrop {
+  --hb-rgb: 0, 212, 170;
+  --hb-glow-a: rgba(0, 212, 170, 0.09);
+  --hb-glow-b: rgba(59, 130, 246, 0.06);
+  --hb-grid: rgba(0, 212, 170, 0.035);
+  position: fixed;
+  inset: 0 0 auto 0;
+  /* Large viewport: the mobile URL bar never resizes the canvas. */
+  height: 100vh;
+  height: 100lvh;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background:
+    radial-gradient(60% 50% at 12% 8%, var(--hb-glow-a), transparent 70%),
+    radial-gradient(55% 45% at 92% 88%, var(--hb-glow-b), transparent 70%);
+}
+
+/* Faint grid, fading toward the bottom */
+.hl-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--hb-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hb-grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, #000 20%, transparent 80%);
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, #000 20%, transparent 80%);
+}
+
+.hl-backdrop-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.hl-backdrop.is-ready .hl-backdrop-canvas { opacity: 0.75; }
+
+/* Gold tone (devices) */
+.hl-backdrop--gold {
+  --hb-rgb: 241, 196, 15;
+  --hb-glow-a: rgba(241, 196, 15, 0.06);
+  --hb-glow-b: rgba(249, 224, 118, 0.04);
+  --hb-grid: rgba(241, 196, 15, 0.025);
+}
+
+.hl-backdrop--gold.is-ready .hl-backdrop-canvas { opacity: 0.6; }
+
+/* Light theme */
+[data-theme="light"] .hl-backdrop {
+  --hb-rgb: 8, 145, 178;
+  --hb-glow-a: rgba(8, 145, 178, 0.08);
+  --hb-glow-b: rgba(37, 99, 235, 0.05);
+  --hb-grid: rgba(8, 145, 178, 0.06);
+}
+
+[data-theme="light"] .hl-backdrop--gold {
+  --hb-rgb: 180, 136, 8;
+  --hb-glow-a: rgba(212, 168, 14, 0.08);
+  --hb-glow-b: rgba(212, 168, 14, 0.04);
+  --hb-grid: rgba(107, 79, 0, 0.04);
+}
+
+/* ---------- Compositor-only motion (pulses, motes) ---------- */
+.hl-backdrop-fx {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease 0.3s;
+}
+
+.hl-backdrop.is-ready .hl-backdrop-fx { opacity: 1; }
+
+.hl-pulse,
+.hl-mote {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* Data pulse: glow baked into a gradient (no box-shadow / filter) */
+.hl-pulse {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  background: radial-gradient(circle, rgba(var(--hb-rgb), 1) 0%, rgba(var(--hb-rgb), 0.55) 25%, rgba(var(--hb-rgb), 0) 70%);
+  opacity: 0;
+  animation-name: hbPulse;
+  animation-timing-function: ease-in-out;
+}
+
+.hl-mote {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: radial-gradient(circle, rgba(var(--hb-rgb), 0.95) 0%, rgba(var(--hb-rgb), 0.4) 30%, rgba(var(--hb-rgb), 0) 70%);
+  opacity: 0;
+  animation-name: hbMote;
+  animation-timing-function: ease-in-out;
+}
+
+.hl-backdrop--gold .hl-mote { --mote-peak: 0.45; }
+
+@keyframes hbPulse {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  12% { opacity: 0.95; }
+  88% { opacity: 0.95; }
+  100% { transform: translate3d(var(--dx), var(--dy), 0); opacity: 0; }
+}
+
+@keyframes hbMote {
+  0% { transform: translate3d(0, 0, 0) scale(var(--s, 1)); opacity: 0; }
+  25% { opacity: var(--mote-peak, 0.65); }
+  75% { opacity: calc(var(--mote-peak, 0.65) * 0.7); }
+  100% { transform: translate3d(0, -130px, 0) scale(var(--s, 1)); opacity: 0; }
+}
+
+/* Diagram panning: hide and freeze the moving layer under the drag */
+.is-dragging .hl-backdrop-canvas,
+.is-dragging .hl-backdrop-fx {
+  opacity: 0 !important;
+  transition: opacity 0.2s ease;
+}
+
+.is-dragging :is(.hl-pulse, .hl-mote) { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-backdrop-canvas,
+  .hl-backdrop-fx { transition: none; }
+  .hl-backdrop-fx { display: none; }
+}

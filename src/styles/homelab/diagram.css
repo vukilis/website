@@ -14,43 +14,38 @@
   .homelab-page { padding-top: calc(var(--nav-height) + 1rem); }
 }
 
-.h-page-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.h-network { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.7; }
-.h-network-nodes circle { opacity: 0.6; }
-.h-network-pulses circle { opacity: 0; }
-.h-particles { position: absolute; inset: 0; }
-.h-particle {
-  position: absolute; width: 3px; height: 3px;
-  background: #00d4aa; border-radius: 50%;
-  box-shadow: 0 0 8px #00d4aa, 0 0 16px rgba(0, 212, 170, 0.4);
-  animation: particleFloat 8s ease-in-out infinite;
-  opacity: 0;
-}
-@keyframes particleFloat {
-  0%, 100% { opacity: 0; transform: translateY(0) scale(0.5); }
-  20% { opacity: 0.8; }
-  50% { opacity: 0.4; transform: translateY(-120px) scale(1); }
-  80% { opacity: 0.6; }
-}
-.homelab-page > *:not(.h-page-bg) { position: relative; z-index: 1; }
+.homelab-page > *:not(.hl-backdrop, .hl-progress) { position: relative; z-index: 1; }
 .h-page-diagram { max-width: 1100px; margin: 0 auto; width: 100%; }
+
+/* Corner brackets locking onto the diagram frame */
+.dg-corner {
+  position: absolute;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  border: 0 solid rgba(0, 212, 170, 0.55);
+}
+.dg-tl { top: -7px; left: -7px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 6px; }
+.dg-tr { top: -7px; right: -7px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 6px; }
+.dg-bl { bottom: -7px; left: -7px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 6px; }
+.dg-br { bottom: -7px; right: -7px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 6px; }
+[data-theme="light"] .dg-corner { border-color: rgba(8, 145, 178, 0.55); }
+
+/* One scan sweep over the drawing on reveal (HomelabMotion) */
+.dg-scan {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(to bottom, transparent 0%, rgba(0, 212, 170, 0.08) 85%, rgba(0, 212, 170, 0.5) 99%, transparent 100%);
+}
+[data-theme="light"] .dg-scan {
+  background: linear-gradient(to bottom, transparent 0%, rgba(8, 145, 178, 0.08) 85%, rgba(8, 145, 178, 0.45) 99%, transparent 100%);
+}
 @media (max-width: 768px) { .h-page-diagram { max-width: 100%; } }
 
-[data-theme="light"] .h-grid {
-  background-image:
-    linear-gradient(rgba(8, 145, 178, 0.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(8, 145, 178, 0.12) 1px, transparent 1px);
-}
-[data-theme="light"] .h-network { opacity: 0.9; }
-[data-theme="light"] .h-network-lines { stroke: #0891b2; stroke-opacity: 0.25; }
-[data-theme="light"] .h-network-nodes circle { fill: #0891b2; opacity: 0.75; }
-[data-theme="light"] .h-particle {
-  background: #0891b2;
-  box-shadow: 0 0 8px rgba(8, 145, 178, 0.6), 0 0 16px rgba(8, 145, 178, 0.25);
-}
-[data-theme="light"] .h-glow { opacity: 0.18; }
-[data-theme="light"] .h-glow-1 { background: #0891b2; }
-[data-theme="light"] .h-glow-2 { background: #2563eb; }
 [data-theme="light"] .loader-text { color: #0891b2; }
 [data-theme="light"] .loader-spinner { border-top-color: #0891b2; }
 
@@ -146,11 +141,8 @@
 [data-theme="light"] .zoom-controls button { background: rgba(0, 0, 0, 0.05); color: #0891b2; }
 [data-theme="light"] .zoom-controls button:hover { background: rgba(8, 145, 178, 0.2); }
 
-/* PERFORMANCE MODE: Pause background animations while dragging */
-.homelab-page.is-dragging .h-particle,
-.homelab-page.is-dragging .h-network-pulses circle { animation-play-state: paused !important; }
-.homelab-page.is-dragging .h-glow,
-.homelab-page.is-dragging .h-network { opacity: 0 !important; transition: opacity 0.2s ease; }
+/* PERFORMANCE MODE: the backdrop canvas stops drawing and hides while
+   dragging (HomelabBackdrop + backdrop.css). */
 .homelab-page.is-dragging #diagram-svg { image-rendering: optimizeSpeed; }
 .homelab-page:not(.is-dragging) #diagram-svg { image-rendering: auto; transition: opacity 0.3s ease, image-rendering 0s ease 0.3s; }
 

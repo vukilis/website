@@ -1,0 +1,163 @@
+---
+// Scroll and entrance motion for /homelab/devices/ and /homelab/diagram/.
+// Render as the FIRST child of the page <main>: the inline script arms the
+// motion state before the content is parsed, so nothing flashes visible and
+// then hides. Progressive: without JS or with reduced motion the page is static.
+//
+// - Reveals: every `[data-hl-reveal]` gets `.is-in` (+ `.is-settling` while
+//   its entrance runs) as it enters, staggered per batch. Tall blocks reveal
+//   as soon as their top edge is in view (threshold 0), so long system cards
+//   on phones never stay hidden.
+// - `[data-count]` numbers count up once on screen.
+// - Gate: `[data-hl-gate]` blocks get `.is-onscreen` only near the viewport;
+//   motion.css pauses their infinite loops otherwise.
+// - Scrubbed effects (progress bar, header drift) are CSS scroll-driven
+//   animations in motion.css.
+import '../../styles/homelab/motion.css';
+---
+
+<div class="hl-progress" aria-hidden="true"></div>
+<!-- data-astro-rerun: the ClientRouter skips inline scripts it already ran
+     once this session; without it a client-side revisit never re-arms. -->
+<script is:inline data-astro-rerun>
+  (function () {
+    var s = document.currentScript;
+    var page = s && s.closest('main');
+    if (!page || !('IntersectionObserver' in window)) return;
+    page.classList.add('homelab-gate');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      page.classList.add('homelab-motion');
+      // First visit: hold the intro behind the site loader (same check as
+      // ProjectsMotion / Hero.astro), so it is not played unseen.
+      var loader = document.getElementById('app-loader');
+      if (loader && !loader.classList.contains('loaded') && !document.documentElement.classList.contains('app-ready')) {
+        page.classList.add('hm-hold');
+        var release = function () {
+          if (!page.classList.contains('hm-hold')) return;
+          page.classList.remove('hm-hold');
+          document.dispatchEvent(new CustomEvent('homelab:release'));
+        };
+        document.addEventListener('app:ready', release, { once: true });
+        setTimeout(release, 2800);
+      }
+    }
+    // Watchdog: if the controller never runs, drop every hidden / paused state.
+    setTimeout(function () {
+      if (!page.hasAttribute('data-hl-live')) page.classList.remove('homelab-gate', 'homelab-motion', 'hm-hold');
+    }, 5000);
+  })();
+</script>
+
+<script>
+  const STAGGER_MS = 70;
+  const MAX_STAGGER_STEPS = 6;
+  const SETTLE_MS = 1600;
+  const COUNT_MS = 1300;
+
+  let revealObserver: IntersectionObserver | null = null;
+  let gateObserver: IntersectionObserver | null = null;
+  let countObserver: IntersectionObserver | null = null;
+  const timers = new Set<number>();
+
+  const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+
+  const animateCount = (el: HTMLElement) => {
+    const target = Number(el.dataset.count);
+    if (!Number.isFinite(target) || el.dataset.counted === 'true') return;
+    el.dataset.counted = 'true';
+    const begin = performance.now();
+    const step = (now: number) => {
+      const t = Math.min((now - begin) / COUNT_MS, 1);
+      el.textContent = String(Math.round(target * easeOutCubic(t)));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    el.textContent = '0';
+    requestAnimationFrame(step);
+  };
+
+  const reveal = (el: HTMLElement, delay: number) => {
+    el.style.setProperty('--stagger', `${Math.round(delay)}ms`);
+    el.classList.add('is-in', 'is-settling');
+    // Long entrance transitions only live while settling, so hover
+    // transitions are untouched afterwards.
+    const id = window.setTimeout(() => {
+      timers.delete(id);
+      el.classList.remove('is-settling');
+      el.style.removeProperty('--stagger');
+    }, delay + SETTLE_MS);
+    timers.add(id);
+  };
+
+  const disconnectAll = () => {
+    revealObserver?.disconnect();
+    gateObserver?.disconnect();
+    countObserver?.disconnect();
+    revealObserver = gateObserver = countObserver = null;
+    timers.forEach((id) => window.clearTimeout(id));
+    timers.clear();
+  };
+
+  const observeGate = (page: HTMLElement) => {
+    gateObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => entry.target.classList.toggle('is-onscreen', entry.isIntersecting));
+      },
+      { rootMargin: '120px 0px' }
+    );
+    page.querySelectorAll<HTMLElement>('[data-hl-gate]').forEach((el) => gateObserver?.observe(el));
+  };
+
+  const startReveals = (page: HTMLElement) => {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        const entering = entries
+          .filter((e) => e.isIntersecting)
+          .sort(
+            (a, b) =>
+              a.boundingClientRect.top - b.boundingClientRect.top ||
+              a.boundingClientRect.left - b.boundingClientRect.left
+          );
+        entering.forEach((entry, i) => {
+          const el = entry.target as HTMLElement;
+          const base = Number(el.dataset.hlDelay) || 0;
+          reveal(el, base + Math.min(i, MAX_STAGGER_STEPS) * STAGGER_MS);
+          revealObserver?.unobserve(el);
+        });
+      },
+      { threshold: 0, rootMargin: '0px 0px -8% 0px' }
+    );
+    page.querySelectorAll<HTMLElement>('[data-hl-reveal]').forEach((el) => {
+      if (!el.classList.contains('is-in')) revealObserver?.observe(el);
+    });
+
+    countObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          animateCount(entry.target as HTMLElement);
+          countObserver?.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.6 }
+    );
+    page.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => countObserver?.observe(el));
+  };
+
+  const init = () => {
+    disconnectAll();
+    const page = document.querySelector<HTMLElement>('main.homelab-gate');
+    if (!page) return;
+    page.setAttribute('data-hl-live', '');
+    observeGate(page);
+
+    if (!page.classList.contains('homelab-motion')) return;
+    if (page.classList.contains('hm-hold')) {
+      document.addEventListener('homelab:release', () => requestAnimationFrame(() => startReveals(page)), { once: true });
+    } else {
+      startReveals(page);
+    }
+  };
+
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', disconnectAll);
+</script>

@@ -31,15 +31,6 @@
   margin: 0 auto;
 }
 
-.dot-bg {
-  position: fixed;
-  inset: 0;
-  background-image: radial-gradient(rgba(var(--ar), 0.015) 1px, transparent 1px);
-  background-size: 30px 30px;
-  pointer-events: none;
-  z-index: 0;
-}
-
 .container {
   position: relative;
   z-index: 1;
@@ -202,21 +193,10 @@
   overflow: hidden;
   margin-bottom: 2.25rem;
   transition: border-color 0.4s ease, box-shadow 0.4s ease;
-  opacity: 0;
-  transform: translateY(28px);
-  animation: cardEnter 0.7s cubic-bezier(0.23, 1, 0.32, 1) forwards;
-  animation-delay: var(--enter-delay, 0s);
 }
 
 .system-card:last-child {
   margin-bottom: 0;
-}
-
-@keyframes cardEnter {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* Corner brackets */
@@ -250,29 +230,28 @@
   border-right: 2px solid rgba(var(--ar), 0.2);
 }
 
-/* Scan beam */
+/* Scan beam: a full-height layer whose bottom 40px carry the band, moved
+   with transform only (the old version animated `top`, a layout property). */
 .scan-beam {
   position: absolute;
-  top: -40px;
-  left: 0;
-  right: 0;
-  height: 40px;
+  inset: 0;
   background: linear-gradient(
     to bottom,
-    transparent 0%,
-    rgba(var(--ar), 0.06) 50%,
+    transparent calc(100% - 40px),
+    rgba(var(--ar), 0.07) calc(100% - 20px),
     transparent 100%
   );
   opacity: 0;
+  transform: translate3d(0, -100%, 0);
   z-index: 3;
   pointer-events: none;
 }
 
 @keyframes scanBeam {
-  0%   { top: -40px; opacity: 0; }
+  0%   { transform: translate3d(0, -100%, 0); opacity: 0; }
   4%   { opacity: 1; }
   96%  { opacity: 1; }
-  100% { top: calc(100% + 40px); opacity: 0; }
+  100% { transform: translate3d(0, 40px, 0); opacity: 0; }
 }
 
 /* ── Hover states ── */
@@ -828,12 +807,6 @@
    ═══════════════════════════════════════════════ */
 
 @media (prefers-reduced-motion: reduce) {
-  .system-card {
-    opacity: 1;
-    transform: none;
-    animation: none;
-  }
-
   .system-card,
   .comp-row,
   .comp-name,

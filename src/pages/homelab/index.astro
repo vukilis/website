@@ -1,24 +1,61 @@
 ---
+import { getEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Navigation from '../../components/Navigation.astro';
 import TiltCards from '../../components/other/TiltCards.astro';
-import '../../styles/homelab/layout.css';
+import ProjectsMotion from '../../components/projects/ProjectsMotion.astro';
+import { systems, totalComponents } from '../../components/homelab/devices';
+import '../../styles/projects/layout.css';
+import '../../styles/projects/category-card.css';
+import '../../styles/homelab/homelab-cards.css';
+
+const DOCS_ID = '2026/homelab-documentation';
+const docs = await getEntry('blog', DOCS_ID);
+// Chapters = top-level (H2) sections of the documentation post.
+const docsChapters = docs?.body?.match(/^## /gm)?.length ?? 0;
+const docsTags = (docs?.data.tags ?? []).filter(
+  (t: string) => !['homelab', 'proxmox', 'docker', 'network'].includes(t.toLowerCase())
+);
 
 const categories = [
   {
     title: 'EQUIPMENT MANIFEST',
+    slug: 'devices',
     description: 'Authorized inventory of systems, components and network',
     href: '/homelab/devices/',
+    cta: 'Open Manifest',
+    count: totalComponents,
+    plus: false,
+    unit: 'components',
+    chips: systems.slice(0, 3).map((s) => s.codename),
+    accent: '#22c55e',
+    accent2: '#f1c40f',
   },
   {
     title: 'HOMELAB DIAGRAM',
+    slug: 'diagram',
     description: 'Self-hosted infrastructure and services running at home.',
     href: '/homelab/diagram/',
+    cta: 'Explore Diagram',
+    count: 100,
+    plus: true,
+    unit: 'services',
+    chips: ['Proxmox', 'Docker', 'VLANs'],
+    accent: '#00d4aa',
+    accent2: '#3b82f6',
   },
   {
     title: 'HOMELAB DOCUMENTATION',
+    slug: 'docs',
     description: 'Learn more about the infrastructure and services behind my homelab.',
-    href: '/blog/2026/homelab-documentation/',
+    href: `/blog/${DOCS_ID}/`,
+    cta: 'Read the Docs',
+    count: docsChapters,
+    plus: false,
+    unit: 'chapters',
+    chips: docsTags.slice(0, 3),
+    accent: '#a855f7',
+    accent2: '#f59e0b',
   },
 ];
 ---
@@ -30,209 +67,250 @@ const categories = [
 >
   <Navigation />
 
-  <main class="homelab-page" id="main-content">
-
+  <main class="projects-page homelab-index" id="main-content">
+    <ProjectsMotion />
     <div class="container">
-      <header class="homelab-header">
+      <header class="projects-header">
+        <div class="proj-ornament" aria-hidden="true"><span class="proj-ornament-glyph">⌂</span></div>
         <h1 class="page-title">Homelab</h1>
-        <p class="page-subtitle">
-          Select a category to explore
-        </p>
+        <p class="page-subtitle">Select a category to explore</p>
       </header>
 
-      <div class="category-grid">
+      <div class="category-grid hl-grid">
         {categories.map((category, index) => (
-          <a href={category.href} class={`category-card ${index === 0 ? 'card-animated' : ''} ${index === 1 ? 'card-diagram' : ''} ${index === 2 ? 'card-docs' : ''}`}>
+          <a
+            href={category.href}
+            class={`category-card card-anim-${index} hl-card-${category.slug}`}
+            style={`--cc-accent: ${category.accent}; --cc-accent-2: ${category.accent2};`}
+            aria-label={`${category.title}: ${category.count}${category.plus ? '+' : ''} ${category.unit}. ${category.description}`}
+          >
             <div class="card-inner">
-              {index === 0 ? (
-                <svg class="animated-scene" viewBox="0 0 500 350" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <filter id="glow-sm">
-                    <feGaussianBlur stdDeviation="3" result="blur"/>
-                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                  </filter>
-                  <filter id="glow-md">
-                    <feGaussianBlur stdDeviation="6" result="blur"/>
-                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                  </filter>
-                  <filter id="glow-lg">
-                    <feGaussianBlur stdDeviation="12" result="blur"/>
-                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                  </filter>
-                  <pattern id="dot-grid" width="25" height="25" patternUnits="userSpaceOnUse">
-                    <circle cx="12.5" cy="12.5" r="0.7" fill="rgba(255,255,255,0.04)"/>
-                  </pattern>
-                </defs>
+              <span class="cc-ring" aria-hidden="true"></span>
+              <div class="cc-surface">
+                <span class="cc-aurora" aria-hidden="true"><i></i><i></i></span>
+                <span class="cc-grid" aria-hidden="true"></span>
 
-                <rect width="500" height="350" fill="url(#dot-grid)"/>
+                {index === 0 ? (
+                  /* ---------- Server + YubiKey: plug in, power on, access granted ---------- */
+                  <svg class="animated-scene" aria-hidden="true" viewBox="56 24 346 300" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse class="hl-shadow" cx="325" cy="282" rx="80" ry="6"/>
 
-                <ellipse cx="300" cy="314" rx="85" ry="6" fill="rgba(0,0,0,0.25)"/>
+                    <g class="hl-server">
+                      <rect class="hl-ln hl-draw" pathLength="1" x="260" y="34" width="130" height="236" rx="10"/>
+                      <g class="hl-vents">
+                        <line class="hl-ln2" x1="280" y1="52" x2="370" y2="52"/>
+                        <line class="hl-ln2" x1="280" y1="58" x2="370" y2="58"/>
+                        <line class="hl-ln2" x1="280" y1="64" x2="370" y2="64"/>
+                        <line class="hl-ln2" x1="280" y1="70" x2="370" y2="70"/>
+                      </g>
 
-                <g class="server">
-                  <rect x="218" y="35" width="164" height="270" rx="10" fill="none" stroke="#475569" stroke-width="1.8" opacity="0.7"/>
+                      <g class="hl-bay" style="--i:0.12s">
+                        <rect class="hl-ln2" x="274" y="84" width="102" height="28" rx="4"/>
+                        <rect class="hl-ln2" x="280" y="90" width="62" height="16" rx="2"/>
+                        <rect class="hl-act" style="--d:0s" x="284" y="96" width="40" height="4" rx="2"/>
+                        <circle class="hl-led hl-led-bay" style="--d:0.85s" cx="362" cy="98" r="3.5"/>
+                      </g>
+                      <g class="hl-bay" style="--i:0.2s">
+                        <rect class="hl-ln2" x="274" y="120" width="102" height="28" rx="4"/>
+                        <rect class="hl-ln2" x="280" y="126" width="62" height="16" rx="2"/>
+                        <rect class="hl-act" style="--d:-0.4s" x="284" y="132" width="40" height="4" rx="2"/>
+                        <circle class="hl-led hl-led-bay" style="--d:0.95s" cx="362" cy="134" r="3.5"/>
+                      </g>
+                      <g class="hl-bay" style="--i:0.28s">
+                        <rect class="hl-ln2" x="274" y="156" width="102" height="28" rx="4"/>
+                        <rect class="hl-ln2" x="280" y="162" width="62" height="16" rx="2"/>
+                        <rect class="hl-act" style="--d:-0.8s" x="284" y="168" width="40" height="4" rx="2"/>
+                        <circle class="hl-led hl-led-bay" style="--d:1.05s" cx="362" cy="170" r="3.5"/>
+                      </g>
 
-                  <line x1="243" y1="55" x2="357" y2="55" stroke="#334155" stroke-width="1.2" stroke-linecap="round"/>
-                  <line x1="243" y1="61" x2="357" y2="61" stroke="#334155" stroke-width="1.2" stroke-linecap="round"/>
-                  <line x1="243" y1="67" x2="357" y2="67" stroke="#334155" stroke-width="1.2" stroke-linecap="round"/>
-                  <line x1="243" y1="73" x2="357" y2="73" stroke="#334155" stroke-width="1.2" stroke-linecap="round"/>
-                  <line x1="243" y1="79" x2="357" y2="79" stroke="#334155" stroke-width="1.2" stroke-linecap="round"/>
+                      <circle class="hl-ln2" cx="325" cy="222" r="22"/>
+                      <g class="hl-fan">
+                        <path class="hl-ln2" d="M325 222 C 320 212, 322 204, 330 202"/>
+                        <path class="hl-ln2" d="M325 222 C 335 218, 342 221, 344 229"/>
+                        <path class="hl-ln2" d="M325 222 C 328 232, 324 239, 316 240"/>
+                        <path class="hl-ln2" d="M325 222 C 315 225, 308 222, 306 214"/>
+                        <circle class="hl-ln2" cx="325" cy="222" r="4"/>
+                      </g>
 
-                  <rect x="236" y="92" width="128" height="34" rx="4" fill="none" stroke="#334155" stroke-width="1.2" opacity="0.7"/>
-                  <rect x="241" y="97" width="84" height="24" rx="2" fill="none" stroke="#253245" stroke-width="0.8" opacity="0.7"/>
-                  <circle cx="352" cy="109" r="3.5" fill="none" stroke="#334155" stroke-width="1.2" class="drive-led dl-1" opacity="0.7"/>
+                      <!-- Side USB port the key plugs into -->
+                      <rect class="hl-ln" x="256" y="242" width="8" height="14" rx="1.5"/>
 
-                  <rect x="236" y="134" width="128" height="34" rx="4" fill="none" stroke="#334155" stroke-width="1.2" opacity="0.7"/>
-                  <rect x="241" y="139" width="84" height="24" rx="2" fill="none" stroke="#253245" stroke-width="0.8" opacity="0.7"/>
-                  <circle cx="352" cy="151" r="3.5" fill="none" stroke="#334155" stroke-width="1.2" class="drive-led dl-2" opacity="0.7"/>
+                      <circle class="hl-led hl-led-power" style="--d:0.7s" cx="282" cy="256" r="3.5"/>
+                      <circle class="hl-led hl-led-net" style="--d:0.8s" cx="294" cy="256" r="2.5"/>
+                      <g class="hl-power">
+                        <circle class="hl-ln" cx="368" cy="256" r="7"/>
+                        <path class="hl-ln" d="M368 251 L368 255"/>
+                      </g>
 
-                  <rect x="236" y="176" width="128" height="34" rx="4" fill="none" stroke="#334155" stroke-width="1.2" opacity="0.7"/>
-                  <rect x="241" y="181" width="84" height="24" rx="2" fill="none" stroke="#253245" stroke-width="0.8" opacity="0.7"/>
-                  <circle cx="352" cy="193" r="3.5" fill="none" stroke="#334155" stroke-width="1.2" class="drive-led dl-3" opacity="0.7"/>
+                      <!-- Health scan riding down the chassis (hover) -->
+                      <line class="hl-scanline" x1="266" y1="40" x2="384" y2="40"/>
+                    </g>
 
-                  <circle cx="300" cy="237" r="24" fill="none" stroke="#334155" stroke-width="1.5" opacity="0.7"/>
-                  <circle cx="300" cy="237" r="22" fill="none" stroke="#1e2d42" stroke-width="0.8" opacity="0.7"/>
+                    <g class="hl-key">
+                      <rect class="hl-ln" x="150" y="243" width="14" height="12" rx="2"/>
+                      <rect class="hl-ln" x="66" y="234" width="86" height="30" rx="8"/>
+                      <rect class="hl-gold" x="74" y="241" width="54" height="16" rx="4"/>
+                      <circle class="hl-touch" cx="114" cy="249" r="5.5"/>
+                      <circle class="hl-led hl-led-key" style="--d:0.6s" cx="84" cy="249" r="2.5"/>
+                      <circle class="hl-ln" cx="144" cy="249" r="3.5"/>
+                    </g>
 
-                  <g class="fan-blades">
-                    <ellipse cx="300" cy="224" rx="3" ry="8" fill="none" stroke="#334155" stroke-width="1" transform="rotate(0, 300, 237)" opacity="0.7"/>
-                    <ellipse cx="300" cy="224" rx="3" ry="8" fill="none" stroke="#334155" stroke-width="1" transform="rotate(60, 300, 237)" opacity="0.7"/>
-                    <ellipse cx="300" cy="224" rx="3" ry="8" fill="none" stroke="#334155" stroke-width="1" transform="rotate(120, 300, 237)" opacity="0.7"/>
-                    <ellipse cx="300" cy="224" rx="3" ry="8" fill="none" stroke="#334155" stroke-width="1" transform="rotate(180, 300, 237)" opacity="0.7"/>
-                    <ellipse cx="300" cy="224" rx="3" ry="8" fill="none" stroke="#334155" stroke-width="1" transform="rotate(240, 300, 237)" opacity="0.7"/>
-                    <ellipse cx="300" cy="224" rx="3" ry="8" fill="none" stroke="#334155" stroke-width="1" transform="rotate(300, 300, 237)" opacity="0.7"/>
-                    <circle cx="300" cy="237" r="5" fill="none" stroke="#334155" stroke-width="1"/>
-                  </g>
+                    <circle class="hl-spark" cx="256" cy="249" r="9"/>
 
-                  <circle cx="245" cy="280" r="4" fill="none" stroke="#334155" stroke-width="1.2" class="led led-power"/>
-                  <circle cx="260" cy="280" r="3" fill="none" stroke="#334155" stroke-width="1.2" class="led led-hdd"/>
-                  <circle cx="273" cy="280" r="3" fill="none" stroke="#334155" stroke-width="1.2" class="led led-net"/>
+                    <text class="hl-granted" x="325" y="314" text-anchor="middle">ACCESS GRANTED</text>
+                  </svg>
+                ) : index === 1 ? (
+                  /* ---------- Topology: core, radar, six services, packets ---------- */
+                  <svg class="animated-scene" aria-hidden="true" viewBox="92 28 316 270" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+                    <g class="hl-radar">
+                      <circle class="hl-ring" cx="250" cy="160" r="52"/>
+                      <circle class="hl-ring hl-ring-outer" cx="250" cy="160" r="96"/>
+                      <path class="hl-sweep" d="M250 160 L250 64 A96 96 0 0 1 333 112 Z"/>
+                    </g>
 
-                  <rect x="298" y="273" width="26" height="14" rx="2" fill="none" stroke="#334155" stroke-width="1.2" opacity="0.7"/>
-                  <rect x="302" y="276" width="18" height="8" rx="1.5" fill="none" stroke="#253245" stroke-width="0.8" opacity="0.7"/>
+                    <g class="hl-links">
+                      <line class="hl-link" style="--i:0.1s" pathLength="1" x1="250" y1="160" x2="250" y2="50"/>
+                      <line class="hl-link" style="--i:0.16s" pathLength="1" x1="250" y1="160" x2="372" y2="96"/>
+                      <line class="hl-link" style="--i:0.22s" pathLength="1" x1="250" y1="160" x2="372" y2="226"/>
+                      <line class="hl-link" style="--i:0.28s" pathLength="1" x1="250" y1="160" x2="250" y2="276"/>
+                      <line class="hl-link" style="--i:0.34s" pathLength="1" x1="250" y1="160" x2="128" y2="226"/>
+                      <line class="hl-link" style="--i:0.4s" pathLength="1" x1="250" y1="160" x2="128" y2="96"/>
+                      <line class="hl-link hl-link-dim" style="--i:0.5s" pathLength="1" x1="128" y1="96" x2="250" y2="50"/>
+                      <line class="hl-link hl-link-dim" style="--i:0.55s" pathLength="1" x1="372" y1="226" x2="250" y2="276"/>
+                    </g>
 
-                  <circle cx="363" cy="280" r="7" fill="none" stroke="#475569" stroke-width="1.5" opacity="0.7"/>
-                  <path d="M363 274 L363 278" stroke="#475569" stroke-width="1.8" stroke-linecap="round" class="power-icon" opacity="0.7"/>
-                  <path d="M358 277 A6 6 0 1 0 368 277" fill="none" stroke="#475569" stroke-width="1.5" stroke-linecap="round" class="power-icon-arc" opacity="0.7"/>
-                </g>
+                    <!-- Packets: hub → node (translate offsets match each link) -->
+                    <circle class="hl-packet" style="--d:0s;--tx:0px;--ty:-110px" cx="250" cy="160" r="2.6"/>
+                    <circle class="hl-packet" style="--d:-0.4s;--tx:122px;--ty:-64px" cx="250" cy="160" r="2.6"/>
+                    <circle class="hl-packet" style="--d:-0.8s;--tx:122px;--ty:66px" cx="250" cy="160" r="2.6"/>
+                    <circle class="hl-packet hl-packet-b" style="--d:-1.2s;--tx:0px;--ty:116px" cx="250" cy="160" r="2.6"/>
+                    <circle class="hl-packet hl-packet-b" style="--d:-0.6s;--tx:-122px;--ty:66px" cx="250" cy="160" r="2.6"/>
+                    <circle class="hl-packet hl-packet-b" style="--d:-1s;--tx:-122px;--ty:-64px" cx="250" cy="160" r="2.6"/>
 
-                <g class="yubikey">
-                  <rect x="53" y="273" width="20" height="14" rx="1.5" fill="none" stroke="#64748b" stroke-width="1.2" opacity="0.7"/>
-                  <rect x="58" y="266" width="82" height="28" rx="6" fill="none" stroke="#475569" stroke-width="1.5" opacity="0.7"/>
+                    <g class="hl-node" style="--i:0.2s;--d:0.15s">
+                      <rect class="hl-ln" x="222" y="36" width="56" height="28" rx="6"/>
+                      <circle class="hl-nled" cx="232" cy="50" r="2.5"/>
+                      <text class="hl-label" x="256" y="53" text-anchor="middle">WAN</text>
+                    </g>
+                    <g class="hl-node" style="--i:0.26s;--d:0.25s">
+                      <rect class="hl-ln" x="344" y="82" width="56" height="28" rx="6"/>
+                      <circle class="hl-nled" cx="354" cy="96" r="2.5"/>
+                      <text class="hl-label" x="378" y="99" text-anchor="middle">DNS</text>
+                    </g>
+                    <g class="hl-node" style="--i:0.32s;--d:0.35s">
+                      <rect class="hl-ln" x="344" y="212" width="56" height="28" rx="6"/>
+                      <circle class="hl-nled" cx="354" cy="226" r="2.5"/>
+                      <text class="hl-label" x="378" y="229" text-anchor="middle">NAS</text>
+                    </g>
+                    <g class="hl-node" style="--i:0.38s;--d:0.45s">
+                      <rect class="hl-ln" x="222" y="262" width="56" height="28" rx="6"/>
+                      <circle class="hl-nled" cx="232" cy="276" r="2.5"/>
+                      <text class="hl-label" x="256" y="279" text-anchor="middle">K8S</text>
+                    </g>
+                    <g class="hl-node" style="--i:0.44s;--d:0.55s">
+                      <rect class="hl-ln" x="100" y="212" width="56" height="28" rx="6"/>
+                      <circle class="hl-nled" cx="110" cy="226" r="2.5"/>
+                      <text class="hl-label" x="134" y="229" text-anchor="middle">VPN</text>
+                    </g>
+                    <g class="hl-node" style="--i:0.5s;--d:0.65s">
+                      <rect class="hl-ln" x="100" y="82" width="56" height="28" rx="6"/>
+                      <circle class="hl-nled" cx="110" cy="96" r="2.5"/>
+                      <text class="hl-label" x="134" y="99" text-anchor="middle">LAB</text>
+                    </g>
 
-                  <rect x="64" y="272" width="58" height="16" rx="4" fill="none" stroke="#d4a017" stroke-width="1.5"/>
+                    <g class="hl-core">
+                      <circle class="hl-core-pulse" cx="250" cy="160" r="26"/>
+                      <polygon class="hl-core-shape" points="250,134 276,160 250,186 224,160"/>
+                      <circle class="hl-core-dot" cx="250" cy="160" r="5"/>
+                    </g>
+                  </svg>
+                ) : (
+                  /* ---------- Docs window: TOC, typed lines, code block, caret ---------- */
+                  <svg class="animated-scene" aria-hidden="true" viewBox="60 22 396 252" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                      <clipPath id="hl-docs-view">
+                        <rect x="176" y="62" width="208" height="196"/>
+                      </clipPath>
+                    </defs>
 
-                  <circle cx="108" cy="280" r="6" fill="none" stroke="#d4a017" stroke-width="1.2" class="yk-touch" opacity="0.7"/>
-                  <circle cx="108" cy="280" r="3" fill="none" stroke="#d4a017" stroke-width="1" opacity="0.5" class="yk-touch-inner"/>
+                    <rect class="hl-ln hl-draw" pathLength="1" x="96" y="30" width="308" height="236" rx="10"/>
+                    <line class="hl-ln2" x1="96" y1="56" x2="404" y2="56"/>
+                    <circle class="hl-dot hl-dot-r" cx="114" cy="43" r="4"/>
+                    <circle class="hl-dot hl-dot-y" cx="128" cy="43" r="4"/>
+                    <circle class="hl-dot hl-dot-g" cx="142" cy="43" r="4"/>
+                    <text class="hl-label hl-tab" x="250" y="47" text-anchor="middle">homelab.md</text>
 
-                  <circle cx="74" cy="280" r="3" fill="none" stroke="#334155" stroke-width="1.2" class="yk-led" opacity="0.7"/>
+                    <!-- Table of contents -->
+                    <line class="hl-ln2" x1="166" y1="56" x2="166" y2="266"/>
+                    <g class="hl-toc">
+                      <line class="hl-tline" style="--i:0.2s" x1="112" y1="76" x2="152" y2="76"/>
+                      <line class="hl-tline" style="--i:0.24s" x1="112" y1="94" x2="146" y2="94"/>
+                      <line class="hl-tline" style="--i:0.28s" x1="112" y1="112" x2="154" y2="112"/>
+                      <line class="hl-tline" style="--i:0.32s" x1="112" y1="130" x2="140" y2="130"/>
+                      <line class="hl-tline" style="--i:0.36s" x1="112" y1="148" x2="150" y2="148"/>
+                      <line class="hl-tline" style="--i:0.4s" x1="112" y1="166" x2="144" y2="166"/>
+                    </g>
+                    <rect class="hl-toc-mark" x="104" y="71" width="3" height="10" rx="1.5"/>
 
-                  <circle cx="136" cy="280" r="4" fill="none" stroke="#475569" stroke-width="1.5" opacity="0.7"/>
-                </g>
+                    <g clip-path="url(#hl-docs-view)">
+                      <g class="hl-page">
+                        <line class="hl-dline hl-dline-h" style="--i:0.3s" x1="184" y1="78" x2="300" y2="78"/>
+                        <line class="hl-dline" style="--i:0.36s" x1="184" y1="98" x2="370" y2="98"/>
+                        <line class="hl-dline" style="--i:0.4s" x1="184" y1="112" x2="350" y2="112"/>
+                        <line class="hl-dline" style="--i:0.44s" x1="184" y1="126" x2="310" y2="126"/>
+                        <rect class="hl-ln2 hl-codebox" style="--i:0.5s" x="184" y="140" width="188" height="52" rx="5"/>
+                        <line class="hl-dline hl-code hl-code-a" style="--i:0.56s" x1="196" y1="156" x2="262" y2="156"/>
+                        <line class="hl-dline hl-code hl-code-b" style="--i:0.6s" x1="208" y1="168" x2="320" y2="168"/>
+                        <line class="hl-dline hl-code hl-code-a" style="--i:0.64s" x1="208" y1="180" x2="290" y2="180"/>
+                        <line class="hl-dline hl-dline-h" style="--i:0.7s" x1="184" y1="212" x2="270" y2="212"/>
+                        <line class="hl-dline" style="--i:0.74s" x1="184" y1="230" x2="360" y2="230"/>
+                        <line class="hl-dline" style="--i:0.78s" x1="184" y1="244" x2="330" y2="244"/>
+                        <line class="hl-dline" style="--i:0.82s" x1="184" y1="258" x2="364" y2="258"/>
+                        <line class="hl-dline" style="--i:0.86s" x1="184" y1="272" x2="300" y2="272"/>
+                        <line class="hl-dline hl-dline-h" style="--i:0.9s" x1="184" y1="294" x2="280" y2="294"/>
+                        <line class="hl-dline" style="--i:0.94s" x1="184" y1="312" x2="352" y2="312"/>
+                        <line class="hl-dline" style="--i:0.98s" x1="184" y1="326" x2="326" y2="326"/>
+                        <rect class="hl-caret" x="315" y="121" width="7" height="10" rx="1"/>
+                      </g>
+                    </g>
 
-                <circle cx="311" cy="280" r="8" fill="none" stroke="#f1c40f" stroke-width="1.5" class="insertion-spark" opacity="0" filter="url(#glow-lg)"/>
+                    <!-- Scrollbar -->
+                    <line class="hl-ln2" x1="394" y1="66" x2="394" y2="256"/>
+                    <rect class="hl-thumb" x="391" y="66" width="6" height="46" rx="3"/>
 
-                <text class="auth-text" x="300" y="335" text-anchor="middle" fill="#22c55e" font-size="11" font-family="'Courier New', monospace" opacity="0" letter-spacing="3" filter="url(#glow-sm)">ACCESS GRANTED</text>
-              </svg>
-            ) : index === 1 ? (
-              <svg class="animated-scene-diagram" viewBox="0 0 500 350" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <filter id="glow-diag">
-                    <feGaussianBlur stdDeviation="4" result="blur"/>
-                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                  </filter>
-                  <pattern id="diag-dot-grid" width="25" height="25" patternUnits="userSpaceOnUse">
-                    <circle cx="12.5" cy="12.5" r="0.7" fill="rgba(255,255,255,0.04)"/>
-                  </pattern>
-                </defs>
+                    <circle class="hl-sparkle" style="--d:0s;--dx:-6px;--dy:-60px" cx="430" cy="210" r="2.2"/>
+                    <circle class="hl-sparkle" style="--d:-1.1s;--dx:8px;--dy:-70px" cx="70" cy="190" r="1.8"/>
+                    <circle class="hl-sparkle" style="--d:-2s;--dx:-4px;--dy:-50px" cx="448" cy="110" r="1.5"/>
+                  </svg>
+                )}
 
-                <rect width="500" height="350" fill="url(#diag-dot-grid)"/>
+                <div class="category-card-overlay"></div>
 
-                <g class="net-paths" fill="none" stroke-width="1.5" opacity="0.5">
-                  <path class="npath p1" d="M250 175 L150 100" stroke="#334155"/>
-                  <path class="npath p2" d="M250 175 L350 100" stroke="#334155"/>
-                  <path class="npath p3" d="M250 175 L150 250" stroke="#334155"/>
-                  <path class="npath p4" d="M250 175 L350 250" stroke="#334155"/>
-                </g>
+                <div class="cc-top" aria-hidden="true">
+                  <span class="cc-index">{String(index + 1).padStart(2, '0')}</span>
+                  <span class="cc-count"><b data-count={category.count} class:list={{ 'cc-plus': category.plus }}>{category.count}</b> {category.unit}</span>
+                </div>
 
-                <g class="node core-node">
-                  <polygon points="250,150 275,175 250,200 225,175" fill="none" stroke="#475569" stroke-width="2"/>
-                  <circle cx="250" cy="175" r="5" fill="none" stroke="#3b82f6" stroke-width="1.5" class="core-dot"/>
-                </g>
-
-                <g class="node peripheral-node">
-                  <rect x="125" y="75" width="50" height="50" rx="6" fill="none" stroke="#334155" stroke-width="1.5"/>
-                  <circle cx="150" cy="100" r="4" fill="none" stroke="#22c55e" stroke-width="1.2" class="inode i-1"/>
-                </g>
-
-                <g class="node peripheral-node">
-                  <rect x="325" y="75" width="50" height="50" rx="6" fill="none" stroke="#334155" stroke-width="1.5"/>
-                  <circle cx="350" cy="100" r="4" fill="none" stroke="#f59e0b" stroke-width="1.2" class="inode i-2"/>
-                </g>
-
-                <g class="node peripheral-node">
-                  <rect x="125" y="225" width="50" height="50" rx="6" fill="none" stroke="#334155" stroke-width="1.5"/>
-                  <circle cx="150" cy="250" r="4" fill="none" stroke="#3b82f6" stroke-width="1.2" class="inode i-3"/>
-                </g>
-
-                <g class="node peripheral-node">
-                  <rect x="325" y="225" width="50" height="50" rx="6" fill="none" stroke="#334155" stroke-width="1.5"/>
-                  <circle cx="350" cy="250" r="4" fill="none" stroke="#22c55e" stroke-width="1.2" class="inode i-4"/>
-                </g>
-              </svg>
-            ) : index === 2 ? (
-              <svg class="animated-scene-docs" viewBox="0 0 500 350" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <filter id="glow-doc">
-                    <feGaussianBlur stdDeviation="4" result="blur"/>
-                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                  </filter>
-                  <pattern id="doc-dot-grid" width="25" height="25" patternUnits="userSpaceOnUse">
-                    <circle cx="12.5" cy="12.5" r="0.7" fill="rgba(255,255,255,0.04)"/>
-                  </pattern>
-                </defs>
-
-                <rect width="500" height="350" fill="url(#doc-dot-grid)"/>
-
-                <rect x="105" y="55" width="220" height="274" rx="6" fill="none" stroke="#475569" stroke-width="1.5" opacity="0.7"/>
-
-                <line x1="105" y1="91" x2="325" y2="91" stroke="#334155" stroke-width="1.2" opacity="0.7"/>
-
-                <circle cx="122" cy="73" r="4" fill="none" stroke="#ef4444" stroke-width="1.2" opacity="0.7"/>
-                <circle cx="137" cy="73" r="4" fill="none" stroke="#f59e0b" stroke-width="1.2" opacity="0.7"/>
-                <circle cx="152" cy="73" r="4" fill="none" stroke="#22c55e" stroke-width="1.2" opacity="0.7"/>
-
-                <line class="dline dl0" x1="125" y1="108" x2="305" y2="108" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-                <line class="dline dl1" x1="125" y1="122" x2="265" y2="122" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-                <line class="dline dl2" x1="125" y1="136" x2="285" y2="136" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-                <line class="dline dl3" x1="125" y1="158" x2="225" y2="158" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-                <line class="dline dl4" x1="125" y1="172" x2="295" y2="172" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-                <line class="dline dl5" x1="125" y1="186" x2="255" y2="186" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-                <line class="dline dl6" x1="125" y1="200" x2="280" y2="200" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-                <line class="dline dl7" x1="125" y1="222" x2="245" y2="222" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-                <line class="dline dl8" x1="125" y1="236" x2="300" y2="236" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-                <line class="dline dl9" x1="125" y1="250" x2="215" y2="250" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-                <line class="dline dl10" x1="125" y1="264" x2="270" y2="264" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-                <line class="dline dl11" x1="125" y1="278" x2="285" y2="278" stroke="#334155" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-
-                <circle class="dpart dp0" cx="370" cy="80" r="2" fill="none" stroke="#f1c40f" stroke-width="1" opacity="0"/>
-                <circle class="dpart dp1" cx="415" cy="200" r="1.5" fill="none" stroke="#f1c40f" stroke-width="1" opacity="0"/>
-                <circle class="dpart dp2" cx="355" cy="270" r="1.8" fill="none" stroke="#f1c40f" stroke-width="1" opacity="0"/>
-                <circle class="dpart dp3" cx="435" cy="120" r="1.2" fill="none" stroke="#f1c40f" stroke-width="1" opacity="0"/>
-                <circle class="dpart dp4" cx="395" cy="310" r="1.5" fill="none" stroke="#f1c40f" stroke-width="1" opacity="0"/>
-              </svg>
-            ) : null}
-            <div class="card-glare"></div>
-            <div class="category-card-overlay"></div>
-            <div class="category-card-content">
-              <h2 class="category-title">{category.title}</h2>
-              <p class="category-description">{category.description}</p>
-              <span class="category-arrow">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                  <polyline points="12 5 19 12 12 19"></polyline>
-                </svg>
-              </span>
+                <div class="category-card-content">
+                  <span class="cc-kicker" aria-hidden="true">~/homelab/<b>{category.slug}</b></span>
+                  <h2 class="category-title">{category.title}</h2>
+                  <p class="category-description">{category.description}</p>
+                  {category.chips.length > 0 && (
+                    <ul class="cc-chips" aria-hidden="true">
+                      {category.chips.map((chip) => <li>{chip}</li>)}
+                    </ul>
+                  )}
+                  <span class="category-arrow">
+                    {category.cta}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                      <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                  </span>
+                </div>
+              </div>
+              <div class="card-glare"></div>
             </div>
-          </div>
           </a>
         ))}
       </div>

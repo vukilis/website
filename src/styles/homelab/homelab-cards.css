@@ -1,0 +1,514 @@
+/* ============================================================
+   HOMELAB CARDS (/homelab/)
+   Shell (frame, ring, aurora, index / count, content, Explore pill) comes
+   from projects/category-card.css; entrance, scroll parallax and touch
+   `.is-live` from ProjectsMotion.astro. This file owns the three outline
+   scenes:
+   - Rest: everything drawn and still.
+   - Entrance (.projects-motion, once): each scene assembles as its card
+     deals in. SVG children use the individual `translate` / `scale`
+     properties, so hover `transform`s never fight the entrance.
+   - Desktop hover / focus: the full sequence plus its loops.
+   - Touch (.is-live): the sequence plays once on scroll; no infinite loops
+     (SVG child animations repaint on the main thread).
+   ============================================================ */
+
+.hl-grid {
+  --hl-line: #475569;
+  --hl-line-dim: #334155;
+  --hl-text: #64748b;
+  --hl-core-bg: #0c1322;
+  --hl-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+[data-theme="light"] .hl-grid {
+  --hl-line: #94a3b8;
+  --hl-line-dim: #cbd5e1;
+  --hl-text: #64748b;
+  --hl-core-bg: #ffffff;
+}
+
+.hl-grid .cc-surface { min-height: 560px; }
+
+/* Scene gets its own band between the top row and the text block (tight
+   viewBox + meet, so nothing is cropped under the numeral or the title) */
+.hl-grid .category-card .animated-scene {
+  inset: 4.4rem 0 auto 0;
+  height: 13.5rem;
+  color: var(--cc-accent);
+}
+
+[data-theme="light"] .hl-card-devices .animated-scene { color: #16a34a; }
+[data-theme="light"] .hl-card-diagram .animated-scene { color: #0891b2; }
+[data-theme="light"] .hl-card-docs .animated-scene { color: #7c3aed; }
+
+/* Long uppercase titles: a size that fits three columns */
+.hl-grid .category-card .category-title {
+  font-size: clamp(1.6rem, 2.5vw, 2.15rem);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.cc-count b.cc-plus::after { content: '+'; }
+
+/* ---------- Shared outline primitives ---------- */
+.hl-grid .animated-scene :is(rect, circle, line, path, polygon, ellipse) { fill: none; }
+
+.hl-ln {
+  stroke: var(--hl-line);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  transition: stroke 0.4s ease;
+}
+
+.hl-ln2 {
+  stroke: var(--hl-line-dim);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  transition: stroke 0.4s ease;
+}
+
+.hl-label {
+  fill: var(--hl-text) !important;
+  font-family: var(--hl-mono);
+  font-size: 8.5px;
+  letter-spacing: 1px;
+}
+
+/* Frames drawn as one stroke (pathLength="1") */
+.hl-draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+.category-card:is(:hover, :focus-visible, .is-live) :is(.hl-ln, .hl-draw) { stroke: color-mix(in srgb, currentColor 55%, var(--hl-line)); }
+
+/* ============================================================
+   01 — EQUIPMENT MANIFEST: server + YubiKey
+   ============================================================ */
+
+.hl-card-devices .hl-shadow { fill: rgba(0, 0, 0, 0.3) !important; stroke: none; }
+[data-theme="light"] .hl-card-devices .hl-shadow { fill: rgba(0, 0, 0, 0.06) !important; }
+
+.hl-led {
+  stroke: var(--hl-line);
+  stroke-width: 1.2;
+  transition: fill 0.4s ease, stroke 0.4s ease;
+}
+
+.hl-act {
+  fill: var(--hl-line-dim) !important;
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  transform: scaleX(0.3);
+}
+
+.hl-gold { stroke: #d4a017; stroke-width: 1.5; }
+
+.hl-touch {
+  stroke: #d4a017;
+  stroke-width: 1.2;
+  transition: stroke 0.4s ease, fill 0.4s ease;
+}
+
+.hl-key { transition: transform 0.8s var(--cc-ease); }
+
+.hl-fan {
+  transform-box: view-box;
+  transform-origin: 325px 222px;
+}
+
+.hl-scanline {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0;
+}
+
+.hl-spark {
+  stroke: #f1c40f;
+  stroke-width: 1.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hl-granted {
+  fill: #22c55e;
+  font-family: var(--hl-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  transition: opacity 0.3s ease, clip-path 0.9s steps(14);
+}
+
+[data-theme="light"] .hl-granted { fill: #16a34a; }
+
+/* No idle loop at rest: an animated SVG stroke repaints the whole scene
+   every frame (~140ms of main thread per 5s for one LED). */
+
+/* ---- Hover / live: plug in → power on → access granted ---- */
+.hl-card-devices:is(:hover, :focus-visible, .is-live) .hl-key { transform: translateX(98px); }
+
+.hl-card-devices:is(:hover, :focus-visible, .is-live) .hl-spark {
+  animation: hlSpark 0.9s ease-out 0.62s both;
+}
+
+.hl-card-devices:is(:hover, :focus-visible, .is-live) .hl-touch {
+  stroke: #ffe066;
+  fill: rgba(255, 224, 102, 0.35);
+  transition-delay: 0.65s;
+}
+
+.hl-card-devices:is(:hover, :focus-visible, .is-live) .hl-led {
+  fill: #22c55e;
+  stroke: #22c55e;
+  transition-delay: var(--d, 0.7s);
+}
+
+.hl-card-devices:is(:hover, :focus-visible, .is-live) .hl-led-net {
+  fill: #f1c40f;
+  stroke: #f1c40f;
+}
+
+.hl-card-devices:is(:hover, :focus-visible, .is-live) .hl-power .hl-ln {
+  stroke: #22c55e;
+  transition-delay: 0.7s;
+}
+
+.hl-card-devices:is(:hover, :focus-visible) .hl-fan {
+  animation: hlSpin 0.55s linear 0.8s infinite;
+}
+
+.hl-card-devices:is(:hover, :focus-visible) .hl-act {
+  fill: currentColor !important;
+  animation: hlActivity 0.8s steps(4) infinite alternate;
+  animation-delay: calc(0.9s + var(--d, 0s));
+}
+
+.hl-card-devices:is(:hover, :focus-visible) .hl-scanline {
+  animation: hlScanY 2.6s ease-in-out 1s infinite;
+}
+
+.hl-card-devices:is(:hover, :focus-visible, .is-live) .hl-granted {
+  opacity: 1;
+  clip-path: inset(0 0 0 0);
+  transition-delay: 1.15s;
+}
+
+/* ---- Entrance: chassis draws, bays slide in, key arrives ---- */
+.projects-motion .hl-card-devices:not(.is-in) .hl-draw { stroke-dashoffset: 1; }
+.projects-motion .hl-card-devices:not(.is-in) :is(.hl-vents, .hl-fan, .hl-power, .hl-led-power, .hl-led-net) { opacity: 0; }
+.projects-motion .hl-card-devices:not(.is-in) .hl-bay { opacity: 0; translate: 28px 0; }
+.projects-motion .hl-card-devices:not(.is-in) .hl-key { opacity: 0; translate: -36px 0; }
+.projects-motion .hl-card-devices:not(.is-in) .hl-shadow { opacity: 0; }
+
+.projects-motion .hl-card-devices.is-settling .hl-draw {
+  transition: stroke-dashoffset 1.4s var(--pm-snap) calc(var(--stagger, 0ms) + 150ms), stroke 0.4s ease;
+}
+
+.projects-motion .hl-card-devices.is-settling .hl-bay {
+  transition: opacity 0.5s ease, translate 0.9s var(--pm-spring);
+  transition-delay: calc(var(--stagger, 0ms) + 450ms + var(--i, 0s));
+}
+
+.projects-motion .hl-card-devices.is-settling :is(.hl-vents, .hl-fan, .hl-power, .hl-led-power, .hl-led-net, .hl-shadow) {
+  transition: opacity 0.6s ease calc(var(--stagger, 0ms) + 700ms);
+}
+
+.projects-motion .hl-card-devices.is-settling .hl-key {
+  transition: opacity 0.6s ease, translate 1s var(--pm-expo), transform 0.8s var(--cc-ease);
+  transition-delay: calc(var(--stagger, 0ms) + 800ms);
+}
+
+/* ============================================================
+   02 — HOMELAB DIAGRAM: topology with radar and packets
+   ============================================================ */
+
+.hl-ring {
+  stroke: var(--hl-line-dim);
+  stroke-width: 1;
+  stroke-dasharray: 3 7;
+}
+
+.hl-radar {
+  transform-box: view-box;
+  transform-origin: 250px 160px;
+}
+
+.hl-sweep {
+  fill: currentColor !important;
+  stroke: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.hl-link {
+  stroke: var(--hl-line-dim);
+  stroke-width: 1.3;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke 0.4s ease;
+}
+
+.hl-link-dim { stroke-dasharray: 0.03 0.03; opacity: 0.7; }
+
+.hl-node {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hl-node .hl-ln { fill: var(--hl-core-bg) !important; }
+
+.hl-nled {
+  fill: var(--hl-line-dim) !important;
+  transition: fill 0.35s ease;
+}
+
+.hl-core,
+.hl-core-shape,
+.hl-core-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hl-core-shape {
+  fill: var(--hl-core-bg) !important;
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: transform 0.7s var(--cc-spring);
+}
+
+.hl-core-dot { fill: currentColor !important; }
+
+.hl-core-pulse {
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0;
+}
+
+.hl-packet {
+  fill: currentColor !important;
+  opacity: 0;
+}
+
+.hl-packet-b { fill: var(--cc-accent-2) !important; }
+
+/* ---- Hover / live ---- */
+.hl-card-diagram:is(:hover, :focus-visible, .is-live) .hl-link {
+  stroke: color-mix(in srgb, currentColor 65%, transparent);
+  transition-delay: var(--i, 0s);
+}
+
+.hl-card-diagram:is(:hover, :focus-visible, .is-live) .hl-nled {
+  fill: #22c55e !important;
+  transition-delay: calc(0.3s + var(--d, 0s));
+}
+
+.hl-card-diagram:is(:hover, :focus-visible, .is-live) .hl-node .hl-ln {
+  stroke: color-mix(in srgb, currentColor 55%, var(--hl-line));
+  transition-delay: var(--d, 0s);
+}
+
+.hl-card-diagram:is(:hover, :focus-visible, .is-live) .hl-core-shape { transform: rotate(45deg) scale(0.86); }
+
+.hl-card-diagram:is(:hover, :focus-visible, .is-live) .hl-sweep { opacity: 0.12; }
+
+.hl-card-diagram:is(:hover, :focus-visible) .hl-radar {
+  animation: hlSpin 7s linear infinite;
+}
+
+.hl-card-diagram:is(:hover, :focus-visible) .hl-core-pulse {
+  animation: hlRipple 1.8s ease-out infinite;
+}
+
+.hl-card-diagram:is(:hover, :focus-visible) .hl-packet {
+  animation: hlPacket 1.8s ease-in-out infinite;
+  animation-delay: calc(0.4s + var(--d, 0s));
+}
+
+/* ---- Entrance: core lands, links draw outwards, services pop ---- */
+.projects-motion .hl-card-diagram:not(.is-in) .hl-link:not(.hl-link-dim) { stroke-dashoffset: 1; }
+.projects-motion .hl-card-diagram:not(.is-in) .hl-link-dim { opacity: 0; }
+.projects-motion .hl-card-diagram:not(.is-in) .hl-node { opacity: 0; scale: 0.4; }
+.projects-motion .hl-card-diagram:not(.is-in) .hl-core { opacity: 0; scale: 0.2; rotate: -90deg; }
+.projects-motion .hl-card-diagram:not(.is-in) .hl-radar { opacity: 0; scale: 0.6; }
+
+.projects-motion .hl-card-diagram.is-settling .hl-core {
+  transition: opacity 0.5s ease, scale 0.9s var(--pm-spring), rotate 0.9s var(--pm-expo);
+  transition-delay: calc(var(--stagger, 0ms) + 200ms);
+}
+
+.projects-motion .hl-card-diagram.is-settling .hl-radar {
+  transition: opacity 0.8s ease, scale 1.2s var(--pm-expo);
+  transition-delay: calc(var(--stagger, 0ms) + 300ms);
+}
+
+.projects-motion .hl-card-diagram.is-settling .hl-link {
+  transition: stroke-dashoffset 0.8s var(--pm-snap), opacity 0.6s ease, stroke 0.4s ease;
+  transition-delay: calc(var(--stagger, 0ms) + 400ms + var(--i, 0s));
+}
+
+.projects-motion .hl-card-diagram.is-settling .hl-node {
+  transition: opacity 0.4s ease, scale 0.7s var(--pm-spring);
+  transition-delay: calc(var(--stagger, 0ms) + 650ms + var(--i, 0s));
+}
+
+/* ============================================================
+   03 — HOMELAB DOCUMENTATION: docs window
+   ============================================================ */
+
+.hl-dot { stroke-width: 1.2; transition: fill 0.3s ease; }
+.hl-dot-r { stroke: #ef4444; }
+.hl-dot-y { stroke: #f59e0b; }
+.hl-dot-g { stroke: #22c55e; }
+
+.hl-tab { font-size: 8px; }
+
+.hl-tline,
+.hl-dline {
+  stroke: var(--hl-line-dim);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  transition: stroke 0.4s ease;
+}
+
+.hl-dline-h { stroke: var(--hl-line); stroke-width: 5; }
+.hl-code-a { stroke: color-mix(in srgb, currentColor 55%, var(--hl-line-dim)); }
+.hl-code-b { stroke: color-mix(in srgb, var(--cc-accent-2) 55%, var(--hl-line-dim)); }
+
+.hl-toc-mark,
+.hl-caret,
+.hl-thumb { fill: currentColor !important; }
+
+.hl-caret { opacity: 0; }
+.hl-thumb { opacity: 0.55; }
+
+.hl-sparkle {
+  fill: var(--cc-accent-2) !important;
+  opacity: 0;
+}
+
+/* ---- Hover / live: lines light up, the page scrolls, TOC follows ---- */
+.hl-card-docs:is(:hover, :focus-visible, .is-live) .hl-dot-r { fill: #ef4444; }
+.hl-card-docs:is(:hover, :focus-visible, .is-live) .hl-dot-y { fill: #f59e0b; transition-delay: 0.08s; }
+.hl-card-docs:is(:hover, :focus-visible, .is-live) .hl-dot-g { fill: #22c55e; transition-delay: 0.16s; }
+
+.hl-card-docs:is(:hover, :focus-visible, .is-live) .hl-dline:not(.hl-code) {
+  stroke: var(--hl-line);
+  transition-delay: var(--i, 0s);
+}
+
+.hl-card-docs:is(:hover, :focus-visible, .is-live) .hl-dline-h {
+  stroke: color-mix(in srgb, currentColor 70%, var(--hl-line));
+}
+
+.hl-card-docs:is(:hover, :focus-visible, .is-live) .hl-tline:first-child { stroke: currentColor; }
+
+.hl-card-docs:is(:hover, :focus-visible, .is-live) .hl-caret { opacity: 1; transition: opacity 0.3s ease 0.9s; }
+
+.hl-card-docs:is(:hover, :focus-visible) .hl-page,
+.hl-card-docs:is(:hover, :focus-visible) .hl-thumb,
+.hl-card-docs:is(:hover, :focus-visible) .hl-toc-mark {
+  animation: 6s ease-in-out 0.6s infinite alternate;
+}
+
+.hl-card-docs:is(:hover, :focus-visible) .hl-page { animation-name: hlDocScroll; }
+.hl-card-docs:is(:hover, :focus-visible) .hl-thumb { animation-name: hlThumb; }
+.hl-card-docs:is(:hover, :focus-visible) .hl-toc-mark { animation-name: hlToc; animation-timing-function: steps(6, jump-none); }
+
+.hl-card-docs:is(:hover, :focus-visible) .hl-caret { animation: hlBlink 1s steps(1) 1s infinite; }
+
+.hl-card-docs:is(:hover, :focus-visible) .hl-sparkle {
+  animation: hlFloat 3.2s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+/* ---- Entrance: window draws, lines type in ---- */
+.projects-motion .hl-card-docs:not(.is-in) .hl-draw { stroke-dashoffset: 1; }
+.projects-motion .hl-card-docs:not(.is-in) :is(.hl-tline, .hl-dline) { scale: 0 1; }
+.projects-motion .hl-card-docs:not(.is-in) :is(.hl-dot, .hl-tab, .hl-toc-mark, .hl-thumb, .hl-codebox) { opacity: 0; }
+
+.projects-motion .hl-card-docs.is-settling .hl-draw {
+  transition: stroke-dashoffset 1.3s var(--pm-snap) calc(var(--stagger, 0ms) + 150ms), stroke 0.4s ease;
+}
+
+.projects-motion .hl-card-docs.is-settling :is(.hl-tline, .hl-dline) {
+  transition: scale 0.6s var(--pm-expo), stroke 0.4s ease;
+  transition-delay: calc(var(--stagger, 0ms) + 500ms + var(--i, 0s));
+}
+
+.projects-motion .hl-card-docs.is-settling :is(.hl-dot, .hl-tab, .hl-toc-mark, .hl-thumb, .hl-codebox) {
+  transition: opacity 0.5s ease, fill 0.3s ease;
+  transition-delay: calc(var(--stagger, 0ms) + 600ms);
+}
+
+/* ============================================================
+   TOUCH / SMALL SCREENS: no infinite loops
+   ============================================================ */
+@media (max-width: 768px), (hover: none) {
+  .hl-grid .animated-scene :is(.hl-fan, .hl-act, .hl-scanline, .hl-radar, .hl-core-pulse, .hl-packet, .hl-page, .hl-thumb, .hl-toc-mark, .hl-caret, .hl-sparkle) {
+    animation: none !important;
+  }
+
+  .hl-grid .cc-surface { min-height: 540px; }
+  .hl-grid .category-card .animated-scene { top: 4rem; height: 12.5rem; }
+}
+
+/* ============================================================
+   REDUCED MOTION: rest state, colors only
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .hl-grid .animated-scene * { animation: none !important; }
+  .hl-key,
+  .hl-core-shape { transition: none; }
+  .hl-card-devices:is(:hover, :focus-visible, .is-live) .hl-key,
+  .hl-card-diagram:is(:hover, :focus-visible, .is-live) .hl-core-shape { transform: none; }
+  .hl-granted { transition: opacity 0.3s ease; clip-path: none; }
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes hlSpin { to { transform: rotate(360deg); } }
+
+@keyframes hlSpark {
+  0% { opacity: 0; transform: scale(0.3); }
+  25% { opacity: 0.9; }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+
+@keyframes hlActivity {
+  from { transform: scaleX(0.15); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes hlScanY {
+  0% { transform: translateY(0); opacity: 0; }
+  12% { opacity: 0.9; }
+  88% { opacity: 0.9; }
+  100% { transform: translateY(224px); opacity: 0; }
+}
+
+@keyframes hlRipple {
+  from { transform: scale(0.8); opacity: 0.6; }
+  to { transform: scale(2); opacity: 0; }
+}
+
+@keyframes hlPacket {
+  0% { translate: 0 0; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { translate: var(--tx) var(--ty); opacity: 0; }
+}
+
+@keyframes hlDocScroll { to { transform: translateY(-72px); } }
+@keyframes hlThumb { to { transform: translateY(144px); } }
+@keyframes hlToc { to { transform: translateY(90px); } }
+
+@keyframes hlBlink { 50% { opacity: 0; } }
+
+@keyframes hlFloat {
+  0% { translate: 0 0; opacity: 0; }
+  30% { opacity: 1; }
+  100% { translate: var(--dx) var(--dy); opacity: 0; }
+}

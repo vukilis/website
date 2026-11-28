@@ -1,0 +1,507 @@
+/* ============================================
+   HOMELAB MOTION SYSTEM (/homelab/devices/, /homelab/diagram/)
+   Scoped to `main.homelab-motion` (added by HomelabMotion.astro) so both
+   pages render fully static without JS or with reduced motion.
+   - Entrances: header keyframes on load; blocks marked [data-hl-reveal]
+     transition in when `.is-in` lands (`.is-settling` carries the long
+     entrance transition and is removed once settled).
+   - Gate: infinite loops only run while their block is `.is-onscreen`.
+   - Scrubbed effects: CSS scroll-driven animations (progressive).
+   Animated properties are transform / opacity (plus one-shot clip-path
+   wipes), so motion stays on the compositor.
+   ============================================ */
+
+main {
+  --hm-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --hm-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --hm-snap: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* The motion system replaces the whole-page fade (one huge layer). */
+main.homelab-motion { animation: none; }
+
+/* Held behind the first-visit loader: intro keyframes wait on frame 0. */
+.homelab-motion.hm-hold *,
+.homelab-motion.hm-hold *::before,
+.homelab-motion.hm-hold *::after {
+  animation-play-state: paused !important;
+}
+
+/* Gate: loops pause while their block is off screen. */
+.homelab-gate [data-hl-gate]:not(.is-onscreen) *,
+.homelab-gate [data-hl-gate]:not(.is-onscreen) *::before,
+.homelab-gate [data-hl-gate]:not(.is-onscreen) *::after {
+  animation-play-state: paused !important;
+}
+
+/* ---------- Scroll progress (scroll-driven only) ---------- */
+.hl-progress {
+  --hp-a: var(--color-primary);
+  --hp-b: var(--color-accent-purple);
+  position: fixed;
+  top: var(--nav-height);
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 40;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, transparent, var(--hp-a) 30%, var(--hp-b));
+  box-shadow: 0 0 12px var(--color-shadow);
+  display: none;
+}
+
+.homelab-page .hl-progress {
+  --hp-a: #00d4aa;
+  --hp-b: #38bdf8;
+  box-shadow: 0 0 12px rgba(0, 212, 170, 0.35);
+}
+
+[data-theme="light"] .homelab-page .hl-progress {
+  --hp-a: #0891b2;
+  --hp-b: #2563eb;
+}
+
+@supports (animation-timeline: scroll()) {
+  .hl-progress {
+    display: block;
+    animation: hmProgress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+/* ============================================
+   DEVICES — HEADER
+   ============================================ */
+
+.homelab-motion .back-link {
+  animation: hmSlideIn 0.8s var(--hm-expo) 0.05s backwards;
+}
+
+/* The V strokes draw upwards, then the glow settles */
+.homelab-motion .v-symbol::before,
+.homelab-motion .v-symbol::after {
+  animation: hmStrokeUp 0.9s var(--hm-snap) 0.1s backwards;
+}
+.homelab-motion .v-symbol::after { animation-delay: 0.22s; }
+
+.homelab-motion .v-symbol {
+  animation: hmGlowIn 1.4s ease 0.4s backwards;
+}
+
+.homelab-motion .manifest-title {
+  position: relative;
+  width: fit-content;
+  margin-inline: auto;
+  animation: hmWipe 1.2s cubic-bezier(0.7, 0, 0.2, 1) 0.25s backwards;
+}
+
+/* Gold scanline riding the wipe edge (same language as the projects header) */
+.homelab-motion .manifest-title::after {
+  content: '';
+  position: absolute;
+  top: 4%;
+  bottom: 4%;
+  left: 0;
+  width: 100%;
+  background: linear-gradient(90deg, transparent 70%, rgba(241, 196, 15, 0.28) calc(100% - 3px), var(--color-primary) calc(100% - 2px));
+  opacity: 0;
+  animation: hmScan 1.2s cubic-bezier(0.7, 0, 0.2, 1) 0.25s backwards;
+  pointer-events: none;
+}
+
+.homelab-motion .header-rule {
+  animation: hmLineIn 1s var(--hm-snap) 0.9s backwards;
+}
+
+.homelab-motion .manifest-subtitle {
+  animation: hmRise 0.9s var(--hm-expo) 0.75s backwards;
+}
+
+.homelab-motion .manifest-meta {
+  animation: hmFadeTo 0.8s ease 1s backwards;
+}
+
+/* ============================================
+   DEVICES — SYSTEM CARDS
+   The frame rises and tips upright; then the corner brackets lock on,
+   the classification bar and accent line draw, the icon ring spins in,
+   the codename wipes in and the scan beam sweeps the card once.
+   ============================================ */
+
+.homelab-motion .system-card[data-hl-reveal]:not(.is-in) {
+  opacity: 0;
+  transform: perspective(1400px) translate3d(0, 70px, 0) rotateX(10deg) scale(0.97);
+}
+
+.homelab-motion .system-card.is-settling {
+  transform-origin: 50% 0;
+  transition:
+    opacity 0.8s var(--hm-expo),
+    transform 1.1s var(--hm-expo),
+    border-color 0.4s ease,
+    box-shadow 0.4s ease;
+  transition-delay: var(--stagger, 0ms);
+}
+
+/* Corner brackets fly in from outside the frame */
+.homelab-motion .system-card:not(.is-in) .corner { opacity: 0; }
+.homelab-motion .system-card:not(.is-in) .c-tl { transform: translate3d(-14px, -14px, 0); }
+.homelab-motion .system-card:not(.is-in) .c-tr { transform: translate3d(14px, -14px, 0); }
+.homelab-motion .system-card:not(.is-in) .c-bl { transform: translate3d(-14px, 14px, 0); }
+.homelab-motion .system-card:not(.is-in) .c-br { transform: translate3d(14px, 14px, 0); }
+
+.homelab-motion .system-card.is-settling .corner {
+  transition:
+    opacity 0.5s ease,
+    transform 0.8s var(--hm-spring),
+    width 0.4s ease,
+    height 0.4s ease,
+    border-color 0.4s ease;
+  transition-delay: calc(var(--stagger, 0ms) + 280ms);
+}
+
+/* Freshly locked corners flash to full accent, then cool down */
+.homelab-motion .system-card.is-settling .corner {
+  animation: hmCornerFlash 1.2s ease calc(var(--stagger, 0ms) + 420ms) both;
+}
+
+.homelab-motion .system-card:not(.is-in) .sys-classbar > span {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0);
+}
+
+.homelab-motion .system-card.is-settling .sys-classbar > span {
+  transition: opacity 0.5s ease, transform 0.7s var(--hm-expo);
+  transition-delay: calc(var(--stagger, 0ms) + 200ms);
+}
+.homelab-motion .system-card.is-settling .sys-classbar > span + span { transition-delay: calc(var(--stagger, 0ms) + 300ms); }
+
+.homelab-motion .system-card:not(.is-in) .sys-accent { transform: scaleX(0); }
+.homelab-motion .sys-accent { transform-origin: 0 50%; }
+.homelab-motion .system-card.is-settling .sys-accent {
+  transition: transform 1.2s var(--hm-snap) calc(var(--stagger, 0ms) + 250ms);
+}
+
+.homelab-motion .system-card:not(.is-in) .sys-icon-ring {
+  opacity: 0;
+  transform: scale(0.5) rotate(-120deg);
+}
+
+.homelab-motion .system-card.is-settling .sys-icon-ring {
+  transition: opacity 0.5s ease, transform 0.9s var(--hm-spring), border-color 0.4s ease, box-shadow 0.4s ease;
+  transition-delay: calc(var(--stagger, 0ms) + 320ms);
+}
+
+.homelab-motion .system-card.is-settling .sys-codename {
+  animation: hmWipe 1s cubic-bezier(0.7, 0, 0.2, 1) calc(var(--stagger, 0ms) + 380ms) backwards;
+}
+
+.homelab-motion .system-card:not(.is-in) .sys-codeline { transform: scaleX(0); }
+.homelab-motion .sys-codeline { transform-origin: 0 50%; }
+.homelab-motion .system-card.is-settling .sys-codeline {
+  transition: transform 0.8s var(--hm-snap) calc(var(--stagger, 0ms) + 820ms);
+}
+
+.homelab-motion .system-card:not(.is-in) .sys-subtitle {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+}
+
+.homelab-motion .system-card.is-settling .sys-subtitle {
+  transition: opacity 0.6s ease, transform 0.8s var(--hm-expo);
+  transition-delay: calc(var(--stagger, 0ms) + 620ms);
+}
+
+.homelab-motion .system-card:not(.is-in) .sys-status {
+  opacity: 0;
+  transform: translate3d(18px, 0, 0) scale(0.9);
+}
+
+.homelab-motion .system-card.is-settling .sys-status {
+  transition: opacity 0.5s ease, transform 0.8s var(--hm-spring);
+  transition-delay: calc(var(--stagger, 0ms) + 700ms);
+}
+
+/* Status LED "boots": blinks twice before it settles into its pulse */
+.homelab-motion .system-card.is-settling .sys-status .status-dot {
+  animation: hmBoot 0.7s steps(2, jump-none) calc(var(--stagger, 0ms) + 780ms) 2 backwards;
+}
+
+.homelab-motion .system-card:not(.is-in) .sys-footer { opacity: 0; }
+.homelab-motion .system-card.is-settling .sys-footer {
+  transition: opacity 0.8s ease calc(var(--stagger, 0ms) + 700ms);
+}
+
+/* One full scan once the card has landed */
+.homelab-motion .system-card.is-settling .scan-beam {
+  animation: scanBeam 1.5s ease-in-out calc(var(--stagger, 0ms) + 450ms);
+}
+
+/* ---- Rows stream in as they scroll into view ---- */
+.homelab-motion :is(.comp-row, .sub-item)[data-hl-reveal]:not(.is-in) {
+  opacity: 0;
+  transform: translate3d(-18px, 0, 0);
+}
+
+.homelab-motion :is(.comp-row, .sub-item).is-settling {
+  transition:
+    opacity 0.6s ease,
+    transform 0.8s var(--hm-expo),
+    background 0.2s ease;
+  transition-delay: var(--stagger, 0ms);
+}
+
+.homelab-motion .comp-row:not(.is-in) .comp-pipe { transform: scaleY(0); }
+.homelab-motion .comp-pipe { transform-origin: 50% 0; }
+.homelab-motion .comp-row.is-settling .comp-pipe {
+  transition: transform 0.6s var(--hm-snap) calc(var(--stagger, 0ms) + 120ms);
+}
+
+.homelab-motion .comp-row:not(.is-in) .comp-specs { opacity: 0; }
+.homelab-motion .comp-row.is-settling .comp-specs {
+  transition: opacity 0.7s ease calc(var(--stagger, 0ms) + 220ms);
+}
+
+/* A thin gold sweep reads each row as it lands */
+.homelab-motion .comp-row { position: relative; }
+
+.homelab-motion .comp-row.is-settling::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(var(--ar), 0.08) 45%, rgba(var(--ar), 0.14) 50%, transparent 60%);
+  transform: translateX(-100%);
+  animation: hmSweep 1s var(--hm-snap) calc(var(--stagger, 0ms) + 150ms) both;
+  pointer-events: none;
+}
+
+.homelab-motion .sub-item:not(.is-in) .sub-item-accent { transform: scaleY(0); }
+.homelab-motion .sub-item-accent { transform-origin: 50% 100%; }
+.homelab-motion .sub-item.is-settling .sub-item-accent {
+  transition: transform 0.6s var(--hm-spring) calc(var(--stagger, 0ms) + 120ms), background 0.2s ease;
+}
+
+/* ============================================
+   DIAGRAM — HEADER (HomelabHeader.astro)
+   ============================================ */
+
+.homelab-motion .homelab-header .page-title {
+  position: relative;
+  width: fit-content;
+  animation: hmWipe 1.2s cubic-bezier(0.7, 0, 0.2, 1) 0.2s backwards;
+}
+
+.homelab-motion .homelab-header .page-title::after {
+  content: '';
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  left: 0;
+  width: 100%;
+  background: linear-gradient(90deg, transparent 70%, rgba(0, 212, 170, 0.3) calc(100% - 3px), #00d4aa calc(100% - 2px));
+  opacity: 0;
+  animation: hmScan 1.2s cubic-bezier(0.7, 0, 0.2, 1) 0.2s backwards;
+  pointer-events: none;
+}
+
+.homelab-motion .homelab-header .page-subtitle {
+  animation: hmRise 0.9s var(--hm-expo) 0.6s backwards;
+}
+
+.homelab-motion .homelab-header .intro-card {
+  animation: hmPop 0.9s var(--hm-expo) backwards;
+}
+.homelab-motion .homelab-header .intro-card:nth-child(1) { animation-delay: 0.5s; }
+.homelab-motion .homelab-header .intro-card:nth-child(2) { animation-delay: 0.62s; }
+
+.homelab-motion .homelab-header .intro-card-icon {
+  animation: hmGlyphIn 0.9s var(--hm-spring) backwards;
+}
+.homelab-motion .homelab-header .intro-card:nth-child(1) .intro-card-icon { animation-delay: 0.7s; }
+.homelab-motion .homelab-header .intro-card:nth-child(2) .intro-card-icon { animation-delay: 0.82s; }
+
+.homelab-motion .homelab-header .intro-highlight {
+  animation: hmRise 1s var(--hm-expo) 0.75s backwards;
+}
+
+/* Sweep of teal light across the highlight banner, once, after it lands */
+.homelab-motion .homelab-header .intro-highlight::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(0, 212, 170, 0.18) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: hmSweep 1.6s var(--hm-snap) 1.2s both;
+  pointer-events: none;
+}
+
+.homelab-motion .homelab-header .header-note {
+  animation: hmFade 0.8s ease 1s backwards;
+}
+
+/* ============================================
+   DIAGRAM — FRAME
+   The panel tips up from depth, brackets lock on to its corners, a scan
+   line sweeps the drawing and the zoom dock pops in.
+   ============================================ */
+
+.homelab-motion .h-page-diagram[data-hl-reveal]:not(.is-in) {
+  opacity: 0;
+  transform: perspective(1600px) translate3d(0, 60px, 0) rotateX(12deg) scale(0.95);
+}
+
+.homelab-motion .h-page-diagram.is-settling {
+  transform-origin: 50% 0;
+  transition: opacity 0.9s var(--hm-expo), transform 1.2s var(--hm-expo);
+  transition-delay: calc(var(--stagger, 0ms) + 250ms);
+}
+
+.homelab-motion .h-page-diagram:not(.is-in) .dg-corner { opacity: 0; }
+.homelab-motion .h-page-diagram:not(.is-in) .dg-tl { transform: translate3d(-18px, -18px, 0); }
+.homelab-motion .h-page-diagram:not(.is-in) .dg-tr { transform: translate3d(18px, -18px, 0); }
+.homelab-motion .h-page-diagram:not(.is-in) .dg-bl { transform: translate3d(-18px, 18px, 0); }
+.homelab-motion .h-page-diagram:not(.is-in) .dg-br { transform: translate3d(18px, 18px, 0); }
+
+.homelab-motion .h-page-diagram.is-settling .dg-corner {
+  transition: opacity 0.5s ease, transform 0.9s var(--hm-spring);
+  transition-delay: calc(var(--stagger, 0ms) + 650ms);
+}
+
+.homelab-motion .h-page-diagram.is-settling .dg-scan {
+  animation: hmScanDown 1.6s var(--hm-snap) calc(var(--stagger, 0ms) + 800ms) both;
+}
+
+.homelab-motion .h-page-diagram:not(.is-in) .zoom-controls button {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.7);
+}
+
+.homelab-motion .h-page-diagram.is-settling .zoom-controls button {
+  transition: opacity 0.4s ease, transform 0.7s var(--hm-spring), background 0.2s ease;
+  transition-delay: calc(var(--stagger, 0ms) + 900ms);
+}
+.homelab-motion .h-page-diagram.is-settling .zoom-controls button:nth-child(2) { transition-delay: calc(var(--stagger, 0ms) + 980ms); }
+.homelab-motion .h-page-diagram.is-settling .zoom-controls button:nth-child(3) { transition-delay: calc(var(--stagger, 0ms) + 1060ms); }
+
+/* ---------- Scroll scrubs (progressive) ---------- */
+@supports (animation-timeline: view()) {
+  /* Headers drift up and dim as they leave */
+  .homelab-motion :is(.manifest-header, .homelab-header) {
+    animation: hmHeaderOut linear both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+}
+
+/* ---------- Mobile: lighter transforms ---------- */
+@media (max-width: 768px), (pointer: coarse) {
+  .homelab-motion .system-card[data-hl-reveal]:not(.is-in) {
+    transform: translate3d(0, 40px, 0) scale(0.98);
+  }
+
+  .homelab-motion .h-page-diagram[data-hl-reveal]:not(.is-in) {
+    transform: translate3d(0, 36px, 0) scale(0.97);
+  }
+
+  .homelab-motion :is(.comp-row, .sub-item)[data-hl-reveal]:not(.is-in) {
+    transform: translate3d(0, 12px, 0);
+  }
+
+  /* Row sweeps are a desktop nicety: many short-lived layers on phones */
+  .homelab-motion .comp-row.is-settling::after { display: none; }
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes hmProgress { to { transform: scaleX(1); } }
+
+@keyframes hmWipe {
+  from { clip-path: inset(-20% 100% -20% 0); }
+  to { clip-path: inset(-20% 0 -20% 0); }
+}
+
+@keyframes hmScan {
+  0% { transform: translateX(-100%); opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+
+@keyframes hmScanDown {
+  0% { transform: translateY(-100%); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+
+@keyframes hmLineIn {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes hmStrokeUp {
+  from { opacity: 0; clip-path: inset(100% 0 0 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+@keyframes hmGlowIn {
+  from { filter: drop-shadow(0 0 0 rgba(var(--ar), 0)); }
+  40% { filter: drop-shadow(0 0 22px rgba(var(--ar), 0.7)); }
+}
+
+@keyframes hmSlideIn {
+  from { opacity: 0; transform: translate3d(-18px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes hmRise {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes hmFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* For elements with their own resting opacity (fills backwards only) */
+@keyframes hmFadeTo {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+}
+
+@keyframes hmPop {
+  from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes hmGlyphIn {
+  from { opacity: 0; transform: scale(0.2) rotate(-90deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes hmSweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(110%); }
+}
+
+@keyframes hmCornerFlash {
+  0% { border-color: rgba(var(--ar), 0.2); }
+  30% { border-color: rgba(var(--ar), 0.9); }
+  100% { border-color: rgba(var(--ar), 0.2); }
+}
+
+@keyframes hmBoot {
+  from { opacity: 0.15; }
+  to { opacity: 1; }
+}
+
+@keyframes hmHeaderOut {
+  to { opacity: 0.15; transform: translate3d(0, -40px, 0) scale(0.97); }
+}
+
+/* ---------- Reduced motion: everything static ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hl-progress { display: none !important; }
+}

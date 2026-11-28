@@ -1,0 +1,178 @@
+---
+// Fixed, decorative network backdrop for /homelab/devices/ and /homelab/diagram/.
+//
+// Replaces the old SVG backdrop (full-screen feGaussianBlur filter, three
+// SMIL <animate> per link, 30 box-shadow particles), which re-rendered the
+// whole SVG on the main thread every frame. Here nothing redraws per frame:
+// - the network (links, nodes, halos) is painted ONCE into a <canvas>, and
+//   again only on a real resize or a theme change
+// - the moving parts (data pulses along links, floating motes) are a few
+//   tiny elements animated with transform / opacity only, so they run on the
+//   compositor and cost the main thread nothing
+// - sized to the large viewport (100lvh) so the mobile URL bar showing /
+//   hiding never triggers a redraw
+// - fewer pieces on touch / small screens, none for reduced motion, and
+//   hidden while the diagram is being dragged (backdrop.css)
+// Colors come from CSS (`--hb-rgb`, per tone and theme).
+import '../../styles/homelab/backdrop.css';
+
+interface Props {
+  tone?: 'teal' | 'gold';
+}
+
+const { tone = 'teal' } = Astro.props;
+---
+
+<div class={`hl-backdrop hl-backdrop--${tone}`} aria-hidden="true">
+  <canvas class="hl-backdrop-canvas"></canvas>
+  <div class="hl-backdrop-fx"></div>
+</div>
+
+<script>
+  type Point = { x: number; y: number; r: number };
+
+  let stop: (() => void) | null = null;
+
+  const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+  const init = () => {
+    stop?.();
+    stop = null;
+
+    const host = document.querySelector<HTMLElement>('.hl-backdrop');
+    const canvas = host?.querySelector<HTMLCanvasElement>('canvas');
+    const fx = host?.querySelector<HTMLElement>('.hl-backdrop-fx');
+    const ctx = canvas?.getContext('2d');
+    if (!host || !canvas || !fx || !ctx) return;
+
+    const small = window.matchMedia('(pointer: coarse), (max-width: 768px)').matches;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const gold = host.classList.contains('hl-backdrop--gold');
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const LINK_DIST = small ? 170 : 240;
+
+    let w = 0;
+    let h = 0;
+    let nodes: Point[] = [];
+
+    const seed = () => {
+      const count = Math.round(Math.min(small ? 14 : 28, Math.max(8, (w * h) / (gold ? 52000 : 38000))));
+      nodes = Array.from({ length: count }, () => ({ x: rand(40, w - 40), y: rand(40, h - 40), r: rand(1.4, 2.6) }));
+    };
+
+    const links = () => {
+      const out: [Point, Point, number][] = [];
+      const max = LINK_DIST * LINK_DIST;
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i]!;
+          const b = nodes[j]!;
+          const d2 = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+          if (d2 < max) out.push([a, b, d2 / max]);
+        }
+      }
+      return out;
+    };
+
+    const paint = () => {
+      const rgb = getComputedStyle(host).getPropertyValue('--hb-rgb').trim() || '0, 212, 170';
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.lineWidth = 1;
+      for (const [a, b, t] of links()) {
+        ctx.strokeStyle = `rgba(${rgb}, ${((gold ? 0.16 : 0.2) * (1 - t * 0.75)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      for (const n of nodes) {
+        const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r * 5);
+        g.addColorStop(0, `rgba(${rgb}, ${gold ? 0.3 : 0.4})`);
+        g.addColorStop(1, `rgba(${rgb}, 0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(n.x - n.r * 5, n.y - n.r * 5, n.r * 10, n.r * 10);
+        ctx.fillStyle = `rgba(${rgb}, ${gold ? 0.55 : 0.7})`;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    // Compositor-only motion: one element per pulse / mote, transform + opacity.
+    const buildFx = () => {
+      fx.replaceChildren();
+      if (reduced) return;
+      const frag = document.createDocumentFragment();
+      const pool = links().sort(() => Math.random() - 0.5);
+      const pulseCount = Math.min(pool.length, small ? 6 : gold ? 8 : 12);
+      for (let i = 0; i < pulseCount; i++) {
+        const [a, b] = pool[i]!;
+        const [from, to] = Math.random() > 0.5 ? [a, b] : [b, a];
+        const el = document.createElement('i');
+        el.className = 'hl-pulse';
+        const dur = rand(2.6, 5.2);
+        el.style.cssText =
+          `left:${from.x.toFixed(1)}px;top:${from.y.toFixed(1)}px;` +
+          `--dx:${(to.x - from.x).toFixed(1)}px;--dy:${(to.y - from.y).toFixed(1)}px;` +
+          `animation-duration:${dur.toFixed(2)}s;animation-delay:${(-rand(0, dur) - rand(0, 3)).toFixed(2)}s`;
+        frag.append(el);
+      }
+      const moteCount = small ? 7 : gold ? 12 : 18;
+      for (let i = 0; i < moteCount; i++) {
+        const el = document.createElement('i');
+        el.className = 'hl-mote';
+        const dur = rand(7, 13);
+        el.style.cssText =
+          `left:${rand(2, 98).toFixed(1)}%;top:${rand(20, 96).toFixed(1)}%;` +
+          `--s:${rand(0.6, 1.25).toFixed(2)};` +
+          `animation-duration:${dur.toFixed(2)}s;animation-delay:${(-rand(0, dur)).toFixed(2)}s`;
+        frag.append(el);
+      }
+      fx.append(frag);
+    };
+
+    const resize = () => {
+      const rect = host.getBoundingClientRect();
+      const nw = Math.round(rect.width);
+      const nh = Math.round(rect.height);
+      if (!nw || !nh) return;
+      // Ignore tiny changes (scrollbar, sub-pixel); rebuild on real ones.
+      if (nodes.length && Math.abs(nw - w) < 40 && Math.abs(nh - h) < 120) return;
+      w = nw;
+      h = nh;
+      canvas.width = Math.round(w * DPR);
+      canvas.height = Math.round(h * DPR);
+      seed();
+      paint();
+      buildFx();
+    };
+
+    let frame = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(resize);
+    });
+    // Theme toggle swaps --hb-rgb: repaint the same network.
+    const mo = new MutationObserver(() => {
+      if (nodes.length) paint();
+    });
+
+    resize();
+    ro.observe(host);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    host.classList.add('is-ready');
+
+    stop = () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      mo.disconnect();
+    };
+  };
+
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', () => {
+    stop?.();
+    stop = null;
+  });
+</script>
