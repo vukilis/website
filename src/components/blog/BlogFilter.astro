@@ -44,13 +44,16 @@ const allPostsCount = allPosts.length;
             <a
               href="/blog/"
               class={`filter-pill${!activeCategory ? ' active' : ''}`}
+              style="--i:0"
             >
               All <span class="filter-pill-count">{allPostsCount}</span>
             </a>
-            {allCategories.map(category => (
+            {allCategories.map((category, index) => (
               <a
                 href={`/blog/category/${slugify(category)}/`}
                 class={`filter-pill${isActiveCategory(category) ? ' active' : ''}`}
+                style={`--i:${index + 1}`}
+                aria-current={isActiveCategory(category) ? 'page' : undefined}
               >
                 {category} <span class="filter-pill-count">{categoryCounts.get(category)}</span>
               </a>

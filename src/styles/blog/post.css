@@ -1,0 +1,885 @@
+/* ============================================
+   BLOG POST
+   Layout, article typography and the motion system for
+   src/layouts/BlogPostLayout.astro.
+
+   Motion is scoped to `.blog-post.post-motion` (armed by an inline script,
+   dropped with reduced motion or without JS), so the page is fully static
+   by default.
+   - Entrance: CSS keyframes for the header cascade.
+   - Scroll reveals: IntersectionObserver adds `.is-in` once per block.
+   - Scrubbed effects: CSS scroll-driven animations (progressive).
+   Only opacity / transform / translate / scale animate, so all of it stays
+   on the compositor on desktop and mobile.
+   ============================================ */
+
+.blog-post {
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-snap: cubic-bezier(0.65, 0, 0.35, 1);
+  --post-gold: var(--color-primary);
+  --post-gold-text: var(--color-accent-purple);
+  --post-reveal-y: 28px;
+
+  position: relative;
+  min-height: 100vh;
+  padding: 8rem 2rem 5rem;
+  /* The aura is wider than small viewports; clip (not hidden) keeps sticky working. */
+  overflow-x: clip;
+}
+
+.blog-post .container {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* ---------- Reading progress (driven by the TOC tracker) ---------- */
+.post-progress {
+  position: fixed;
+  top: var(--nav-height);
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.post-progress-bar {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, rgba(241, 196, 15, 0.15), var(--color-primary) 40%, var(--color-accent-purple));
+  box-shadow: 0 0 10px var(--color-shadow);
+}
+
+.post-progress-head {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6cc 0%, var(--color-primary) 45%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* ---------- Ambient aura behind the header (static gradient, no filter) ---------- */
+.blog-post .post-aura {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(1300px, 140vw);
+  height: 760px;
+  margin-left: max(-650px, -70vw);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 38% 42% at 30% 32%, rgba(241, 196, 15, 0.09), transparent 70%),
+    radial-gradient(ellipse 30% 36% at 74% 22%, rgba(249, 224, 118, 0.06), transparent 70%);
+}
+
+[data-theme='light'] .post-aura {
+  background:
+    radial-gradient(ellipse 38% 42% at 30% 32%, rgba(241, 196, 15, 0.16), transparent 70%),
+    radial-gradient(ellipse 30% 36% at 74% 22%, rgba(212, 168, 14, 0.1), transparent 70%);
+}
+
+/* ---------- Header ---------- */
+.blog-post .post-header {
+  position: relative;
+  margin-bottom: 3.5rem;
+}
+
+.blog-post .back-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 2.25rem;
+  padding: 0.45rem 0.95rem 0.45rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-card) 55%, transparent);
+  color: var(--color-accent-purple);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease, translate 0.4s var(--ease-spring);
+}
+
+.blog-post .back-link-icon {
+  width: 1em;
+  height: 1em;
+  transition: translate 0.4s var(--ease-spring);
+}
+
+.blog-post .back-link:hover {
+  color: var(--color-text);
+  border-color: rgba(241, 196, 15, 0.4);
+  background: rgba(241, 196, 15, 0.08);
+}
+
+.blog-post .back-link:hover .back-link-icon { translate: -3px 0; }
+
+.blog-post .back-link:focus-visible {
+  outline: 2px solid var(--post-gold);
+  outline-offset: 3px;
+}
+
+.blog-post .post-ornament {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+  color: var(--post-gold);
+  font-family: var(--font-heading);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  line-height: 1;
+}
+
+.blog-post .post-ornament-line {
+  width: clamp(2.5rem, 8vw, 4.5rem);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--post-gold));
+  transform-origin: 100% 50%;
+}
+
+.blog-post .post-ornament-glyph { display: inline-block; font-size: 0.8rem; }
+.blog-post .post-ornament-label { color: var(--post-gold-text); }
+
+.blog-post .post-ornament-center { justify-content: center; }
+.blog-post .post-ornament-center .post-ornament-line:last-child {
+  background: linear-gradient(90deg, var(--post-gold), transparent);
+  transform-origin: 0 50%;
+}
+
+.blog-post .post-title {
+  font-family: var(--font-body);
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-weight: 900;
+  margin: 0 0 1.5rem;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+
+/* Word mask: the inner span rises out of an overflow-clipped box.
+   Padding + negative margin keeps descenders and accents unclipped. */
+.blog-post .post-title .tw {
+  display: inline-block;
+  overflow: clip;
+  padding: 0.06em 0.04em 0.14em;
+  margin: -0.06em -0.04em -0.14em;
+  vertical-align: top;
+}
+
+.blog-post .post-title .tw-in { display: inline-block; }
+
+.blog-post .post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.84rem;
+  color: var(--color-text-dim);
+}
+
+.blog-post .post-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-card) 50%, transparent);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.blog-post .post-chip:hover {
+  border-color: rgba(241, 196, 15, 0.3);
+  background: rgba(241, 196, 15, 0.06);
+}
+
+.blog-post :is(.post-chip, .post-license) .meta-icon {
+  width: 0.95em;
+  height: 0.95em;
+  opacity: 0.9;
+  flex-shrink: 0;
+}
+
+.blog-post .post-date { color: var(--color-accent-purple); font-weight: 600; }
+.blog-post .post-updated { color: var(--color-accent-cyan); font-style: italic; }
+
+.blog-post .post-meta-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.blog-post .post-license {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.45rem;
+  background: rgba(241, 196, 15, 0.06);
+  color: var(--color-text-dim);
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.blog-post .post-header-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1.75rem;
+  height: 1px;
+  background: linear-gradient(90deg, var(--post-gold), rgba(241, 196, 15, 0.2) 45%, transparent);
+  opacity: 0.55;
+  transform-origin: 0 50%;
+}
+
+/* ---------- Tags ---------- */
+.blog-post .post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.blog-post .post-tags .tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 0.35rem;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-text-dim);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, translate 0.35s var(--ease-spring);
+}
+
+.blog-post .post-tags .tag:hover {
+  background: rgba(241, 196, 15, 0.12);
+  border-color: rgba(241, 196, 15, 0.4);
+  color: var(--color-accent-purple);
+  translate: 0 -2px;
+}
+
+.blog-post .post-tags .tag:focus-visible {
+  outline: 2px solid var(--post-gold);
+  outline-offset: 2px;
+}
+
+.blog-post .post-tags .tag-category {
+  padding: 0.38rem 0.9rem;
+  background: var(--color-bg-card);
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.blog-post .post-tags-end {
+  margin-top: 2.5rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--color-bg-card) 45%, transparent);
+}
+
+.blog-post .post-tags-label {
+  margin-right: 0.35rem;
+  font-family: var(--font-heading);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--post-gold-text);
+}
+
+/* ---------- Two-column layout ---------- */
+.blog-post .post-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 3rem;
+  align-items: start;
+}
+
+.blog-post .post-aside {
+  position: sticky;
+  top: calc(var(--nav-height) + 1.5rem);
+}
+
+/* ---------- Article card ---------- */
+.blog-post .post-content {
+  position: relative;
+  padding: 3rem;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-primary-soft);
+  border-radius: 1.1rem;
+  box-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.7);
+  counter-reset: post-h2;
+  overflow-wrap: break-word;
+}
+
+[data-theme='light'] .post-content { box-shadow: 0 30px 60px -44px rgba(60, 45, 0, 0.35); }
+
+.blog-post .post-content::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(241, 196, 15, 0.5), transparent);
+}
+
+/* ---------- Article typography ---------- */
+.blog-post .post-content h1,
+.blog-post .post-content h2,
+.blog-post .post-content h3,
+.blog-post .post-content h4 {
+  position: relative;
+  color: var(--color-text);
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+  scroll-margin-top: calc(var(--nav-height) + 20px);
+}
+
+/* Numbered sections: "01" eyebrow + gradient title + drawn underline */
+.blog-post .post-content h2 {
+  font-size: 2rem;
+  margin-top: 3rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.65rem;
+  line-height: 1.3;
+  background: linear-gradient(135deg, var(--color-accent-purple), var(--color-accent-pink));
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.blog-post .post-content h2:not(#contents) { counter-increment: post-h2; }
+
+.blog-post .post-content h2:not(#contents)::before {
+  content: counter(post-h2, decimal-leading-zero);
+  /* Decorative: empty alt text keeps screen readers from announcing it */
+  content: counter(post-h2, decimal-leading-zero) / '';
+  display: block;
+  margin-bottom: 0.4rem;
+  font-family: var(--font-heading);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  line-height: 1;
+  color: var(--post-gold);
+  -webkit-text-fill-color: var(--post-gold);
+}
+
+[data-theme='light'] .blog-post .post-content h2:not(#contents)::before {
+  color: var(--post-gold-text);
+  -webkit-text-fill-color: var(--post-gold-text);
+}
+
+.blog-post .post-content h2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: min(7rem, 40%);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--post-gold), transparent);
+  transform-origin: 0 50%;
+}
+
+.blog-post .post-content > h2:first-child { margin-top: 0; }
+
+.blog-post .post-content h3 { font-size: 1.5rem; color: var(--color-text-dim); }
+.blog-post .post-content h4 { font-size: 1.1rem; color: var(--color-text-muted); font-weight: 600; }
+
+/* rehype-autolink-headings anchor: kept in the DOM, never painted. Any glyph
+   inside a background-clip:text heading becomes part of its clip shape, so a
+   "#" here shows through the gradient even at opacity 0. */
+.blog-post .post-content :is(h2, h3, h4) > a[aria-hidden='true'] {
+  display: none;
+}
+
+.blog-post .post-content p {
+  line-height: 1.85;
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+  color: var(--color-text-dim);
+  font-size: 0.95rem;
+}
+
+.blog-post .post-content a {
+  color: var(--color-accent-purple);
+  text-decoration: none;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid transparent;
+  background: linear-gradient(var(--post-gold), var(--post-gold)) 0 100% / 100% 1px no-repeat;
+  transition: color 0.25s ease, background-size 0.35s var(--ease-expo);
+}
+
+.blog-post .post-content a:hover {
+  color: var(--color-primary);
+  background-size: 100% 2px;
+}
+
+.blog-post .post-content a:focus-visible {
+  outline: 2px solid var(--post-gold);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Image links (lightgallery) keep a clean look */
+.blog-post .post-content a:has(> img),
+.blog-post .post-content a:has(> picture) { background: none; }
+
+.blog-post .post-content :not(pre) > code {
+  background: rgba(241, 196, 15, 0.1);
+  padding: 0.15rem 0.3rem;
+  border-radius: 0.3rem;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9em;
+  color: var(--color-accent-purple);
+}
+
+.blog-post .post-content ul,
+.blog-post .post-content ol {
+  margin: 1.5rem 0;
+  padding-left: 2rem;
+  color: var(--color-text-dim);
+}
+
+.blog-post .post-content li { margin-bottom: 0.5rem; line-height: 1.7; }
+.blog-post .post-content ul > li::marker { color: var(--post-gold); }
+.blog-post .post-content ol > li::marker { color: var(--post-gold-text); font-weight: 700; font-size: 0.9em; }
+
+.blog-post .post-content blockquote {
+  position: relative;
+  margin: 1.75rem 0;
+  padding: 0.25rem 1.25rem;
+  border-left: 3px solid transparent;
+  border-radius: 0 0.6rem 0.6rem 0;
+  font-style: italic;
+  color: var(--color-text-dim);
+  background: linear-gradient(90deg, rgba(241, 196, 15, 0.07), rgba(241, 196, 15, 0.02));
+}
+
+.blog-post .post-content blockquote::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -3px;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--color-accent-purple), var(--color-accent-pink));
+  border-radius: 2px;
+  transform-origin: 50% 0;
+}
+
+.blog-post .post-content hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(241, 196, 15, 0.25), transparent);
+  margin: 2.75rem 0;
+}
+
+.blog-post .post-content img {
+  display: block;
+  justify-self: center;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.6rem;
+}
+
+.blog-post .post-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.9rem;
+}
+
+.blog-post .post-content th {
+  background: rgba(241, 196, 15, 0.08);
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-text);
+  border-bottom: 1px solid rgba(241, 196, 15, 0.2);
+}
+
+.blog-post .post-content td {
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid rgba(241, 196, 15, 0.08);
+  color: var(--color-text-dim);
+}
+
+.blog-post .post-content tr:hover td { background: rgba(241, 196, 15, 0.03); }
+
+/* Keyboard focus on collapsible code frame headers */
+.blog-post .post-content .expressive-code .frame .header:focus-visible {
+  outline: 2px solid var(--post-gold);
+  outline-offset: -2px;
+}
+
+/* ---------- End-of-article ornament ---------- */
+.blog-post .post-end {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-top: 3.5rem;
+  color: var(--post-gold);
+  font-family: var(--font-heading);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.blog-post .post-end-line {
+  flex: 0 1 6rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--post-gold));
+  transform-origin: 100% 50%;
+}
+
+.blog-post .post-end-line:last-child {
+  background: linear-gradient(90deg, var(--post-gold), transparent);
+  transform-origin: 0 50%;
+}
+
+.blog-post .post-end-glyph { font-size: 0.55rem; }
+.blog-post .post-end-label { color: var(--post-gold-text); white-space: nowrap; }
+
+/* ---------- Comments ---------- */
+
+.blog-post .post-comments {
+  margin-top: 4.5rem;
+  padding-top: 1rem;
+}
+
+.blog-post .comment-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin: 0 0 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-text);
+  background: linear-gradient(135deg, var(--color-accent-purple), var(--color-accent-pink));
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.blog-post .comment-section-sub {
+  margin: 0 0 2rem;
+  text-align: center;
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--color-text-dim);
+}
+
+/* ============================================
+   MOTION
+   ============================================ */
+
+/* ---------- Header entrance cascade ---------- */
+.post-motion .back-link { animation: postSlideIn 0.8s var(--ease-expo) 0.05s backwards; }
+
+.post-motion .post-header > .post-ornament .post-ornament-line {
+  animation: postLineIn 1s var(--ease-snap) 0.1s backwards;
+}
+
+.post-motion .post-header > .post-ornament .post-ornament-glyph {
+  animation: postGlyphIn 0.9s var(--ease-spring) 0.2s backwards;
+}
+
+.post-motion .post-header > .post-ornament .post-ornament-label {
+  animation: postFade 0.8s ease 0.35s backwards;
+}
+
+.post-motion .post-title .tw-in {
+  animation: postWordUp 1s var(--ease-expo) backwards;
+  animation-delay: calc(0.18s + var(--i, 0) * 55ms);
+}
+
+.post-motion .post-chip {
+  animation: postRise 0.75s var(--ease-expo) backwards;
+  animation-delay: calc(0.55s + var(--i, 0) * 70ms);
+}
+
+.post-motion .post-meta-right { animation: postFade 0.8s ease 0.8s backwards; }
+
+.post-motion .post-categories .tag {
+  animation: postPop 0.6s var(--ease-spring) backwards;
+  animation-delay: calc(0.85s + var(--i, 0) * 60ms);
+}
+
+.post-motion .post-header-rule { animation: postLineIn 1.3s var(--ease-snap) 0.7s backwards; }
+
+.post-motion .post-aura { animation: postFade 1.6s ease 0.1s backwards; }
+
+.post-motion .post-content { animation: postCardIn 1s var(--ease-expo) 0.4s backwards; }
+
+/* ---------- Scroll reveals (IntersectionObserver -> .is-in) ---------- */
+.post-motion .post-content > *,
+.post-motion [data-post-reveal] {
+  opacity: 0;
+  translate: 0 var(--post-reveal-y);
+  transition:
+    opacity 0.7s var(--ease-expo),
+    translate 0.9s var(--ease-expo),
+    scale 0.9s var(--ease-expo);
+  transition-delay: var(--d, 0ms);
+}
+
+.post-motion .post-content > .is-in,
+.post-motion [data-post-reveal].is-in {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Headings sweep in from the left, then draw their underline */
+.post-motion .post-content > h2 { translate: -22px 0; }
+.post-motion .post-content > h2::after {
+  scale: 0 1;
+  transition: scale 1s var(--ease-snap);
+  transition-delay: calc(var(--d, 0ms) + 250ms);
+}
+.post-motion .post-content > h2.is-in::after { scale: 1 1; }
+.post-motion .post-content > h3 { translate: -14px 0; }
+
+/* Media and code frames scale up as they land */
+.post-motion .post-content > :is(figure, picture, img, .expressive-code, pre, table, p:has(> img), p:has(> a > img)) {
+  scale: 0.965;
+  translate: 0 calc(var(--post-reveal-y) * 1.2);
+}
+
+.post-motion .post-content > :is(figure, picture, img, .expressive-code, pre, table, p:has(> img), p:has(> a > img)).is-in {
+  scale: 1;
+  translate: 0 0;
+}
+
+/* Blockquote bar grows down */
+.post-motion .post-content > blockquote { translate: -16px 0; }
+.post-motion .post-content > blockquote::before {
+  scale: 1 0;
+  transition: scale 0.9s var(--ease-expo);
+  transition-delay: calc(var(--d, 0ms) + 150ms);
+}
+.post-motion .post-content > blockquote.is-in::before { scale: 1 1; }
+
+/* Dividers draw from the centre */
+.post-motion .post-content > hr { translate: none; scale: 0 1; }
+.post-motion .post-content > hr.is-in { scale: 1 1; }
+
+/* List items cascade once their list lands */
+.post-motion .post-content > :is(ul, ol).is-in > li {
+  animation: postItemIn 0.6s var(--ease-expo) backwards;
+  animation-delay: calc(var(--d, 0ms) + 80ms);
+}
+.post-motion .post-content > :is(ul, ol).is-in > li:nth-child(2) { animation-delay: calc(var(--d, 0ms) + 140ms); }
+.post-motion .post-content > :is(ul, ol).is-in > li:nth-child(3) { animation-delay: calc(var(--d, 0ms) + 200ms); }
+.post-motion .post-content > :is(ul, ol).is-in > li:nth-child(4) { animation-delay: calc(var(--d, 0ms) + 260ms); }
+.post-motion .post-content > :is(ul, ol).is-in > li:nth-child(5) { animation-delay: calc(var(--d, 0ms) + 320ms); }
+.post-motion .post-content > :is(ul, ol).is-in > li:nth-child(n + 6) { animation-delay: calc(var(--d, 0ms) + 380ms); }
+
+/* End ornament draws outwards */
+.post-motion .post-content > .post-end { translate: 0 12px; }
+.post-motion .post-content > .post-end .post-end-line {
+  scale: 0 1;
+  transition: scale 1.1s var(--ease-snap);
+  transition-delay: calc(var(--d, 0ms) + 200ms);
+}
+.post-motion .post-content > .post-end.is-in .post-end-line { scale: 1 1; }
+
+/* Tags at the end cascade */
+.post-motion .post-tags-end.is-in .tag {
+  animation: postPop 0.55s var(--ease-spring) backwards;
+  animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 40ms);
+}
+
+/* Comments ornament */
+.post-motion .post-comments .post-ornament-line {
+  scale: 0 1;
+  transition: scale 1.1s var(--ease-snap) 0.2s;
+}
+.post-motion .post-comments.is-in .post-ornament-line { scale: 1 1; }
+
+/* ---------- Scroll-driven scrubs (progressive enhancement) ---------- */
+@supports (animation-timeline: view()) {
+  /* Header drifts up and dims as it leaves the viewport */
+  .post-motion .post-header {
+    animation: postHeaderOut linear both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+
+  /* Aura parallax: drifts slower than the page (fine pointers only) */
+  @media (pointer: fine) {
+    .post-motion .post-aura {
+      animation: postFade 1.6s ease 0.1s backwards, postAuraDrift linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 0 900px;
+    }
+  }
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes postWordUp {
+  from { transform: translate3d(0, 105%, 0) rotate(4deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes postSlideIn {
+  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes postLineIn {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes postGlyphIn {
+  from { opacity: 0; transform: scale(0.2) rotate(-135deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes postFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes postRise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes postPop {
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes postCardIn {
+  from { opacity: 0; transform: translate3d(0, 40px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes postItemIn {
+  from { opacity: 0; transform: translate3d(-10px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes postHeaderOut {
+  to { opacity: 0.1; transform: translate3d(0, -48px, 0) scale(0.97); }
+}
+
+@keyframes postAuraDrift {
+  to { transform: translate3d(0, 260px, 0); }
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 1100px) {
+  .blog-post .post-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .blog-post .post-aside { order: -1; position: static; z-index: 30; }
+  /* Sticky compact bar only once the tracker is live (dropdown works) */
+  .blog-post .post-aside:has(> .toc[data-ready]:not([data-empty])) {
+    position: sticky;
+    top: calc(var(--nav-height) + 0.65rem);
+  }
+  .blog-post .post-content { order: 1; }
+}
+
+@media (max-width: 768px) {
+  .blog-post {
+    --post-reveal-y: 18px;
+    padding: calc(var(--nav-height) + 3.5rem) 1rem 3rem;
+  }
+  .blog-post .post-content { padding: 2rem 1.5rem; }
+  .blog-post .post-title { font-size: clamp(2rem, 8vw, 2.8rem); }
+  .blog-post .post-meta { gap: 0.45rem; font-size: 0.75rem; }
+  .blog-post .post-chip { padding: 0.3rem 0.6rem; }
+  .blog-post .post-meta-right {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .blog-post .post-header { margin-bottom: 3rem; }
+  .blog-post .post-header-rule { bottom: -1.5rem; }
+  .blog-post .post-content h2 { font-size: 1.5rem; margin-top: 2.5rem; }
+  .blog-post .post-content h3 { font-size: 1.15rem; }
+  .blog-post .post-tags .tag { padding: 0.2rem 0.6rem; font-size: 0.7rem; }
+  .blog-post .comment-section-title { font-size: 1.4rem; margin-bottom: 1.25rem; }
+  .blog-post .post-content th,
+  .blog-post .post-content td { padding: 0.5rem; }
+  .blog-post .post-aura { height: 520px; }
+
+  /* Lighter reveals on phones: shorter travel, no scale */
+  .post-motion .post-content > :is(figure, picture, img, .expressive-code, pre, table, p:has(> img), p:has(> a > img)) {
+    scale: 1;
+    translate: 0 var(--post-reveal-y);
+  }
+  .post-motion .post-content > :is(h2, h3, blockquote) { translate: 0 var(--post-reveal-y); }
+  .post-motion .post-content > .is-in { translate: 0 0; }
+}
+
+@media (max-width: 480px) {
+  .blog-post .post-content { padding: 1.5rem 1.25rem; }
+  .blog-post .post-meta { gap: 0.4rem; }
+  .blog-post .post-content table { font-size: 0.6rem; }
+  .blog-post .post-end-line { flex-basis: 2.5rem; }
+}
+
+/* ---------- Reduced motion & print: everything static ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .blog-post *,
+  .blog-post *::before,
+  .blog-post *::after { animation: none !important; }
+  .post-motion .post-content > *,
+  .post-motion [data-post-reveal] { opacity: 1 !important; translate: none !important; scale: none !important; transition: none !important; }
+  .post-progress-head { display: none; }
+}
+
+@media print {
+  .post-progress,
+  .blog-post .post-aura,
+  .blog-post .post-aside { display: none !important; }
+  .post-motion .post-content > *,
+  .post-motion [data-post-reveal] { opacity: 1 !important; translate: none !important; scale: none !important; }
+  .blog-post .post-layout { grid-template-columns: 1fr; }
+}

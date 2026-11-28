@@ -16,7 +16,9 @@
 .blog-page {
   min-height: 100vh;
   padding: calc(var(--nav-height) + 5rem) 2rem 5rem;
-  animation: fadeInUp 0.8s ease-out;
+  /* Entrance is orchestrated per element in motion.css. Never animate a
+     transform on <main>: it would become the containing block for the
+     fixed scroll-progress bar. */
 }
 
 .container {
@@ -30,6 +32,7 @@
 }
 
 .page-title {
+  display: inline-block;
   font-family: var(--font-heading);
   font-size: clamp(2.5rem, 8vw, 4rem);
   font-weight: 700;
@@ -78,10 +81,10 @@
 }
 
 /* ============ BLOG STATS (mirrors .stats-grid) ============ */
-  .blog-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; width: 40%; min-width: 280px; max-width: 520px; margin: 1.5rem auto 0; border: 1px solid var(--color-accent-purple); border-radius: 4px; background: linear-gradient(160deg, var(--color-bg-card) 0%, var(--color-bg-elevated) 60%, transparent 100%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); position: relative; overflow: hidden; box-shadow: 0 0 80px -20px var(--color-shadow), inset 0 1px 0 var(--color-primary-soft), inset 0 0 80px -20px var(--color-primary-soft); }
+  .blog-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; width: 40%; min-width: 280px; max-width: 520px; margin: 1.5rem auto 0; border: 1px solid var(--color-accent-purple); border-radius: 4px; background: linear-gradient(160deg, var(--color-bg-card) 0%, var(--color-bg-elevated) 60%, transparent 100%); position: relative; overflow: hidden; box-shadow: 0 0 80px -20px var(--color-shadow), inset 0 1px 0 var(--color-primary-soft), inset 0 0 80px -20px var(--color-primary-soft); }
   .blog-stats::before { content: ''; position: absolute; inset: 0; background: radial-gradient(700px circle at 0% 0%, var(--color-primary-soft), transparent 55%), radial-gradient(500px circle at 100% 100%, var(--color-primary-soft), transparent 55%); pointer-events: none; opacity: 0.6; }
   .blog-stat { text-align: center; position: relative; padding: 0.5rem; }
-  .blog-stat-value { font-family: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif; font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 800; line-height: 1.1; background: linear-gradient(180deg, var(--color-accent-purple) 0%, var(--color-primary) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 30px rgba(241, 196, 15, 0.4); position: relative; z-index: 1; }
+  .blog-stat-value { font-variant-numeric: tabular-nums; font-family: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif; font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 800; line-height: 1.1; background: linear-gradient(180deg, var(--color-accent-purple) 0%, var(--color-primary) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 30px rgba(241, 196, 15, 0.4); position: relative; z-index: 1; }
   .blog-stat-label { margin-top: 0.5rem; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-text-dim); position: relative; z-index: 1; }
   .blog-stat-link { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; transition: color 0.2s ease; }
   .blog-stat-link:hover { color: var(--color-accent-purple); }

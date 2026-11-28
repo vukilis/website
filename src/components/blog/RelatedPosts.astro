@@ -1,59 +1,111 @@
 ---
-import { getCollection } from 'astro:content';
+import { getCollection, type CollectionEntry } from 'astro:content';
 import BlogCard from './BlogCard.astro';
 import { fromPost } from './ReadingTime.astro';
 import '../../styles/blog/related-posts.css';
 
 interface Props {
-  currentEntry: import('astro:content').CollectionEntry<'blog'>;
+  currentEntry: CollectionEntry<'blog'>;
+  limit?: number;
 }
 
-const { currentEntry } = Astro.props;
-const allPosts = await getCollection('blog', ({ data }) => !data.draft);
+const { currentEntry, limit = 6 } = Astro.props;
+const base = import.meta.env.BASE_URL;
 
-const currentCategories = currentEntry.data.categories ?? [];
-const currentTags = currentEntry.data.tags ?? [];
+const CATEGORY_WEIGHT = 6;
+const TAG_WEIGHT = 2;
 
-const related = allPosts
-  .filter(post => post.id !== currentEntry.id)
-  .map(post => {
-    const postCategories = post.data.categories ?? [];
-    const postTags = post.data.tags ?? [];
+const norm = (values: string[] | undefined) => new Set((values ?? []).map((v) => v.trim().toLowerCase()));
+const slugify = (str: string) =>
+  str.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-');
 
+const candidates = (await getCollection('blog', ({ data }) => !data.draft)).filter(
+  (post) => post.id !== currentEntry.id
+);
+
+const currentCategories = norm(currentEntry.data.categories);
+const currentTags = norm(currentEntry.data.tags);
+
+// Rare tags say more about a post than ubiquitous ones ("linux" on half the blog).
+const tagFrequency = new Map<string, number>();
+for (const post of candidates) {
+  for (const tag of norm(post.data.tags)) tagFrequency.set(tag, (tagFrequency.get(tag) ?? 0) + 1);
+}
+
+const byNewest = (a: CollectionEntry<'blog'>, b: CollectionEntry<'blog'>) =>
+  b.data.pubDate.valueOf() - a.data.pubDate.valueOf();
+
+const scored = candidates
+  .map((post) => {
     let score = 0;
-    const sharedCategories = postCategories.filter(c => currentCategories.includes(c));
-    score += sharedCategories.length * 10;
-    const sharedTags = postTags.filter(t => currentTags.includes(t));
-    score += sharedTags.length;
-
+    for (const c of norm(post.data.categories)) if (currentCategories.has(c)) score += CATEGORY_WEIGHT;
+    for (const t of norm(post.data.tags)) {
+      if (currentTags.has(t)) score += TAG_WEIGHT * (1 + 1 / (tagFrequency.get(t) ?? 1));
+    }
     return { post, score };
   })
   .filter(({ score }) => score > 0)
-  .sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    return b.post.data.pubDate.valueOf() - a.post.data.pubDate.valueOf();
-  })
-  .slice(0, 6);
+  .sort((a, b) => b.score - a.score || byNewest(a.post, b.post))
+  .map(({ post }) => post);
 
-if (related.length === 0) {
-  return null;
+// Never leave the slot half empty: top up with the newest remaining posts.
+const picked = scored.slice(0, limit);
+if (picked.length < limit) {
+  const pickedIds = new Set(picked.map((p) => p.id));
+  picked.push(...candidates.filter((p) => !pickedIds.has(p.id)).sort(byNewest).slice(0, limit - picked.length));
 }
+
+// Label each card with the category it shares with this post, preferring the
+// most specific one ("Virtualization" over "Linux", which most posts carry).
+const categoryFrequency = new Map<string, number>();
+for (const post of candidates) {
+  for (const c of norm(post.data.categories)) categoryFrequency.set(c, (categoryFrequency.get(c) ?? 0) + 1);
+}
+const bySpecificity = (a: string, b: string) =>
+  (categoryFrequency.get(a.trim().toLowerCase()) ?? 0) - (categoryFrequency.get(b.trim().toLowerCase()) ?? 0);
+
+const sharedCategory = (post: CollectionEntry<'blog'>) =>
+  (post.data.categories ?? []).filter((c) => currentCategories.has(c.trim().toLowerCase())).sort(bySpecificity)[0];
+
+const primaryCategory = [...(currentEntry.data.categories ?? [])].sort(bySpecificity)[0];
+const moreHref = primaryCategory ? `${base}blog/category/${slugify(primaryCategory)}/` : `${base}blog/`;
+const moreLabel = primaryCategory ? `More in ${primaryCategory}` : 'All posts';
 ---
 
-<section class="related-posts">
-  <h2 class="related-posts-title">Related Posts</h2>
-  <div class="related-posts-grid">
-    {related.map(({ post }) => (
-      <BlogCard
-        title={post.data.title}
-        description={post.data.description}
-        pubDate={post.data.pubDate}
-        lastmod={post.data.lastmod}
-        slug={post.id}
-        tags={post.data.tags}
-        categories={post.data.categories}
-        readingTime={fromPost(post)}
-      />
-    ))}
-  </div>
-</section>
+{picked.length > 0 && (
+  <section class="post-related related-posts" aria-labelledby="related-posts-title" data-post-reveal>
+    <header class="related-posts-head">
+      <div>
+        <p class="related-posts-eyebrow" aria-hidden="true">
+          <span class="related-posts-eyebrow-glyph">◆</span>
+          Keep reading
+        </p>
+        <h2 id="related-posts-title" class="related-posts-title">Related Posts</h2>
+      </div>
+      <a href={moreHref} class="related-posts-more">
+        {moreLabel}
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </a>
+    </header>
+    <ul class="related-posts-grid" role="list">
+      {picked.map((post, i) => (
+        <li class="related-posts-item" style={`--i:${i}`}>
+          <BlogCard
+            title={post.data.title}
+            description={post.data.description}
+            pubDate={post.data.pubDate}
+            lastmod={post.data.lastmod}
+            slug={post.id}
+            tags={post.data.tags}
+            categories={post.data.categories}
+            category={sharedCategory(post)}
+            readingTime={fromPost(post)}
+          />
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

@@ -6,6 +6,7 @@ import BlogSearch from '../../../../components/blog/BlogSearch.astro';
 import BlogFilter from '../../../../components/blog/BlogFilter.astro';
 import BlogSort from '../../../../components/blog/BlogSort.astro';
 import Pagination from '../../../../components/other/Pagination.astro';
+import BlogMotion from '../../../../components/blog/BlogMotion.astro';
 import '../../../../styles/blog/layout.css';
 
 export async function getStaticPaths({ paginate }: { paginate: (...args: any[]) => Promise<any[]> }) {
@@ -69,8 +70,10 @@ const queryString = sortParam ? `sort=${encodeURIComponent(sortParam)}` : '';
 <Navigation />
 
   <main class="blog-page" id="main-content">
+    <BlogMotion />
     <div class="container">
       <header class="blog-header">
+        <div class="blog-ornament" aria-hidden="true"><span class="blog-ornament-glyph">⚜</span></div>
         <h1 class="page-title">Blog / {activeCategoryName.charAt(0).toUpperCase() + activeCategoryName.slice(1)}</h1>
         <p class="page-subtitle">
           This blog is made to document all my work, store a different guides and how-to articles

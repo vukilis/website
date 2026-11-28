@@ -1,325 +1,445 @@
 ---
+import type { CollectionEntry } from 'astro:content';
+import { fromPost } from './ReadingTime.astro';
 import '../../styles/blog/blog-search.css';
 
 interface Props {
-  allPosts: { id: string; data: { title: string; description?: string; tags?: string[]; categories?: string[] } }[];
+  allPosts: CollectionEntry<'blog'>[];
 }
 
 const { allPosts } = Astro.props;
 
-const globalPostIndex = allPosts.map(post => ({
-  id: post.id,
+// Newest first, so the "latest posts" view and tie-breaks need no sorting.
+const sorted = [...allPosts].sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const globalPostIndex = sorted.map((post) => ({
   title: post.data.title,
   description: post.data.description ?? '',
   url: `/blog/${post.id}/`,
   tags: post.data.tags ?? [],
   categories: post.data.categories ?? [],
+  date: post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
+  minutes: fromPost(post),
 }));
+
+// Tag counts power tag results and the "try a tag" fallback.
+const tagCounts = new Map<string, number>();
+for (const post of sorted) {
+  for (const tag of post.data.tags ?? []) {
+    const key = tag.toLowerCase();
+    tagCounts.set(key, (tagCounts.get(key) ?? 0) + 1);
+  }
+}
+const tagIndex = [...tagCounts.entries()]
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  .map(([name, count]) => ({ name, count }));
 ---
 
 <div class="blog-search-wrapper" id="blog-search-wrapper">
   <div class="blog-search" id="blog-search">
-    <div class="search-icon">
+    <span class="search-icon" aria-hidden="true">
       <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="8" />
         <line x1="21" x2="16.65" y1="21" y2="16.65" />
       </svg>
-    </div>
+    </span>
     <input
       type="text"
       id="blog-search-input"
       class="search-input"
-      placeholder="Search posts..."
+      placeholder="Search posts, tags, categories…"
       autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="go"
       role="combobox"
       aria-autocomplete="list"
       aria-expanded="false"
       aria-controls="blog-search-suggestions"
-      aria-label="Search blog posts by title and description"
+      aria-label="Search blog posts by title, tag, category, or description"
     />
-    <button
-      id="blog-search-clear"
-      class="search-clear"
-      aria-label="Clear search"
-      type="button"
-      hidden
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <button id="blog-search-clear" class="search-clear" aria-label="Clear search" type="button" hidden>
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <line x1="18" x2="6" y1="6" y2="18" />
         <line x1="6" x2="18" y1="6" y2="18" />
       </svg>
     </button>
-    <span class="search-shortcut" aria-hidden="true">
-      <kbd>⌘</kbd><kbd>K</kbd>
-    </span>
-    <ul
-      id="blog-search-suggestions"
-      class="search-suggestions"
-      role="listbox"
-      hidden
-    ></ul>
+    <kbd class="search-shortcut" aria-hidden="true" data-search-shortcut>/</kbd>
+
+    <div class="search-panel" id="blog-search-panel" hidden>
+      <div class="search-panel-head" aria-hidden="true">
+        <span class="search-panel-title" data-panel-title>Latest posts</span>
+        <span class="search-panel-count" data-panel-count></span>
+      </div>
+      <ul id="blog-search-suggestions" class="search-suggestions" role="listbox" aria-label="Search results"></ul>
+      <div class="search-panel-foot" aria-hidden="true">
+        <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+        <span><kbd>↵</kbd> open</span>
+        <span><kbd>esc</kbd> close</span>
+      </div>
+    </div>
   </div>
+  <p class="sr-only" id="blog-search-status" aria-live="polite"></p>
 </div>
 
-<script type="application/json" id="blog-search-posts-data" set:html={JSON.stringify(globalPostIndex)}></script>
+<script type="application/json" id="blog-search-posts-data" set:html={JSON.stringify({ posts: globalPostIndex, tags: tagIndex })}></script>
 
 <script is:inline>
-(function() {
-  function scheduleInit(id) {
-    var key = '__blog_search_initialized_' + id;
-    if (window[key]) window[key] = false;
-    var wrapper = function () { return document.getElementById('blog-search-wrapper'); };
-    var init = function () {
-      var root = wrapper();
-      if (!root) return;
+(function () {
+  var MAX_POSTS = 8;
+  var MAX_TAGS = 3;
+  var LATEST = 5;
 
-      var input = root.querySelector('.search-input');
-      var clearBtn = root.querySelector('.search-clear');
-      var suggestionsList = root.querySelector('.search-suggestions');
+  // Lowercase + strip accents, one output char per input char so match
+  // offsets in the normalized text map straight back onto the original.
+  function norm(text) {
+    var out = '';
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i].normalize('NFD')[0] || text[i];
+      out += c.toLowerCase().length === 1 ? c.toLowerCase() : text[i];
+    }
+    return out;
+  }
 
-      if (!input || !clearBtn || !suggestionsList) return;
+  function tokenize(query) {
+    return norm(query).split(/\s+/).filter(Boolean);
+  }
 
-      var dataEl = document.getElementById('blog-search-posts-data');
-      var ALL_POSTS = [];
-      if (dataEl) {
-        try { ALL_POSTS = JSON.parse(dataEl.textContent || '[]'); } catch (e) { ALL_POSTS = []; }
+  // Score one post; 0 means some word matched nothing (all words must match).
+  function scorePost(p, tokens, phrase) {
+    var total = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i];
+      var best = 0;
+      if (p._titleWords.some(function (w) { return w.indexOf(t) === 0; })) best = 12;
+      else if (p._title.indexOf(t) !== -1) best = 8;
+      if (best < 7 && p._tags.indexOf(t) !== -1) best = 7;
+      if (best < 5 && p._tags.some(function (g) { return g.indexOf(t) === 0; })) best = 5;
+      if (best < 5 && p._cats.some(function (c) { return c.indexOf(t) === 0; })) best = 5;
+      if (best < 3 && p._desc.indexOf(t) !== -1) best = 3;
+      if (!best) return 0;
+      total += best;
+    }
+    if (tokens.length > 1 && p._title.indexOf(phrase) !== -1) total += 10;
+    if (p._title.indexOf(phrase) === 0) total += 6;
+    return total;
+  }
+
+  // Append `text` to `el`, wrapping every token match in <mark> (no innerHTML).
+  function appendHighlighted(el, text, tokens) {
+    var lower = norm(text);
+    var marks = [];
+    tokens.forEach(function (t) {
+      var from = 0, at;
+      while (t && (at = lower.indexOf(t, from)) !== -1) {
+        marks.push([at, at + t.length]);
+        from = at + t.length;
       }
+    });
+    marks.sort(function (a, b) { return a[0] - b[0]; });
+    var pos = 0;
+    marks.forEach(function (m) {
+      if (m[0] < pos) { if (m[1] > pos) m[0] = pos; else return; }
+      if (m[0] > pos) el.appendChild(document.createTextNode(text.slice(pos, m[0])));
+      var mark = document.createElement('mark');
+      mark.className = 'search-highlight';
+      mark.textContent = text.slice(m[0], m[1]);
+      el.appendChild(mark);
+      pos = m[1];
+    });
+    if (pos < text.length) el.appendChild(document.createTextNode(text.slice(pos)));
+  }
 
-      var postMap = new Map();
-      var postTitles = [];
-      ALL_POSTS.forEach(function (post) {
-        postMap.set(post.title.toLowerCase(), post);
-        postTitles.push(post.title);
+  function svg(paths) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+  }
+  var ICON_ARROW = svg('<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>');
+  var ICON_HASH = svg('<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>');
+
+  function init() {
+    var root = document.getElementById('blog-search-wrapper');
+    if (!root || root.hasAttribute('data-search-ready')) return;
+    root.setAttribute('data-search-ready', '');
+
+    var box = root.querySelector('.blog-search');
+    var input = root.querySelector('.search-input');
+    var clearBtn = root.querySelector('.search-clear');
+    var panel = root.querySelector('.search-panel');
+    var list = root.querySelector('.search-suggestions');
+    var titleEl = root.querySelector('[data-panel-title]');
+    var countEl = root.querySelector('[data-panel-count]');
+    var status = document.getElementById('blog-search-status');
+    var shortcut = root.querySelector('[data-search-shortcut]');
+    if (!input || !clearBtn || !panel || !list) return;
+
+    var data = { posts: [], tags: [] };
+    try { data = JSON.parse(document.getElementById('blog-search-posts-data').textContent || '{}'); } catch (e) {}
+    var posts = (data.posts || []).map(function (p) {
+      p._title = norm(p.title);
+      p._titleWords = p._title.split(/[^a-z0-9]+/).filter(Boolean);
+      p._desc = norm(p.description || '');
+      p._tags = (p.tags || []).map(norm);
+      p._cats = (p.categories || []).map(norm);
+      return p;
+    });
+    var tags = data.tags || [];
+
+    var isMac = /mac|iphone|ipad/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.userAgent || '');
+    if (shortcut) shortcut.textContent = isMac ? '⌘K' : 'Ctrl K';
+
+    var options = []; // [{ el, href }]
+    var active = -1;
+    var statusTimer = 0;
+
+    function setOpen(open) {
+      panel.hidden = !open;
+      box.classList.toggle('is-open', open);
+      input.setAttribute('aria-expanded', String(open));
+      if (!open) { input.removeAttribute('aria-activedescendant'); active = -1; }
+    }
+
+    function announce(text) {
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(function () { if (status) status.textContent = text; }, 350);
+    }
+
+    function setActive(i) {
+      if (!options.length) return;
+      active = (i + options.length) % options.length;
+      options.forEach(function (o, n) {
+        var on = n === active;
+        o.el.classList.toggle('active', on);
+        o.el.setAttribute('aria-selected', String(on));
       });
+      var el = options[active].el;
+      input.setAttribute('aria-activedescendant', el.id);
+      el.scrollIntoView({ block: 'nearest' });
+    }
 
-      var currentQuery = '';
-      var activeIndex = -1;
-      var currentSuggestions = [];
+    function addOption(el, href) {
+      var index = options.length;
+      el.id = 'blog-search-opt-' + index;
+      el.setAttribute('role', 'option');
+      el.setAttribute('aria-selected', 'false');
+      el.style.setProperty('--i', String(Math.min(index, 8)));
+      el.addEventListener('mousemove', function () { if (active !== index) setActive(index); });
+      el.addEventListener('click', function () { go(href); });
+      options.push({ el: el, href: href });
+      list.appendChild(el);
+    }
 
-      function highlightMatch(text, query) {
-        if (!query) return text;
-        var escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        var regex = new RegExp('(' + escaped + ')', 'gi');
-        return text.replace(regex, '<mark class="search-highlight">$1</mark>');
+    function addGroupLabel(text) {
+      var li = document.createElement('li');
+      li.className = 'search-group-label';
+      li.setAttribute('role', 'presentation');
+      li.textContent = text;
+      list.appendChild(li);
+    }
+
+    function postOption(p, tokens) {
+      var li = document.createElement('li');
+      li.className = 'search-suggestion';
+      var text = document.createElement('span');
+      text.className = 'suggestion-text';
+
+      var title = document.createElement('span');
+      title.className = 'suggestion-title';
+      appendHighlighted(title, p.title, tokens);
+      text.appendChild(title);
+
+      if (p.description) {
+        var desc = document.createElement('span');
+        desc.className = 'suggestion-description';
+        appendHighlighted(desc, p.description, tokens);
+        text.appendChild(desc);
       }
 
-      function createSuggestionItem(title, description, query, index) {
-        var li = document.createElement('li');
-        li.className = 'search-suggestion';
-        li.setAttribute('role', 'option');
-        li.setAttribute('aria-selected', 'false');
-
-        var textWrapper = document.createElement('span');
-        textWrapper.className = 'suggestion-text';
-
-        var titleSpan = document.createElement('span');
-        titleSpan.className = 'suggestion-title';
-        titleSpan.innerHTML = highlightMatch(title, query);
-
-        textWrapper.appendChild(titleSpan);
-
-        if (description) {
-          var descSpan = document.createElement('span');
-          descSpan.className = 'suggestion-description';
-          descSpan.innerHTML = highlightMatch(description, query);
-          textWrapper.appendChild(descSpan);
-        }
-
-        li.appendChild(textWrapper);
-
-        var arrow = document.createElement('span');
-        arrow.className = 'suggestion-arrow';
-        arrow.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
-
-        li.appendChild(arrow);
-
-        li.addEventListener('click', function () {
-          selectSuggestion(title);
-        });
-        li.addEventListener('mouseenter', function () {
-          setActiveSuggestion(index);
-        });
-
-        return li;
+      var meta = document.createElement('span');
+      meta.className = 'suggestion-meta';
+      if (p.categories && p.categories[0]) {
+        var cat = document.createElement('span');
+        cat.className = 'suggestion-cat';
+        cat.textContent = p.categories[0];
+        meta.appendChild(cat);
       }
-
-      function renderSuggestions(query) {
-        currentSuggestions = [];
-        suggestionsList.innerHTML = '';
-
-        if (!query.trim()) {
-          suggestionsList.hidden = true;
-          input.setAttribute('aria-expanded', 'false');
-          return;
-        }
-
-        var lowerQuery = query.toLowerCase();
-        var matches = ALL_POSTS
-          .map(function (post, idx) { return { title: post.title, description: post.description || '', url: post.url, idx: idx }; })
-          .filter(function (item) { return item.title.toLowerCase().indexOf(lowerQuery) !== -1 || item.description.toLowerCase().indexOf(lowerQuery) !== -1; })
-          .slice(0, 8);
-
-        if (matches.length === 0) {
-          var emptyLi = document.createElement('li');
-          emptyLi.className = 'search-suggestion empty';
-          emptyLi.setAttribute('role', 'option');
-          emptyLi.setAttribute('aria-selected', 'false');
-          emptyLi.innerHTML = '<span class="suggestion-empty-text">No posts match "<strong>' + query.replace(/"/g, '') + '</strong>"</span>';
-          suggestionsList.appendChild(emptyLi);
-          suggestionsList.hidden = false;
-          input.setAttribute('aria-expanded', 'true');
-          currentSuggestions = [];
-          activeIndex = -1;
-          return;
-        }
-
-        var headerLi = document.createElement('li');
-        headerLi.className = 'suggestions-header';
-        headerLi.setAttribute('aria-hidden', 'true');
-        headerLi.textContent = matches.length + ' suggestion' + (matches.length > 1 ? 's' : '') + ' found';
-        suggestionsList.appendChild(headerLi);
-
-        var divider = document.createElement('li');
-        divider.className = 'suggestions-divider';
-        divider.setAttribute('aria-hidden', 'true');
-        suggestionsList.appendChild(divider);
-
-        matches.forEach(function (item, i) {
-          var li = createSuggestionItem(item.title, item.description, query, i);
-          suggestionsList.appendChild(li);
-        });
-
-        suggestionsList.hidden = false;
-        input.setAttribute('aria-expanded', 'true');
-        currentSuggestions = matches;
-        activeIndex = 0;
-        setActiveSuggestion(0);
-      }
-
-      function setActiveSuggestion(index) {
-        activeIndex = index;
-        var items = suggestionsList.querySelectorAll('.search-suggestion:not(.empty)');
-        items.forEach(function (item, i) {
-          var isActive = i === index;
-          item.setAttribute('aria-selected', String(isActive));
-          item.classList.toggle('active', isActive);
-        });
-
-        if (items[index]) {
-          items[index].scrollIntoView({ block: 'nearest' });
-        }
-      }
-
-      function selectSuggestion(title) {
-        var entry = postMap.get(title.toLowerCase());
-        if (!entry) return;
-        input.value = entry.title;
-        currentQuery = entry.title;
-        clearBtn.hidden = false;
-        input.classList.add('has-value');
-        hideSuggestions();
-        window.location.href = entry.url;
-      }
-
-      function hideSuggestions() {
-        suggestionsList.hidden = true;
-        suggestionsList.innerHTML = '';
-        input.setAttribute('aria-expanded', 'false');
-        currentSuggestions = [];
-        activeIndex = -1;
-      }
-
-      input.addEventListener('input', function () {
-        currentQuery = input.value;
-        clearBtn.hidden = currentQuery === '';
-        if (currentQuery.trim() !== '') {
-          input.classList.add('has-value');
-        } else {
-          input.classList.remove('has-value');
-        }
-        renderSuggestions(currentQuery);
+      var when = document.createElement('span');
+      when.textContent = p.date + ' · ' + p.minutes + ' min';
+      meta.appendChild(when);
+      // Show which tags matched, so tag-only hits make sense.
+      (p.tags || []).filter(function (g) {
+        var n = norm(g);
+        return tokens.some(function (t) { return n.indexOf(t) === 0; });
+      }).slice(0, 3).forEach(function (g) {
+        var chip = document.createElement('span');
+        chip.className = 'suggestion-tag';
+        appendHighlighted(chip, '#' + g, tokens);
+        meta.appendChild(chip);
       });
+      text.appendChild(meta);
+      li.appendChild(text);
 
-      input.addEventListener('keydown', function (e) {
-        if (!suggestionsList.hidden && currentSuggestions.length > 0) {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            var next = activeIndex + 1 < currentSuggestions.length ? activeIndex + 1 : 0;
-            setActiveSuggestion(next);
-            input.value = currentSuggestions[next].title;
-            currentQuery = currentSuggestions[next].title;
-            return;
-          }
-          if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            var prev = activeIndex - 1 >= 0 ? activeIndex - 1 : currentSuggestions.length - 1;
-            setActiveSuggestion(prev);
-            input.value = currentSuggestions[prev].title;
-            currentQuery = currentSuggestions[prev].title;
-            return;
-          }
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            if (activeIndex >= 0 && activeIndex < currentSuggestions.length) {
-              selectSuggestion(currentSuggestions[activeIndex].title);
-            } else {
-              hideSuggestions();
-            }
-            return;
-          }
-          if (e.key === 'Escape') {
-            hideSuggestions();
-            return;
-          }
-        }
+      var arrow = document.createElement('span');
+      arrow.className = 'suggestion-arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.innerHTML = ICON_ARROW;
+      li.appendChild(arrow);
+      return li;
+    }
 
-        if (e.key === 'Escape') {
-          hideSuggestions();
-        }
-      });
+    function tagOption(tag, tokens) {
+      var li = document.createElement('li');
+      li.className = 'search-suggestion search-suggestion--tag';
+      var icon = document.createElement('span');
+      icon.className = 'suggestion-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = ICON_HASH;
+      li.appendChild(icon);
+      var name = document.createElement('span');
+      name.className = 'suggestion-title';
+      appendHighlighted(name, tag.name, tokens);
+      li.appendChild(name);
+      var count = document.createElement('span');
+      count.className = 'suggestion-count';
+      count.textContent = tag.count + (tag.count === 1 ? ' post' : ' posts');
+      li.appendChild(count);
+      return li;
+    }
 
-      input.addEventListener('focus', function () {
-        if (currentQuery.trim()) {
-          renderSuggestions(currentQuery);
-        }
-      });
+    function render() {
+      var query = input.value.trim();
+      list.textContent = '';
+      options = [];
+      active = -1;
+      input.removeAttribute('aria-activedescendant');
 
-      input.addEventListener('blur', function () {
-        setTimeout(function () {
-          hideSuggestions();
-        }, 180);
-      });
+      if (!query) {
+        titleEl.textContent = 'Latest posts';
+        countEl.textContent = '';
+        posts.slice(0, LATEST).forEach(function (p) { addOption(postOption(p, []), p.url); });
+        setOpen(options.length > 0);
+        return;
+      }
 
-      clearBtn.addEventListener('click', function () {
-        input.value = '';
-        currentQuery = '';
-        clearBtn.hidden = true;
-        input.classList.remove('has-value');
-        hideSuggestions();
+      var tokens = tokenize(query);
+      var phrase = norm(query);
+      var results = posts
+        .map(function (p, i) { return { p: p, s: scorePost(p, tokens, phrase), i: i }; })
+        .filter(function (r) { return r.s > 0; })
+        .sort(function (a, b) { return b.s - a.s || a.i - b.i; });
+      var last = tokens[tokens.length - 1];
+      var tagHits = tokens.length === 1
+        ? tags.filter(function (g) { return norm(g.name).indexOf(last) === 0; }).slice(0, MAX_TAGS)
+        : [];
+
+      if (!results.length && !tagHits.length) {
+        titleEl.textContent = 'No matches';
+        countEl.textContent = '';
+        var empty = document.createElement('li');
+        empty.className = 'search-empty';
+        empty.setAttribute('role', 'presentation');
+        var line = document.createElement('span');
+        line.appendChild(document.createTextNode('Nothing found for “'));
+        var strong = document.createElement('strong');
+        strong.textContent = query;
+        line.appendChild(strong);
+        line.appendChild(document.createTextNode('”. Try a popular tag:'));
+        empty.appendChild(line);
+        list.appendChild(empty);
+        tags.slice(0, 4).forEach(function (g) { addOption(tagOption(g, []), '/blog/tag/' + encodeURIComponent(g.name) + '/'); });
+        setOpen(true);
+        announce('No posts found. ' + options.length + ' popular tags suggested.');
+        return;
+      }
+
+      titleEl.textContent = 'Results';
+      countEl.textContent = results.length + (results.length === 1 ? ' post' : ' posts');
+      if (results.length) {
+        addGroupLabel('Posts');
+        results.slice(0, MAX_POSTS).forEach(function (r) { addOption(postOption(r.p, tokens), r.p.url); });
+      }
+      if (tagHits.length) {
+        addGroupLabel('Tags');
+        tagHits.forEach(function (g) { addOption(tagOption(g, tokens), '/blog/tag/' + encodeURIComponent(g.name) + '/'); });
+      }
+      setOpen(true);
+      setActive(0);
+      announce(results.length + (results.length === 1 ? ' post' : ' posts') + (tagHits.length ? ' and ' + tagHits.length + (tagHits.length === 1 ? ' tag' : ' tags') : '') + ' found');
+    }
+
+    // Navigate through a real link so Astro's router can intercept it.
+    function go(href) {
+      setOpen(false);
+      var a = document.createElement('a');
+      a.href = href;
+      a.hidden = true;
+      root.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function syncClear() {
+      var has = input.value !== '';
+      clearBtn.hidden = !has;
+      box.classList.toggle('has-value', has);
+    }
+
+    input.addEventListener('input', function () { syncClear(); render(); });
+    input.addEventListener('focus', render);
+    // Reopen on click too (e.g. after Esc closed it while the input kept focus).
+    input.addEventListener('click', function () { if (panel.hidden) render(); });
+    input.addEventListener('blur', function () { setOpen(false); });
+    // Keep focus in the input while clicking inside the panel.
+    panel.addEventListener('mousedown', function (e) { e.preventDefault(); });
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (panel.hidden) { render(); return; }
+        setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
+      } else if (e.key === 'Enter') {
+        if (panel.hidden || !options.length) return;
+        e.preventDefault();
+        go(options[active >= 0 ? active : 0].href);
+      } else if (e.key === 'Escape') {
+        if (!panel.hidden) setOpen(false);
+        else if (input.value) { input.value = ''; syncClear(); }
+        else input.blur();
+      } else if (e.key === 'Tab') {
+        setOpen(false);
+      }
+    });
+
+    clearBtn.addEventListener('click', function () {
+      input.value = '';
+      syncClear();
+      input.focus();
+      render();
+    });
+
+    syncClear();
+  }
+
+  // Global shortcuts: Ctrl/⌘+K and "/" (when not typing elsewhere). Bound once.
+  if (!window.__blogSearchShortcuts) {
+    window.__blogSearchShortcuts = true;
+    document.addEventListener('keydown', function (e) {
+      var input = document.getElementById('blog-search-input');
+      if (!input) return;
+      var t = e.target;
+      var typing = t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName));
+      if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) {
+        e.preventDefault();
         input.focus();
-      });
-    };
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', init, { once: true });
-    } else {
-      init();
-    }
+        input.select();
+      }
+    });
   }
 
-  scheduleInit('blog-search');
-  document.addEventListener('astro:page-load', function () { scheduleInit('blog-search'); });
-
-  function focusSearchInput() {
-    var input = document.getElementById('blog-search-input');
-    if (input) input.focus();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+  if (!window.__blogSearchPageLoad) {
+    window.__blogSearchPageLoad = true;
+    document.addEventListener('astro:page-load', init);
   }
-
-  document.addEventListener('keydown', function (e) {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-      e.preventDefault();
-      focusSearchInput();
-    }
-  });
 })();
 </script>

@@ -31,14 +31,46 @@
 }
 
 .sort-buttons {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border, #2d3038);
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   padding: 0.25rem;
+  box-shadow: inset 0 1px 0 var(--color-border), 0 6px 20px -12px rgba(0, 0, 0, 0.6);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
+
+.sort-buttons:hover,
+.sort-buttons:focus-within {
+  border-color: rgba(241, 196, 15, 0.3);
+  box-shadow: inset 0 1px 0 var(--color-border), 0 10px 28px -14px var(--color-shadow);
+}
+
+/* Gold pill that slides under the active sort button (positioned by BlogSort). */
+.sort-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--iw, 0);
+  height: var(--ih, 0);
+  transform: translate3d(var(--ix, 0), var(--iy, 0), 0);
+  border-radius: 0.5rem;
+  background: linear-gradient(135deg, rgba(241, 196, 15, 0.24), rgba(241, 196, 15, 0.1));
+  border: 1px solid rgba(241, 196, 15, 0.45);
+  box-shadow: 0 0 18px -4px var(--color-shadow), inset 0 1px 0 rgba(255, 236, 160, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.5s cubic-bezier(0.34, 1.3, 0.64, 1),
+    width 0.5s cubic-bezier(0.34, 1.3, 0.64, 1),
+    opacity 0.25s ease;
+}
+
+.sort-indicator.is-on { opacity: 1; }
+.sort-indicator.no-slide { transition: none; }
 
 .sort-btn {
   display: inline-flex;
@@ -58,7 +90,10 @@
   outline: none;
   white-space: nowrap;
   position: relative;
+  z-index: 1;
 }
+
+.sort-btn:active { transform: scale(0.95); }
 
 .sort-btn:hover {
   color: var(--color-text, #faf7f0);
@@ -68,6 +103,21 @@
 .sort-btn.active {
   background: rgba(241, 196, 15, 0.15);
   color: var(--color-accent-blue, #f1c40f);
+}
+
+/* The sliding indicator replaces the static active fill. */
+.sort-buttons--segmented .sort-btn.active,
+.sort-buttons--segmented .sort-btn.active:hover {
+  background: transparent;
+}
+
+.sort-btn.active .sort-icon {
+  animation: sortFlip 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes sortFlip {
+  from { transform: translateY(-4px) scale(0.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
 
 .sort-text {
@@ -176,6 +226,11 @@
 
 .year-select:active {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23faf7f0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 15 12 9 18 15'%3E%3C/polyline%3E%3C/svg%3E");
+}
+
+.year-select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .year-select:hover {
@@ -293,8 +348,10 @@
 @media (prefers-reduced-motion: reduce) {
   .blog-sort .sort-btn,
   .blog-sort .clear-sort-btn,
-  .blog-sort .sort-icon {
+  .blog-sort .sort-icon,
+  .blog-sort .sort-indicator {
     transition: none;
+    animation: none;
   }
 }
 

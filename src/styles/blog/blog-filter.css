@@ -34,6 +34,9 @@
 }
 
 .filter-pill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   padding: 0.35rem 0.875rem;
@@ -46,21 +49,44 @@
   letter-spacing: .04em;
   color: var(--color-text-dim, #b8a88a);
   text-decoration: none;
-  transition: all .2s cubic-bezier(.4, 0, .2, 1);
+  transition:
+    background-color .25s ease,
+    border-color .25s ease,
+    color .25s ease,
+    box-shadow .3s ease,
+    transform .35s cubic-bezier(.34, 1.45, .64, 1);
   outline: none;
   cursor: pointer;
+}
+
+/* Light sheen that crosses the pill on hover (transform only). */
+.filter-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent 30%, rgba(241, 196, 15, 0.22) 50%, transparent 70%);
+  transform: translateX(-110%);
+  transition: transform .6s cubic-bezier(.65, 0, .35, 1);
+  pointer-events: none;
 }
 
 .filter-pill:hover {
   background: rgba(241, 196, 15, 0.12);
   border-color: rgba(241, 196, 15, 0.4);
   color: var(--color-accent-purple);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -10px var(--color-shadow);
 }
 
+.filter-pill:hover::before { transform: translateX(110%); }
+.filter-pill:active { transform: translateY(0) scale(.96); }
+
 .filter-pill.active {
-  background: rgba(241, 196, 15, 0.2);
-  border-color: rgba(241, 196, 15, 0.5);
+  background: linear-gradient(135deg, rgba(241, 196, 15, 0.26), rgba(241, 196, 15, 0.12));
+  border-color: rgba(241, 196, 15, 0.55);
   color: var(--color-accent-purple);
+  box-shadow: 0 0 0 1px rgba(241, 196, 15, 0.12), 0 6px 22px -10px var(--color-shadow);
 }
 
 .filter-pill-count {
@@ -77,8 +103,18 @@
   background: var(--color-bg-count, rgba(15, 23, 42, 0.06));
 }
 
-.filter-pill.active .filter-pill-count {
+.filter-pill-count { transition: background-color .25s ease, color .25s ease; }
+
+.filter-pill.active .filter-pill-count,
+.filter-pill:hover .filter-pill-count {
   color: var(--color-accent-purple);
+  background: rgba(241, 196, 15, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filter-pill,
+  .filter-pill::before { transition: none; }
+  .filter-pill:hover { transform: none; }
 }
 
 .filter-pill:focus-visible {

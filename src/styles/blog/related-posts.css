@@ -1,19 +1,48 @@
 /* ============================================
    RELATED POSTS
+   Entrance is handled by the post reveal system (`data-post-reveal`
+   -> `.is-in`, see post.css); cards cascade once the section lands.
    ============================================ */
 
 .related-posts {
-  margin-top: 3rem;
+  margin-top: 3.5rem;
   padding-top: 2rem;
   border-top: 1px solid var(--color-border);
-  animation: fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.25s both;
+}
+
+.related-posts-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.related-posts-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.45rem;
+  font-family: var(--font-heading);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-accent-purple);
+}
+
+.related-posts-eyebrow-glyph {
+  font-size: 0.6rem;
+  color: var(--color-primary);
 }
 
 .related-posts-title {
+  margin: 0;
   font-family: var(--font-heading);
   font-size: 1.75rem;
   font-weight: 700;
-  margin-bottom: 1.5rem;
+  line-height: 1.15;
   color: var(--color-text);
   background: linear-gradient(135deg, var(--color-accent-purple), var(--color-accent-pink));
   background-clip: text;
@@ -21,22 +50,82 @@
   -webkit-text-fill-color: transparent;
 }
 
+.related-posts-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-dim);
+  text-decoration: none;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.related-posts-more svg { transition: transform 0.25s ease; }
+
+.related-posts-more:hover {
+  color: var(--color-text);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.related-posts-more:hover svg { transform: translateX(3px); }
+
+.related-posts-more:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
 .related-posts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  /* Same track sizing as the /blog grid so cards match across pages */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.related-posts-item {
+  display: flex;
+  min-width: 0;
+}
+
+.related-posts-item > .blog-card {
+  flex: 1;
+}
+
+/* Cards cascade once the section is revealed */
+.post-motion .related-posts .related-posts-item {
+  opacity: 0;
+  translate: 0 20px;
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), translate 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--d, 0ms) + 120ms + var(--i, 0) * 90ms);
+}
+
+.post-motion .related-posts.is-in .related-posts-item {
+  opacity: 1;
+  translate: 0 0;
 }
 
 @media (max-width: 768px) {
   .related-posts {
-    margin-top: 2rem;
+    margin-top: 2.5rem;
     padding-top: 1.5rem;
   }
-  .related-posts-title {
-    font-size: 1.4rem;
-    margin-bottom: 1.25rem;
-  }
-  .related-posts-grid {
-    grid-template-columns: 1fr;
+  .related-posts-head { margin-bottom: 1.25rem; }
+  .related-posts-title { font-size: 1.4rem; }
+  .related-posts-grid { gap: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-motion .related-posts .related-posts-item {
+    opacity: 1;
+    translate: none;
+    transition: none;
   }
 }

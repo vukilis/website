@@ -1,0 +1,154 @@
+---
+// Scroll and entrance motion for the blog listing pages (/blog/, category, tag).
+// Progressive: without JS or with reduced motion the page is fully static.
+// BlogSort dispatches `blog:reflow` after sorting / year filtering so the
+// visible cards replay their staggered entrance.
+import '../../styles/blog/motion.css';
+---
+
+<div class="blog-progress" aria-hidden="true"></div>
+<!-- Render this as the first child of <main class="blog-page">: it arms the
+     motion state synchronously, before the cards are parsed, so they never
+     flash visible and then hide. -->
+<script is:inline>
+  (function () {
+    var s = document.currentScript;
+    var page = s && s.closest('.blog-page');
+    if (!page) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    page.classList.add('blog-motion');
+    // Intro clock: the header / controls cascade in motion.css starts now.
+    page.setAttribute('data-motion-start', String(performance.now()));
+    // Watchdog: if the motion controller below never runs (script blocked or
+    // failed), drop the hidden entrance state instead of leaving cards invisible.
+    setTimeout(function () {
+      if (!page.hasAttribute('data-motion-live')) page.classList.remove('blog-motion');
+    }, 3000);
+  })();
+</script>
+
+<script>
+  const STAGGER_MS = 80;
+  const MAX_STAGGER_STEPS = 6;
+  const COUNT_MS = 1300;
+  // Cards wait for the intro cascade in motion.css: header (0.2s+),
+  // search (0.95s), filter pills (1.05s+), sort groups (1.2s / 1.29s).
+  const CARDS_AFTER_INTRO_MS = 1450;
+
+  let introStart = 0;
+
+  let cardObserver: IntersectionObserver | null = null;
+  let countObserver: IntersectionObserver | null = null;
+  let revealObserver: IntersectionObserver | null = null;
+
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+
+  const visibleCards = () =>
+    Array.from(document.querySelectorAll<HTMLElement>('#blog-grid .blog-card:not(.hidden)'));
+
+  const animateCount = (el: HTMLElement) => {
+    const target = Number(el.dataset.count);
+    if (!Number.isFinite(target) || el.dataset.counted === 'true') return;
+    el.dataset.counted = 'true';
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min((now - start) / COUNT_MS, 1);
+      el.textContent = String(Math.round(target * easeOutCubic(t)));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    el.textContent = '0';
+    requestAnimationFrame(step);
+  };
+
+  const observeCards = () => {
+    cardObserver?.disconnect();
+    cardObserver = new IntersectionObserver(
+      (entries) => {
+        // Cards that enter together cascade in reading order.
+        const entering = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left);
+        // Cards already on screen during the intro hold until the controls
+        // have landed; later reveals (scroll, sort) get no extra wait.
+        const introWait = Math.max(0, CARDS_AFTER_INTRO_MS - (performance.now() - introStart));
+        entering.forEach((entry, i) => {
+          const el = entry.target as HTMLElement;
+          el.style.setProperty('--stagger', `${Math.round(introWait + Math.min(i, MAX_STAGGER_STEPS) * STAGGER_MS)}ms`);
+          el.classList.add('is-in');
+          cardObserver?.unobserve(el);
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' }
+    );
+    visibleCards().forEach((card) => {
+      if (!card.classList.contains('is-in')) cardObserver?.observe(card);
+    });
+  };
+
+  // Re-run the entrance for the current visible set (after sort / filter).
+  const replayCards = () => {
+    const page = document.querySelector('.blog-page.blog-motion');
+    if (!page) return;
+    const cards = visibleCards();
+    cards.forEach((card) => {
+      card.classList.remove('is-in');
+      card.style.removeProperty('--stagger');
+    });
+    // Commit the hidden state before observing again so transitions fire.
+    void document.body.offsetHeight;
+    observeCards();
+  };
+
+  const init = () => {
+    const page = document.querySelector<HTMLElement>('.blog-page');
+    cardObserver?.disconnect();
+    countObserver?.disconnect();
+    revealObserver?.disconnect();
+    if (!page || !document.getElementById('blog-grid')) return;
+
+    if (reducedMotion() || !('IntersectionObserver' in window)) {
+      page.classList.remove('blog-motion');
+      return;
+    }
+
+    page.classList.add('blog-motion');
+    page.setAttribute('data-motion-live', '');
+    const armedAt = Number(page.getAttribute('data-motion-start'));
+    introStart = Number.isFinite(armedAt) && armedAt > 0 ? armedAt : performance.now();
+    observeCards();
+
+    countObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          animateCount(entry.target as HTMLElement);
+          countObserver?.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.6 }
+    );
+    page.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => countObserver?.observe(el));
+
+    // One-shot reveals for other blocks (pagination dock).
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-in');
+          revealObserver?.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.3 }
+    );
+    page.querySelectorAll<HTMLElement>('[data-blog-reveal]').forEach((el) => revealObserver?.observe(el));
+  };
+
+  document.addEventListener('blog:reflow', replayCards);
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', () => {
+    cardObserver?.disconnect();
+    countObserver?.disconnect();
+    revealObserver?.disconnect();
+  });
+</script>

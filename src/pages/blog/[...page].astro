@@ -6,6 +6,7 @@ import BlogSearch from '../../components/blog/BlogSearch.astro';
 import BlogFilter from '../../components/blog/BlogFilter.astro';
 import BlogSort from '../../components/blog/BlogSort.astro';
 import Pagination from '../../components/other/Pagination.astro';
+import BlogMotion from '../../components/blog/BlogMotion.astro';
 import '../../styles/blog/layout.css';
 
 export async function getStaticPaths({ paginate }: { paginate: (...args: any[]) => Promise<any[]> }) {
@@ -22,6 +23,10 @@ const { page } = Astro.props;
 
 const allPostsForSearch = await getCollection('blog', ({ data }) => !data.draft);
 const sortedAllPosts = allPostsForSearch.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const postCount = sortedAllPosts.length;
+const tagCount = new Set(sortedAllPosts.flatMap(p => p.data.tags ?? [])).size;
+const categoryCount = new Set(sortedAllPosts.flatMap(p => p.data.categories ?? [])).size;
 
 const url = new URL(Astro.url);
 const sortParam = url.searchParams.get('sort');
@@ -40,20 +45,22 @@ const queryString = [
   <Navigation />
 
   <main class="blog-page" id="main-content">
+    <BlogMotion />
     <div class="container">
       <header class="blog-header">
+        <div class="blog-ornament" aria-hidden="true"><span class="blog-ornament-glyph">⚜</span></div>
         <h1 class="page-title">Blog</h1>
         <p class="page-subtitle">
           This blog is made to document all my work, store a different guides and how-to articles
         </p>
         <div class="blog-stats">
-          <div class="blog-stat">
-            <div class="blog-stat-value">{sortedAllPosts.length}</div>
+          <div class="blog-stat" style="--i:0">
+            <div class="blog-stat-value" data-count={postCount}>{postCount}</div>
             <div class="blog-stat-label">Articles</div>
             <div class="blog-stat-flame" aria-hidden="true"></div>
           </div>
-          <div class="blog-stat">
-            <div class="blog-stat-value">{new Set(sortedAllPosts.flatMap(p => p.data.tags ?? [])).size}</div>
+          <div class="blog-stat" style="--i:1">
+            <div class="blog-stat-value" data-count={tagCount}>{tagCount}</div>
             <div class="blog-stat-label">
               <a href="/blog/tag/" class="blog-stat-link">
                 Tags
@@ -62,8 +69,8 @@ const queryString = [
             </div>
             <div class="blog-stat-flame" aria-hidden="true"></div>
           </div>
-          <div class="blog-stat">
-            <div class="blog-stat-value">{new Set(sortedAllPosts.flatMap(p => p.data.categories ?? [])).size}</div>
+          <div class="blog-stat" style="--i:2">
+            <div class="blog-stat-value" data-count={categoryCount}>{categoryCount}</div>
             <div class="blog-stat-label">Categories</div>
             <div class="blog-stat-flame" aria-hidden="true"></div>
           </div>

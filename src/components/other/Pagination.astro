@@ -1,4 +1,5 @@
 ---
+import type { Page } from 'astro';
 import '../../styles/blog/pagination.css';
 
 interface Props {
@@ -48,132 +49,99 @@ const base = baseUrl.replace(/\/$/, '');
 const pageNumbers = getPageNumbers();
 const querySuffix = queryString ? `?${queryString}` : '';
 
-const prevHref = currentPage > 1 ? `${base}/${currentPage - 1 === 1 ? '' : currentPage - 1}/${querySuffix}` : '';
-const nextHref = currentPage < lastPage ? `${base}/${currentPage + 1}/${querySuffix}` : '';
 const firstHref = `${base}/${querySuffix}`;
+const prevHref = currentPage > 1 ? (currentPage - 1 === 1 ? firstHref : `${base}/${currentPage - 1}/${querySuffix}`) : '';
+const nextHref = currentPage < lastPage ? `${base}/${currentPage + 1}/${querySuffix}` : '';
 const lastHref = `${base}/${lastPage}/${querySuffix}`;
+const progress = lastPage > 0 ? currentPage / lastPage : 1;
 ---
 
-<nav aria-label="Pagination" class="pagination-nav">
-  {showFirstLast && (
-    currentPage === 1 ? (
-      <span class="pagination-icon pagination-disabled" aria-hidden="true" aria-label="First page">
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="11 17 6 12 11 7" />
-          <polyline points="18 17 13 12 18 7" />
-        </svg>
-      </span>
-    ) : (
-      <a href={firstHref} class="pagination-icon" aria-label="First page">
-        <span class="sr-only">First page</span>
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="11 17 6 12 11 7" />
-          <polyline points="18 17 13 12 18 7" />
-        </svg>
-      </a>
-    )
-  )}
-
-  {prevHref ? (
-    <a href={prevHref} class="pagination-icon" aria-label="Previous page">
-      <span class="sr-only">Previous page</span>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <polyline points="15 18 9 12 15 6" />
-      </svg>
-    </a>
-  ) : (
-    <span
-      class="pagination-icon pagination-disabled"
-      aria-hidden="true"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <polyline points="15 18 9 12 15 6" />
-      </svg>
-    </span>
-  )}
-
-  <span class="pagination-pages">
-    {pageNumbers.map((p, idx) => {
-      if (p === 'ellipsis') {
-        return (
-          <span class="pagination-ellipsis" aria-hidden="true" key={`ellipsis-${idx}`}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="1" />
-              <circle cx="19" cy="12" r="1" />
-              <circle cx="5" cy="12" r="1" />
-            </svg>
-          </span>
-        );
-      }
-
-      if (p === currentPage) {
-        return <span aria-current="page" class="pagination-current" key={`page-${p}`}>{p}</span>;
-      }
-
-      const href = p === 1 ? `${base}/${querySuffix}` : `${base}/${p}/${querySuffix}`;
-
-      return (
-        <a href={href} class="pagination-page" aria-label={`Page ${p}`} key={`page-${p}`}>
-          {p}
+{/*
+  Contract with BlogSort.updatePagination (client-side year filtering):
+  - `.pagination-icon` elements stay direct children of `.pagination-nav`,
+    in order first / prev / next / last.
+  - every child of `.pagination-pages` has its page number as its only text.
+  - `[data-pagination-status]` holds `[data-status-current]` / `[data-status-total]`.
+*/}
+<div class="pagination-wrap" data-blog-reveal>
+  <nav aria-label="Pagination" class="pagination-nav">
+    {showFirstLast && (
+      currentPage === 1 ? (
+        <span class="pagination-icon pagination-icon--edge pagination-disabled" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="11 17 6 12 11 7" /><polyline points="18 17 13 12 18 7" /></svg>
+        </span>
+      ) : (
+        <a href={firstHref} class="pagination-icon pagination-icon--edge" aria-label="First page" title="First page">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="11 17 6 12 11 7" /><polyline points="18 17 13 12 18 7" /></svg>
         </a>
-      );
-    })}
-  </span>
+      )
+    )}
 
-  {nextHref ? (
-    <a href={nextHref} class="pagination-icon" aria-label="Next page">
-      <span class="sr-only">Next page</span>
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="9 18 15 12 9 6" />
-      </svg>
-    </a>
-  ) : (
-    <span class="pagination-icon pagination-disabled" aria-hidden="true">
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="9 18 15 12 9 6" />
-      </svg>
-    </span>
-  )}
-
-  {showFirstLast && (
-    currentPage === lastPage ? (
-      <span class="pagination-icon pagination-disabled" aria-hidden="true">
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="13 17 18 12 13 7" />
-          <polyline points="6 17 11 12 6 7" />
-        </svg>
-      </span>
-    ) : (
-      <a href={lastHref} class="pagination-icon" aria-label="Last page">
-        <span class="sr-only">Last page</span>
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="13 17 18 12 13 7" />
-          <polyline points="6 17 11 12 6 7" />
-        </svg>
+    {prevHref ? (
+      <a href={prevHref} class="pagination-icon pagination-icon--step pagination-icon--prev" aria-label="Previous page" rel="prev">
+        <svg class="pagination-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+        <span class="pagination-label" aria-hidden="true">Prev</span>
       </a>
-    )
-  )}
-</nav>
+    ) : (
+      <span class="pagination-icon pagination-icon--step pagination-icon--prev pagination-disabled" aria-hidden="true">
+        <svg class="pagination-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+        <span class="pagination-label">Prev</span>
+      </span>
+    )}
 
+    <span class="pagination-pages">
+      {pageNumbers.map((p) => {
+        if (p === 'ellipsis') {
+          return (
+            <span class="pagination-ellipsis" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
+            </span>
+          );
+        }
+
+        if (p === currentPage) {
+          return <span aria-current="page" class="pagination-current">{p}</span>;
+        }
+
+        const href = p === 1 ? `${base}/${querySuffix}` : `${base}/${p}/${querySuffix}`;
+
+        return (
+          <a href={href} class="pagination-page" aria-label={`Page ${p}`}>
+            {p}
+          </a>
+        );
+      })}
+    </span>
+
+    {nextHref ? (
+      <a href={nextHref} class="pagination-icon pagination-icon--step pagination-icon--next" aria-label="Next page" rel="next">
+        <span class="pagination-label" aria-hidden="true">Next</span>
+        <svg class="pagination-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+      </a>
+    ) : (
+      <span class="pagination-icon pagination-icon--step pagination-icon--next pagination-disabled" aria-hidden="true">
+        <span class="pagination-label">Next</span>
+        <svg class="pagination-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+      </span>
+    )}
+
+    {showFirstLast && (
+      currentPage === lastPage ? (
+        <span class="pagination-icon pagination-icon--edge pagination-disabled" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="13 17 18 12 13 7" /><polyline points="6 17 11 12 6 7" /></svg>
+        </span>
+      ) : (
+        <a href={lastHref} class="pagination-icon pagination-icon--edge" aria-label="Last page" title="Last page">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="13 17 18 12 13 7" /><polyline points="6 17 11 12 6 7" /></svg>
+        </a>
+      )
+    )}
+  </nav>
+
+  <p class="pagination-status" data-pagination-status hidden={lastPage <= 1} style={`--progress:${progress}`}>
+    <span class="pagination-status-text">
+      Page <strong data-status-current>{currentPage}</strong> of <span data-status-total>{lastPage}</span>
+    </span>
+    <span class="pagination-meter" aria-hidden="true"><span class="pagination-meter-fill"></span></span>
+  </p>
+</div>

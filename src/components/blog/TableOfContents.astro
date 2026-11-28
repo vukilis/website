@@ -1,4 +1,13 @@
 ---
+// Reading tracker + table of contents for blog posts.
+// - Items are server-rendered from Astro's `headings` (no layout shift, works
+//   without JS); the script fills in any heading the server list missed.
+// - One rAF-throttled scroll handler drives the active section, the sliding
+//   indicator, the rail fill, the progress ring, "min left" and the page
+//   progress bar. Heading positions are cached and only re-measured when the
+//   article resizes, so scrolling does no layout reads.
+// - Desktop: sticky sidebar card. <=1100px: sticky compact bar showing the
+//   current section; tapping it opens the list as a dropdown.
 import '../../styles/blog/toc.css';
 
 interface TocItem {
@@ -12,270 +21,448 @@ interface Props {
   items?: TocItem[];
   layout?: 'sidebar' | 'card' | 'minimal';
   maxDepth?: number;
+  readingTime?: number;
 }
 
 const {
   items = [],
   layout = 'sidebar',
   maxDepth = 3,
+  readingTime = 0,
 } = Astro.props;
+
+const visibleItems = items.filter((item) => item.depth >= 2 && item.depth <= Math.min(maxDepth, 3));
+let section = 0;
+const numbered = visibleItems.map((item) => ({
+  ...item,
+  num: item.depth === 2 ? String(++section).padStart(2, '0') : '',
+}));
+
+const RING_R = 15;
+const RING_C = +(2 * Math.PI * RING_R).toFixed(2);
 ---
 
-<div class="toc" data-layout={layout}>
+<div
+  class="toc"
+  data-layout={layout}
+  data-expanded="false"
+  data-reading-minutes={readingTime}
+  data-empty={numbered.length === 0 ? 'true' : undefined}
+>
   <div class="toc-inner">
     <header class="toc-header">
-      <div class="toc-header-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="4" y1="6" x2="20" y2="6"/>
-          <line x1="4" y1="10" x2="16" y2="10"/>
-          <line x1="4" y1="14" x2="14" y2="14"/>
-          <line x1="4" y1="18" x2="10" y2="18"/>
-          <circle cx="6" cy="6" r="1.5" fill="currentColor" stroke="none"/>
-          <circle cx="6" cy="10" r="1.5" fill="currentColor" stroke="none"/>
-          <circle cx="6" cy="14" r="1.5" fill="currentColor" stroke="none"/>
-          <circle cx="6" cy="18" r="1.5" fill="currentColor" stroke="none"/>
+      <span class="toc-ring" aria-hidden="true" style={`--ring-c:${RING_C}`}>
+        <svg viewBox="0 0 36 36">
+          <circle class="toc-ring-track" cx="18" cy="18" r={RING_R} />
+          <circle class="toc-ring-fill" cx="18" cy="18" r={RING_R} data-toc-ring />
         </svg>
-      </div>
-      <span class="toc-label">On This Page</span>
-      <button class="toc-toggle" aria-label="Toggle table of contents" aria-expanded="false">
+        <span class="toc-ring-value"><span data-toc-percent>0</span><small>%</small></span>
+      </span>
+      <span class="toc-heading">
+        <span class="toc-label">On This Page</span>
+        <span class="toc-current" data-toc-current>{numbered[0]?.text ?? 'Overview'}</span>
+        <span class="toc-left" data-toc-left>{readingTime} min read</span>
+      </span>
+      <button class="toc-toggle" type="button" aria-label="Toggle table of contents" aria-expanded="false" aria-controls="toc-body">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="6 9 12 15 18 9"/>
         </svg>
       </button>
-      <div class="toc-header-line" aria-hidden="true"></div>
     </header>
 
-    <div class="toc-body">
+    <div class="toc-body" id="toc-body">
       <nav class="toc-nav" aria-label="Table of contents">
-        <ul class="toc-list" id="toc-list">
-          {(items.length > 0 ? items : []).map((item) => {
-            if (item.depth > maxDepth) return null;
-            return (
-              <li key={item.id}>
+        <div class="toc-track">
+          <span class="toc-rail" aria-hidden="true"><span class="toc-rail-fill" data-toc-rail></span></span>
+          <span class="toc-indicator" aria-hidden="true" data-toc-indicator></span>
+          <ul class="toc-list" id="toc-list">
+            {numbered.map((item, i) => (
+              <li style={`--i:${Math.min(i, 14)}`}>
                 <a
                   href={`#${item.id}`}
                   class={`toc-link toc-depth-${item.depth > 2 ? 3 : 2}`}
                   data-toc-depth={item.depth}
                 >
-                  <span class="toc-dot" aria-hidden="true"></span>
+                  {item.num ? (
+                    <span class="toc-num" aria-hidden="true">{item.num}</span>
+                  ) : (
+                    <span class="toc-dot" aria-hidden="true"></span>
+                  )}
                   <span class="toc-text">{item.text}</span>
                 </a>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        </div>
       </nav>
 
       <footer class="toc-footer">
-        <div class="toc-footer-line" aria-hidden="true"></div>
-        <span class="toc-scroll-hint">
-          <svg class="toc-scroll-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="6 9 12 15 18 9"/>
-          </svg>
-          Scroll to navigate
-        </span>
+        <span class="toc-count"><span data-toc-count>{section}</span> sections</span>
+        <span class="toc-footer-dot" aria-hidden="true">·</span>
+        <span class="toc-minutes">{readingTime} min read</span>
       </footer>
     </div>
   </div>
 </div>
 
 <script>
-  (function () {
-    'use strict';
+  type Tracker = { destroy: () => void };
+  type Section = {
+    heading: HTMLElement;
+    link: HTMLAnchorElement;
+    isH2: boolean;
+    top: number; // heading top, document coordinates
+    linkTop: number; // link offset inside the TOC track
+    linkH: number;
+  };
 
-    function setupToc(tocEl) {
-      if (tocEl.dataset.tocInitialised === 'true') return;
-      tocEl.dataset.tocInitialised = 'true';
+  let tracker: Tracker | null = null;
 
-      var tocList = tocEl.querySelector('.toc-list');
-      if (!tocList) return;
+  const MOBILE_QUERY = '(max-width: 1100px)';
+  const CONTENTS_RE = /^contents?$/i;
+  const RING_C = 2 * Math.PI * 15;
 
-      var contentRoot = tocEl.ownerDocument.querySelector('.post-content, article, main');
-      if (!contentRoot) return;
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scrollBehavior = (): ScrollBehavior => (reducedMotion() ? 'auto' : 'smooth');
 
-      var headings = [].slice.call(
-        contentRoot.querySelectorAll('h2[id], h3[id], h4[id]')
-      );
+  const navHeight = () => {
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--nav-height');
+    return parseFloat(v) || 60;
+  };
 
-      if (!headings.length) return;
+  // Layout position in document coordinates, ignoring transforms. Entrance
+  // animations (translate / scale) would skew getBoundingClientRect, and a
+  // transformed ancestor becomes the offsetParent, so walk the whole chain.
+  const docTop = (el: HTMLElement) => {
+    let y = 0;
+    let node: HTMLElement | null = el;
+    while (node) {
+      y += node.offsetTop;
+      node = node.offsetParent as HTMLElement | null;
+    }
+    return y;
+  };
 
-      var existingIds = {};
-      [].slice.call(tocList.querySelectorAll('a[href^="#"]')).forEach(function (link) {
-        var href = link.getAttribute('href') || '';
-        existingIds[href.replace(/^#/, '')] = true;
+  const makeItem = (heading: HTMLElement, num: string, i: number) => {
+    const depth = parseInt(heading.tagName.slice(1), 10);
+    const li = document.createElement('li');
+    li.style.setProperty('--i', String(Math.min(i, 14)));
+    const a = document.createElement('a');
+    a.href = `#${heading.id}`;
+    a.className = `toc-link toc-depth-${depth > 2 ? 3 : 2}`;
+    a.dataset.tocDepth = String(depth);
+    const marker = document.createElement('span');
+    marker.setAttribute('aria-hidden', 'true');
+    marker.className = num ? 'toc-num' : 'toc-dot';
+    if (num) marker.textContent = num;
+    const text = document.createElement('span');
+    text.className = 'toc-text';
+    text.textContent = (heading.textContent || '').trim();
+    a.append(marker, text);
+    li.appendChild(a);
+    return li;
+  };
+
+  function setupToc(tocEl: HTMLElement): Tracker | null {
+    const tocList = tocEl.querySelector<HTMLUListElement>('.toc-list');
+    const contentRoot = document.querySelector<HTMLElement>('.post-content');
+    if (!tocList || !contentRoot) return null;
+
+    const ac = new AbortController();
+    const { signal } = ac;
+
+    const headings = Array.from(contentRoot.querySelectorAll<HTMLElement>('h2[id], h3[id]')).filter((h) => {
+      const text = (h.textContent || '').trim();
+      return text && !CONTENTS_RE.test(text);
+    });
+
+    // Server list missing or stale (ids don't match the DOM): rebuild it.
+    const serverIds = Array.from(tocList.querySelectorAll('a')).map((a) => a.getAttribute('href')?.slice(1));
+    if (serverIds.join('|') !== headings.map((h) => h.id).join('|')) {
+      let n = 0;
+      const frag = document.createDocumentFragment();
+      headings.forEach((h, i) => {
+        const num = h.tagName === 'H2' ? String(++n).padStart(2, '0') : '';
+        frag.appendChild(makeItem(h, num, i));
       });
+      tocList.replaceChildren(frag);
+      const count = tocEl.querySelector('[data-toc-count]');
+      if (count) count.textContent = String(n);
+    }
 
-      var fragment = document.createDocumentFragment();
-      headings.forEach(function (heading) {
-        var id = heading.id;
-        if (existingIds[id]) return;
-        var text = (heading.textContent || '').trim();
-        if (!text) return;
+    const linkById = new Map(
+      Array.from(tocList.querySelectorAll<HTMLAnchorElement>('a.toc-link')).map((l) => [l.getAttribute('href')?.slice(1) ?? '', l])
+    );
+    const sections: Section[] = headings.flatMap((heading) => {
+      const link = linkById.get(heading.id);
+      return link ? [{ heading, link, isH2: heading.tagName === 'H2', top: 0, linkTop: 0, linkH: 0 }] : [];
+    });
+    if (!sections.length) tocEl.dataset.empty = 'true';
+    else delete tocEl.dataset.empty;
 
-        var li = document.createElement('li');
-        var a = document.createElement('a');
-        a.href = '#' + id;
-        a.className = 'toc-link toc-depth-' +
-          (parseInt(heading.tagName.replace('H', ''), 10) > 2 ? '3' : '2');
-        a.dataset.tocDepth = heading.tagName.replace('H', '');
+    const nav = tocEl.querySelector<HTMLElement>('.toc-nav');
+    const track = tocEl.querySelector<HTMLElement>('.toc-track') ?? tocList;
+    const indicator = tocEl.querySelector<HTMLElement>('[data-toc-indicator]');
+    const railFill = tocEl.querySelector<HTMLElement>('[data-toc-rail]');
+    const ring = tocEl.querySelector<SVGCircleElement>('[data-toc-ring]');
+    const percentEl = tocEl.querySelector<HTMLElement>('[data-toc-percent]');
+    const currentEl = tocEl.querySelector<HTMLElement>('[data-toc-current]');
+    const leftEl = tocEl.querySelector<HTMLElement>('[data-toc-left]');
+    const bar = document.querySelector<HTMLElement>('[data-post-progress]');
+    const barHead = document.querySelector<HTMLElement>('[data-post-progress-head]');
+    const toggleBtn = tocEl.querySelector<HTMLButtonElement>('.toc-toggle');
+    const minutes = Number(tocEl.dataset.readingMinutes) || 0;
+    const mql = window.matchMedia(MOBILE_QUERY);
 
-        var dot = document.createElement('span');
-        dot.className = 'toc-dot';
-        dot.setAttribute('aria-hidden', 'true');
+    // ---- Cached geometry: measured on load / resize, never while scrolling ----
+    let articleTop = 0;
+    let articleEnd = 1;
+    let viewH = window.innerHeight;
+    let viewW = window.innerWidth;
+    let readLine = 0;
 
-        var span = document.createElement('span');
-        span.className = 'toc-text';
-        span.textContent = text;
+    const measure = () => {
+      const navH = navHeight();
+      viewH = window.innerHeight;
+      viewW = document.documentElement.clientWidth;
+      readLine = navH + 90;
+      const trackTop = docTop(track);
+      for (const s of sections) {
+        s.top = docTop(s.heading);
+        s.linkTop = docTop(s.link) - trackTop;
+        s.linkH = s.link.offsetHeight;
+      }
+      const contentTop = docTop(contentRoot);
+      articleTop = contentTop - navH;
+      articleEnd = Math.max(articleTop + 1, contentTop + contentRoot.offsetHeight - viewH);
+    };
 
-        a.appendChild(dot);
-        a.appendChild(span);
-        li.appendChild(a);
-        fragment.appendChild(li);
+    // ---- Active section ----
+    let active: Section | undefined;
+    let forceActive = true;
+    let lastPercent = -1;
+    let lastLeft = '';
+
+    const keepLinkVisible = (s: Section) => {
+      if (!nav || nav.scrollHeight <= nav.clientHeight + 2) return;
+      const pad = 24;
+      if (s.linkTop - pad < nav.scrollTop) nav.scrollTo({ top: s.linkTop - pad, behavior: scrollBehavior() });
+      else if (s.linkTop + s.linkH + pad > nav.scrollTop + nav.clientHeight)
+        nav.scrollTo({ top: s.linkTop + s.linkH + pad - nav.clientHeight, behavior: scrollBehavior() });
+    };
+
+    const setActive = (idx: number) => {
+      const next = sections[idx];
+      if (next === active && !forceActive) return;
+      forceActive = false;
+      active = next;
+      sections.forEach((s, i) => {
+        const isActive = s === next;
+        s.link.classList.toggle('toc-active', isActive);
+        s.link.classList.toggle('toc-passed', i < idx);
+        if (isActive) s.link.setAttribute('aria-current', 'location');
+        else s.link.removeAttribute('aria-current');
       });
+      if (indicator) {
+        indicator.style.opacity = next ? '1' : '0';
+        if (next) {
+          indicator.style.transform = `translate3d(0, ${next.linkTop}px, 0)`;
+          indicator.style.height = `${next.linkH}px`;
+        }
+      }
+      if (currentEl) {
+        // The mobile bar names the H2 that owns the current section.
+        let owner = idx;
+        while (owner > 0 && !sections[owner]?.isH2) owner--;
+        const ownerSection = sections[owner];
+        currentEl.textContent = idx >= 0 && ownerSection ? (ownerSection.heading.textContent || '').trim() : 'Overview';
+      }
+      if (next && !mql.matches) keepLinkVisible(next);
+    };
 
-      tocList.appendChild(fragment);
+    // ---- Per-frame update: math on cached values, then style writes ----
+    const update = () => {
+      const sy = window.scrollY;
+      const line = sy + readLine;
 
-      var links = [].slice.call(tocList.querySelectorAll('a[href^="#"]'));
-      if (!links.length) return;
+      let idx = -1;
+      for (let i = 0; i < sections.length; i++) {
+        if ((sections[i]?.top ?? Infinity) <= line) idx = i;
+        else break;
+      }
+      if (sections.length && sy + viewH >= document.documentElement.scrollHeight - 4) idx = sections.length - 1;
+      setActive(idx);
 
-      var currentActiveId = null;
+      const progress = Math.min(1, Math.max(0, (sy - articleTop) / (articleEnd - articleTop)));
 
-      function setActive(id) {
-        if (currentActiveId === id) return;
-        currentActiveId = id;
-        links.forEach(function (link) {
-          var href = link.getAttribute('href') || '';
-          if (href === '#' + id) {
-            link.classList.add('toc-active');
+      if (bar) bar.style.transform = `scaleX(${progress})`;
+      if (barHead) {
+        barHead.style.transform = `translate3d(${progress * viewW}px, 0, 0)`;
+        barHead.style.opacity = progress > 0.002 && progress < 0.998 ? '1' : '0';
+      }
+      if (ring) ring.style.strokeDashoffset = String(RING_C * (1 - progress));
+
+      // Rail fill follows the reading line continuously between headings.
+      if (railFill) {
+        const cur = sections[idx];
+        let y = 0;
+        if (cur) {
+          const start = cur.linkTop + cur.linkH / 2;
+          const nxt = sections[idx + 1];
+          if (nxt) {
+            const span = nxt.top - cur.top;
+            const t = span > 0 ? Math.min(1, Math.max(0, (line - cur.top) / span)) : 0;
+            y = start + (nxt.linkTop + nxt.linkH / 2 - start) * t;
           } else {
-            link.classList.remove('toc-active');
+            y = start + (cur.linkH / 2) * progress;
           }
-        });
+        }
+        railFill.style.transform = `scaleY(${y})`;
       }
 
-      var observer = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting) {
-              setActive(entry.target.id);
-            }
-          });
-        },
-        { 
-          rootMargin: '-80px 0px -70% 0px', 
-          threshold: 0 
+      const percent = Math.round(progress * 100);
+      if (percent !== lastPercent) {
+        lastPercent = percent;
+        if (percentEl) percentEl.textContent = String(percent);
+        tocEl.toggleAttribute('data-done', percent >= 99);
+      }
+      if (leftEl && minutes) {
+        const text =
+          percent >= 99
+            ? 'Finished'
+            : progress <= 0.01
+              ? `${minutes} min read`
+              : `${Math.max(1, Math.ceil(minutes * (1 - progress)))} min left`;
+        if (text !== lastLeft) {
+          lastLeft = text;
+          leftEl.textContent = text;
         }
-      );
+      }
+    };
 
-      headings.forEach(function (heading) {
-        observer.observe(heading);
+    let ticking = false;
+    const schedule = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        update();
       });
+    };
 
-      links.forEach(function (link) {
-        link.addEventListener('click', function (e) {
+    let measureQueued = false;
+    const remeasure = () => {
+      if (measureQueued) return;
+      measureQueued = true;
+      requestAnimationFrame(() => {
+        measureQueued = false;
+        measure();
+        forceActive = true; // re-place the indicator with the new geometry
+        update();
+      });
+    };
+
+    window.addEventListener('scroll', schedule, { passive: true, signal });
+    window.addEventListener('resize', remeasure, { passive: true, signal });
+    // Lazy images, collapsed code frames, mermaid etc. move the headings.
+    const ro = new ResizeObserver(remeasure);
+    ro.observe(contentRoot);
+    ro.observe(tocList);
+    document.fonts?.ready.then(remeasure);
+    // Entrance animations settle the final geometry.
+    tocEl.addEventListener('animationend', remeasure, { signal });
+
+    // ---- Mobile disclosure ----
+    const setExpanded = (open: boolean) => {
+      tocEl.setAttribute('data-expanded', String(open));
+      toggleBtn?.setAttribute('aria-expanded', String(open));
+      if (open && active && nav) nav.scrollTop = Math.max(0, active.linkTop - nav.clientHeight / 3);
+    };
+
+    const applyMode = () => {
+      if (mql.matches) {
+        tocEl.setAttribute('data-mobile', '');
+        setExpanded(false);
+      } else {
+        tocEl.removeAttribute('data-mobile');
+        tocEl.setAttribute('data-expanded', 'true');
+        toggleBtn?.setAttribute('aria-expanded', 'true');
+      }
+      remeasure();
+    };
+
+    toggleBtn?.addEventListener(
+      'click',
+      (e) => {
+        e.stopPropagation();
+        if (mql.matches) setExpanded(tocEl.getAttribute('data-expanded') !== 'true');
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && mql.matches && tocEl.getAttribute('data-expanded') === 'true') {
+          setExpanded(false);
+          toggleBtn?.focus();
+        }
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (mql.matches && tocEl.getAttribute('data-expanded') === 'true' && !tocEl.contains(e.target as Node)) {
+          setExpanded(false);
+        }
+      },
+      { signal }
+    );
+
+    mql.addEventListener('change', applyMode, { signal });
+
+    // ---- Link clicks: smooth scroll below the nav, keep the hash shareable ----
+    for (const s of sections) {
+      s.link.addEventListener(
+        'click',
+        (e) => {
           e.preventDefault();
-          var href = link.getAttribute('href') || '';
-          if (href.startsWith('#')) {
-            var targetId = href.replace(/^#/, '');
-            var target = tocEl.ownerDocument.getElementById(targetId);
-            if (target) {
-              var navHeight = 80;
-              var targetPosition = target.getBoundingClientRect().top + window.pageYOffset - navHeight - 20;
-              
-              window.scrollTo({
-                top: targetPosition,
-                behavior: 'smooth'
-              });
-              
-              setTimeout(function () {
-                setActive(targetId);
-              }, 150);
-            }
-          }
-        });
-      });
-
-      var scrollTimeout;
-      window.addEventListener('scroll', function () {
-        if (scrollTimeout) {
-          window.cancelAnimationFrame(scrollTimeout);
-        }
-        scrollTimeout = window.requestAnimationFrame(function () {
-          var scrollPos = window.scrollY + 100;
-          var activeHeading = null;
-          
-          headings.forEach(function (heading) {
-            var headingTop = heading.getBoundingClientRect().top + window.pageYOffset;
-            if (headingTop <= scrollPos) {
-              activeHeading = heading;
-            }
-          });
-          
-          if (activeHeading && activeHeading.id !== currentActiveId) {
-            setActive(activeHeading.id);
-          }
-        });
-      }, { passive: true });
-
-      var tocBody = tocEl.querySelector('.toc-body');
-      var toggleBtn = tocEl.querySelector('.toc-toggle');
-      var tocHeader = tocEl.querySelector('.toc-header');
-      
-      if (tocBody && toggleBtn && tocHeader) {
-        function updateToggle() {
-          var isMobile = window.matchMedia('(max-width: 1100px)').matches;
-          if (!isMobile) {
-            tocEl.setAttribute('data-expanded', 'true');
-            toggleBtn.setAttribute('aria-expanded', 'true');
-            return;
-          }
-          
-          var isExpanded = tocEl.getAttribute('data-expanded') === 'true';
-          toggleBtn.setAttribute('aria-expanded', String(isExpanded));
-        }
-
-        tocHeader.addEventListener('click', function (e) {
-          if (e.target.closest('.toc-toggle')) return;
-          var isMobile = window.matchMedia('(max-width: 1100px)').matches;
-          if (!isMobile) return;
-          
-          var isExpanded = tocEl.getAttribute('data-expanded') === 'true';
-          tocEl.setAttribute('data-expanded', isExpanded ? 'false' : 'true');
-          toggleBtn.setAttribute('aria-expanded', String(!isExpanded));
-        });
-
-        toggleBtn.addEventListener('click', function (e) {
-          e.stopPropagation();
-          var isExpanded = tocEl.getAttribute('data-expanded') === 'true';
-          tocEl.setAttribute('data-expanded', isExpanded ? 'false' : 'true');
-          toggleBtn.setAttribute('aria-expanded', String(!isExpanded));
-        });
-
-        var mql = window.matchMedia('(max-width: 1100px)');
-        if (mql.addEventListener) {
-          mql.addEventListener('change', updateToggle);
-        } else if (mql.addListener) {
-          mql.addListener(updateToggle);
-        }
-        updateToggle();
-      }
+          const top = docTop(s.heading) - navHeight() - 20;
+          window.scrollTo({ top, behavior: scrollBehavior() });
+          try {
+            history.replaceState(history.state, '', `#${s.heading.id}`);
+          } catch {}
+          if (mql.matches) setExpanded(false);
+        },
+        { signal }
+      );
     }
 
-    function init() {
-      [].slice.call(document.querySelectorAll('.toc')).forEach(function (tocEl) {
-        setupToc(tocEl);
-      });
-    }
+    measure();
+    applyMode();
+    update();
+    tocEl.setAttribute('data-ready', '');
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', init);
-    } else {
-      init();
-    }
+    return {
+      destroy: () => {
+        ac.abort();
+        ro.disconnect();
+      },
+    };
+  }
 
-    document.addEventListener('astro:page-load', init);
-  })();
+  const init = () => {
+    tracker?.destroy();
+    tracker = null;
+    const tocEl = document.querySelector<HTMLElement>('.toc');
+    if (tocEl) tracker = setupToc(tocEl);
+  };
+
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', () => {
+    tracker?.destroy();
+    tracker = null;
+  });
 </script>
-
-
-

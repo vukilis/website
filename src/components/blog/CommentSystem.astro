@@ -1,202 +1,448 @@
-<section class="comments-section">
-  <div class="comments-tabs" role="tablist" aria-label="Comment system">
-    <button class="tab active" role="tab" data-tab="giscus" aria-selected="true" aria-controls="panel-giscus" id="tab-giscus">
-      <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      Giscus
+---
+/**
+ * Two third-party comment providers behind an accessible tablist.
+ * Nothing loads until the section nears the viewport (or a tab is chosen),
+ * and both widgets follow the site theme without being rebuilt needlessly.
+ */
+---
+
+<div class="comment-system" data-comment-system>
+  <div class="cs-tabs" role="tablist" aria-label="Choose a comment system">
+    <button class="cs-tab" type="button" role="tab" id="cs-tab-giscus" data-provider="giscus" aria-selected="true" aria-controls="cs-panel-giscus">
+      <svg class="cs-tab-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      <span>GitHub</span>
     </button>
-    <button class="tab" role="tab" data-tab="telegram" aria-selected="false" aria-controls="panel-telegram" id="tab-telegram" tabindex="-1">
-      <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-      Telegram
+    <button class="cs-tab" type="button" role="tab" id="cs-tab-telegram" data-provider="telegram" aria-selected="false" aria-controls="cs-panel-telegram" tabindex="-1">
+      <svg class="cs-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+      <span>Telegram</span>
     </button>
   </div>
 
-  <div class="tab-panels">
-    <div class="tab-panel active" id="panel-giscus" role="tabpanel" aria-labelledby="tab-giscus">
-      <div class="giscus mx-auto mt-10 w-full"></div>
+  <div class="cs-panel" id="cs-panel-giscus" role="tabpanel" aria-labelledby="cs-tab-giscus" data-provider="giscus" data-state="idle">
+    <p class="cs-note">
+      Sign in with GitHub to comment or react. Powered by
+      <a href="https://giscus.app/" target="_blank" rel="noopener noreferrer"> giscus</a>;
+      threads live in GitHub Discussions.
+    </p>
+    <div class="cs-status" role="status" aria-live="polite">
+      <span class="cs-spinner" aria-hidden="true"></span>
+      <span class="cs-status-text">Loading comments…</span>
+      <button class="cs-retry" type="button" data-retry>Try again</button>
     </div>
-    <div class="tab-panel" id="panel-telegram" role="tabpanel" aria-labelledby="tab-telegram" hidden>
-      <div id="telegram-comments" class="telegram-comments mx-auto mt-10 w-full"></div>
-    </div>
+    <div class="giscus cs-embed"></div>
   </div>
-</section>
+
+  <div class="cs-panel" id="cs-panel-telegram" role="tabpanel" aria-labelledby="cs-tab-telegram" data-provider="telegram" data-state="idle" hidden>
+    <p class="cs-note">
+      Sign in with Telegram to comment. Powered by
+      <a href="https://comments.app/" target="_blank" rel="noopener noreferrer">Comments.app</a>.
+    </p>
+    <div class="cs-status" role="status" aria-live="polite">
+      <span class="cs-spinner" aria-hidden="true"></span>
+      <span class="cs-status-text">Loading comments…</span>
+      <button class="cs-retry" type="button" data-retry>Try again</button>
+    </div>
+    <div class="cs-embed"></div>
+  </div>
+
+  <noscript>
+    <p class="cs-note">Comments need JavaScript and load from giscus.app or comments.app.</p>
+  </noscript>
+</div>
 
 <script>
-  (function() {
-    let giscusLoaded = false;
-    let telegramLoaded = false;
+  type Provider = 'giscus' | 'telegram';
+  type Theme = 'light' | 'dark';
+  type State = 'idle' | 'loading' | 'ready' | 'error';
 
-    function getTheme() {
-      return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  const GISCUS_ORIGIN = 'https://giscus.app';
+  const LOAD_TIMEOUT_MS = 12000;
+  const MESSAGES: Record<State, string> = {
+    idle: 'Comments load when you scroll here.',
+    loading: 'Loading comments…',
+    ready: '',
+    error: "Comments couldn't load. A content blocker may be stopping the widget.",
+  };
+
+  const GISCUS_CONFIG: Record<string, string> = {
+    'data-repo': 'vukilis/website',
+    'data-repo-id': 'R_kgDOTflwxg',
+    'data-category': 'Blog Post Comments',
+    'data-category-id': 'DIC_kwDOTflwxs4DBsdu',
+    'data-mapping': 'url',
+    'data-strict': '0',
+    'data-reactions-enabled': '1',
+    'data-emit-metadata': '0',
+    'data-input-position': 'bottom',
+    'data-lang': 'en',
+    'data-loading': 'lazy',
+  };
+
+  const timers = new WeakMap<HTMLElement, number>();
+  let observer: IntersectionObserver | null = null;
+  let telegramWatcher: MutationObserver | null = null;
+
+  const getTheme = (): Theme =>
+    document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+
+  const getRoot = () => document.querySelector<HTMLElement>('[data-comment-system]');
+
+  function setState(panel: HTMLElement, state: State) {
+    panel.dataset.state = state;
+    const text = panel.querySelector('.cs-status-text');
+    if (text) text.textContent = MESSAGES[state];
+    const timer = timers.get(panel);
+    if (timer) window.clearTimeout(timer);
+    if (state === 'loading') {
+      timers.set(panel, window.setTimeout(() => {
+        if (panel.dataset.state === 'loading') setState(panel, 'error');
+      }, LOAD_TIMEOUT_MS));
+    }
+  }
+
+  function injectScript(container: Element, src: string, attrs: Record<string, string>) {
+    container.replaceChildren();
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    for (const [key, value] of Object.entries(attrs)) script.setAttribute(key, value);
+    container.appendChild(script);
+  }
+
+  function loadGiscus(panel: HTMLElement, theme: Theme) {
+    const embed = panel.querySelector('.cs-embed');
+    if (!embed) return;
+    setState(panel, 'loading');
+    injectScript(embed, `${GISCUS_ORIGIN}/client.js`, { ...GISCUS_CONFIG, 'data-theme': theme });
+  }
+
+  function loadTelegram(panel: HTMLElement, theme: Theme) {
+    const embed = panel.querySelector('.cs-embed');
+    if (!embed) return;
+    setState(panel, 'loading');
+
+    // The widget inserts an iframe next to its script; mark ready once it renders.
+    telegramWatcher?.disconnect();
+    telegramWatcher = new MutationObserver(() => {
+      const frame = embed.querySelector('iframe');
+      if (!frame) return;
+      telegramWatcher?.disconnect();
+      frame.addEventListener('load', () => setState(panel, 'ready'), { once: true });
+    });
+    telegramWatcher.observe(embed, { childList: true, subtree: true });
+
+    injectScript(embed, 'https://comments.app/js/widget.js?3', {
+      'data-comments-app-website': 'IDn-9QVS',
+      'data-limit': '5',
+      'data-colorful': '1',
+      'data-dark': theme === 'dark' ? '1' : '0',
+    });
+  }
+
+  function load(panel: HTMLElement) {
+    const theme = getTheme();
+    if (panel.dataset.provider === 'telegram') loadTelegram(panel, theme);
+    else loadGiscus(panel, theme);
+  }
+
+  function ensureLoaded(panel: HTMLElement | null) {
+    if (panel && panel.dataset.state === 'idle') load(panel);
+  }
+
+  function activePanel(root: HTMLElement) {
+    return root.querySelector<HTMLElement>('.cs-panel:not([hidden])');
+  }
+
+  function select(root: HTMLElement, provider: Provider, focus = false) {
+    root.querySelectorAll<HTMLButtonElement>('.cs-tab').forEach((tab) => {
+      const isTarget = tab.dataset.provider === provider;
+      tab.setAttribute('aria-selected', String(isTarget));
+      tab.tabIndex = isTarget ? 0 : -1;
+      if (isTarget && focus) tab.focus();
+    });
+    root.querySelectorAll<HTMLElement>('.cs-panel').forEach((panel) => {
+      panel.hidden = panel.dataset.provider !== provider;
+    });
+    // Choosing a tab is explicit intent, so load immediately.
+    ensureLoaded(activePanel(root));
+  }
+
+  function applyTheme(theme: Theme) {
+    const root = getRoot();
+    if (!root) return;
+
+    const giscus = root.querySelector<HTMLElement>('.cs-panel[data-provider="giscus"]');
+    const frame = giscus?.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+    if (frame?.contentWindow) {
+      frame.contentWindow.postMessage({ giscus: { setConfig: { theme } } }, GISCUS_ORIGIN);
+    } else if (giscus && giscus.dataset.state !== 'idle') {
+      loadGiscus(giscus, theme);
     }
 
-    function loadGiscus(theme) {
-      theme = theme || getTheme();
-      const container = document.querySelector('.giscus');
-      if (!container) return;
-      container.innerHTML = '';
-      const script = document.createElement('script');
-      script.src = 'https://giscus.app/client.js';
-      script.setAttribute('data-repo', 'vukilis/website');
-      script.setAttribute('data-repo-id', 'R_kgDOTflwxg');
-      script.setAttribute('data-category', 'Blog Post Comments');
-      script.setAttribute('data-category-id', 'DIC_kwDOTflwxs4DBsdu');
-      script.setAttribute('data-mapping', 'url');
-      script.setAttribute('data-strict', '0');
-      script.setAttribute('data-reactions-enabled', '1');
-      script.setAttribute('data-emit-metadata', '0');
-      script.setAttribute('data-input-position', 'bottom');
-      script.setAttribute('data-theme', theme);
-      script.setAttribute('data-lang', 'en');
-      script.setAttribute('data-loading', 'lazy');
-      script.setAttribute('crossorigin', 'anonymous');
-      script.setAttribute('async', '');
-      container.appendChild(script);
-      giscusLoaded = true;
-    }
+    // Comments.app has no live theme API; rebuild only if it was already shown.
+    const telegram = root.querySelector<HTMLElement>('.cs-panel[data-provider="telegram"]');
+    if (telegram && telegram.dataset.state !== 'idle') loadTelegram(telegram, theme);
+  }
 
-    function loadTelegram() {
-      if (telegramLoaded) return;
-      const container = document.getElementById('telegram-comments');
-      if (!container) return;
-      container.innerHTML = '';
-      const script = document.createElement('script');
-      script.async = true;
-      script.src = 'https://comments.app/js/widget.js?3';
-      script.setAttribute('data-comments-app-website', 'IDn-9QVS');
-      script.setAttribute('data-limit', '5');
-      script.setAttribute('data-dark', '1');
-      script.setAttribute('data-colorful', '1');
-      container.appendChild(script);
-      telegramLoaded = true;
-    }
+  function init() {
+    observer?.disconnect();
+    observer = null;
+    const root = getRoot();
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = 'true';
 
-    function switchTab(tabName) {
-      const tabs = document.querySelectorAll('.comments-section .tab');
-      const panels = document.querySelectorAll('.comments-section .tab-panel');
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.cs-tab'));
 
-      tabs.forEach(tab => {
-        const isTarget = tab.dataset.tab === tabName;
-        tab.classList.toggle('active', isTarget);
-        tab.setAttribute('aria-selected', String(isTarget));
-        tab.setAttribute('tabindex', isTarget ? '0' : '-1');
-      });
-
-      panels.forEach(panel => {
-        const isTarget = panel.id === `panel-${tabName}`;
-        panel.classList.toggle('active', isTarget);
-        panel.hidden = !isTarget;
-      });
-
-      if (tabName === 'giscus' && !giscusLoaded) {
-        loadGiscus();
-      } else if (tabName === 'telegram' && !telegramLoaded) {
-        loadTelegram();
+    root.addEventListener('click', (event) => {
+      const target = event.target as Element;
+      const tab = target.closest<HTMLButtonElement>('.cs-tab');
+      if (tab?.dataset.provider) {
+        select(root, tab.dataset.provider as Provider);
+        return;
       }
+      if (target.closest('[data-retry]')) {
+        const panel = target.closest<HTMLElement>('.cs-panel');
+        if (panel) load(panel);
+      }
+    });
+
+    root.querySelector('.cs-tabs')?.addEventListener('keydown', (event) => {
+      const e = event as KeyboardEvent;
+      const current = tabs.findIndex((tab) => tab === document.activeElement);
+      if (current < 0) return;
+      let next = current;
+      if (e.key === 'ArrowRight') next = (current + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabs.length - 1;
+      else return;
+      e.preventDefault();
+      const provider = tabs[next]?.dataset.provider;
+      if (provider) select(root, provider as Provider, true);
+    });
+
+    if (!('IntersectionObserver' in window)) {
+      ensureLoaded(activePanel(root));
+      return;
     }
+    observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer?.disconnect();
+      observer = null;
+      ensureLoaded(activePanel(root));
+    }, { rootMargin: '600px 0px' });
+    observer.observe(root);
+  }
 
-    document.addEventListener('click', (e) => {
-      const tab = e.target.closest('.tab');
-      if (!tab) return;
-      const commentsSection = tab.closest('.comments-section');
-      if (!commentsSection) return;
-      switchTab(tab.dataset.tab);
-    });
+  // Giscus talks to the host page via postMessage; first message means it rendered.
+  window.addEventListener('message', (event) => {
+    if (event.origin !== GISCUS_ORIGIN || typeof event.data !== 'object' || !event.data?.giscus) return;
+    const panel = getRoot()?.querySelector<HTMLElement>('.cs-panel[data-provider="giscus"]');
+    if (panel && panel.dataset.state === 'loading') setState(panel, 'ready');
+  });
 
-    loadGiscus();
+  document.addEventListener('theme-changed', (event) => {
+    const detail = (event as CustomEvent<{ theme?: string }>).detail;
+    applyTheme(detail?.theme === 'light' ? 'light' : 'dark');
+  });
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => loadGiscus());
-    }
+  document.addEventListener('astro:before-swap', () => {
+    observer?.disconnect();
+    observer = null;
+    telegramWatcher?.disconnect();
+    telegramWatcher = null;
+  });
 
-    document.addEventListener('astro:page-load', () => {
-      giscusLoaded = false;
-      telegramLoaded = false;
-      switchTab('giscus');
-      loadGiscus();
-    });
-
-    document.addEventListener('theme-changed', (e) => {
-      giscusLoaded = false;
-      loadGiscus(e.detail.theme);
-    });
-  })();
+  // Fires on first load and after every client-side navigation.
+  document.addEventListener('astro:page-load', init);
+  init();
 </script>
 
 <style>
-  .comments-tabs {
+  .comment-system {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: center;
+  }
+
+  .cs-tabs {
     display: inline-flex;
     gap: 0.25rem;
+    padding: 0.3rem;
     background: var(--color-bg-card);
     border: 1px solid var(--color-border);
-    border-radius: 0.75rem;
-    padding: 0.25rem;
+    border-radius: 999px;
   }
 
-  .tab {
+  .cs-tab {
     appearance: none;
-    border: none;
-    background: transparent;
-    color: var(--color-text-muted);
-    padding: 0.5rem 1.25rem;
-    border-radius: 0.5rem;
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.5rem;
+    padding: 0.55rem 1.25rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-dim);
+    font: 600 0.875rem/1 var(--font-body);
     white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color 0.2s ease,
+      background-color 0.2s ease,
+      box-shadow 0.2s ease;
   }
 
-  .tab:hover {
+  .cs-tab:hover {
     color: var(--color-text);
     background: var(--color-bg-elevated);
   }
 
-  .tab.active {
+  .cs-tab[aria-selected='true'] {
     background: var(--color-primary);
     color: #0b0b0c;
     box-shadow: 0 0 20px var(--color-shadow);
   }
 
-  .tab.active:hover {
+  .cs-tab[aria-selected='true']:hover {
     background: var(--color-primary-hover);
-    color: var(--color-bg-dark);
+    color: #0b0b0c;
   }
 
-  .tab-icon {
-    width: 1em;
-    height: 1em;
+  .cs-tab:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+    border-radius: 999px;
   }
 
-  .tab-panels {
-    margin-top: 1.5rem;
+  .cs-tab-icon {
+    width: 1.05em;
+    height: 1.05em;
+    flex-shrink: 0;
   }
 
-  .tab-panel {
+  .cs-panel {
+    width: 100%;
+    min-height: 240px;
+    padding: 1.25rem;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    animation: cs-fade 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .cs-panel[hidden] {
     display: none;
-    animation: fadeInUp 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
   }
 
-  .tab-panel.active {
-    display: block;
+  .cs-note {
+    margin: 0 0 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.85rem;
+    color: var(--color-text-dim);
+    text-align: center;
   }
 
-  .telegram-comments {
-    min-height: 200px;
+  .cs-note a {
+    color: var(--color-text-secondary);
+    text-decoration: underline;
+    text-decoration-color: var(--color-primary);
+    text-underline-offset: 3px;
+  }
+
+  .cs-note a:hover {
+    color: var(--color-primary);
+  }
+
+  .cs-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 2.5rem 1rem;
+    font-size: 0.9rem;
+    color: var(--color-text-dim);
+    text-align: center;
+  }
+
+  .cs-panel[data-state='ready'] .cs-status {
+    display: none;
+  }
+
+  .cs-spinner {
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 2px solid var(--color-border-hover);
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+    animation: cs-spin 0.8s linear infinite;
+  }
+
+  .cs-panel:not([data-state='loading']) .cs-spinner {
+    display: none;
+  }
+
+  .cs-retry {
+    display: none;
+    appearance: none;
+    padding: 0.45rem 1rem;
+    border: 1px solid var(--color-border-hover);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text);
+    font: 600 0.8rem/1 var(--font-body);
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .cs-retry:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  .cs-panel[data-state='error'] .cs-retry {
+    display: inline-flex;
+  }
+
+  .cs-embed:empty {
+    display: none;
+  }
+
+  @keyframes cs-fade {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes cs-spin {
+    to { transform: rotate(360deg); }
   }
 
   @media (max-width: 768px) {
-    .comments-tabs {
+    .cs-tabs {
       width: 100%;
     }
-    .tab {
+    .cs-tab {
       flex: 1;
-      justify-content: center;
-      padding: 0.6rem 0.5rem;
-      font-size: 0.8rem;
+      padding: 0.65rem 0.5rem;
+    }
+    .cs-panel {
+      padding: 1rem 0.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cs-panel {
+      animation: none;
+    }
+    .cs-spinner {
+      animation-duration: 2.4s;
+    }
+    .cs-tab {
+      transition: none;
     }
   }
 </style>

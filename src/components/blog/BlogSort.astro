@@ -34,9 +34,10 @@ function isActiveYear(year: string) {
 
 <div class="blog-sort" id="blog-sort">
   <div class="sort-controls">
-    <div class="sort-group">
+    <div class="sort-group" style="--i:0">
       <span class="sort-label">Sort by</span>
-      <div class="sort-buttons">
+      <div class="sort-buttons sort-buttons--segmented">
+        <span class="sort-indicator" aria-hidden="true"></span>
         {[
           { key: 'alpha-asc', label: 'A/Z', title: 'A to Z', aria: 'Sort alphabetically ascending' },
           { key: 'date-asc', label: 'Date', title: 'Oldest first', aria: 'Sort by date ascending' },
@@ -55,7 +56,7 @@ function isActiveYear(year: string) {
       </div>
     </div>
 
-    <div class="sort-group">
+    <div class="sort-group" style="--i:1">
       <span class="sort-label">Select year</span>
       <div class="sort-buttons">
         <select class="year-select" aria-label="Filter posts by year" name="year" id="year-select">
@@ -145,6 +146,16 @@ function isActiveYear(year: string) {
       nav.style.display = totalPages > 1 ? '' : 'none';
       var current = Math.min(currentPage(), totalPages);
 
+      var status = document.querySelector('[data-pagination-status]');
+      if (status) {
+        status.hidden = totalPages <= 1;
+        var cur = status.querySelector('[data-status-current]');
+        var tot = status.querySelector('[data-status-total]');
+        if (cur) cur.textContent = String(current);
+        if (tot) tot.textContent = String(totalPages);
+        status.style.setProperty('--progress', String(current / totalPages));
+      }
+
       var pagesWrap = nav.querySelector('.pagination-pages');
       if (pagesWrap) {
         Array.prototype.forEach.call(pagesWrap.children, function(node) {
@@ -194,6 +205,7 @@ function isActiveYear(year: string) {
       updateClear();
       updateButtons();
       updateYearSelect();
+      document.dispatchEvent(new CustomEvent('blog:reflow'));
     }
 
     function updateClear() {
@@ -208,7 +220,34 @@ function isActiveYear(year: string) {
         btn.querySelector('.sort-icon--up').style.display = active && currentSort.endsWith('-asc') ? '' : (!active ? '' : 'none');
         btn.querySelector('.sort-icon--down').style.display = active && currentSort.endsWith('-desc') ? '' : 'none';
       });
+      moveIndicator();
     }
+
+    // Slide the gold pill under the active sort button.
+    function moveIndicator() {
+      var container = document.getElementById('blog-sort');
+      var indicator = container && container.querySelector('.sort-indicator');
+      if (!indicator) return;
+      var active = buttons.find(function(btn) { return btn.classList.contains('active'); });
+      if (!active) { indicator.classList.remove('is-on'); return; }
+      indicator.style.setProperty('--ix', active.offsetLeft + 'px');
+      indicator.style.setProperty('--iy', active.offsetTop + 'px');
+      indicator.style.setProperty('--iw', active.offsetWidth + 'px');
+      indicator.style.setProperty('--ih', active.offsetHeight + 'px');
+      if (!indicator.classList.contains('is-on')) {
+        // First appearance: place without sliding in from the corner.
+        indicator.classList.add('no-slide');
+        indicator.classList.add('is-on');
+        void indicator.offsetWidth;
+        indicator.classList.remove('no-slide');
+      }
+    }
+
+    var resizeTimer = 0;
+    window.addEventListener('resize', function() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(moveIndicator, 120);
+    }, { passive: true });
 
     function updateYearSelect() {
       if (!yearSelect) return;
@@ -277,6 +316,7 @@ function isActiveYear(year: string) {
 
       if (currentSort || currentYear) { syncUrl(currentSort, currentYear); applySort(); } else { showPage(); updateClear(); }
       updateButtons();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveIndicator);
 
       if (yearSelect) {
         yearSelect.addEventListener('change', function() {
