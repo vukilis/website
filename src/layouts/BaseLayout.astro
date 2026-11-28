@@ -113,104 +113,50 @@ const {
     {!hideFooter && <Footer />}
     <!-- Theme Toggle -->
     <script is:inline>
-      (function() {
+      (function () {
         if (window.__themeInitialized) return;
         window.__themeInitialized = true;
 
-        const html = document.documentElement;
-        const STORAGE_KEY = 'theme';
+        var html = document.documentElement;
+        var KEY = 'theme';
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        // Freeze page transitions during a switch; the toggle keeps its own animation.
+        var FREEZE = '*:not(.theme-toggle,.theme-toggle *),*::before,*::after{transition:none!important}';
 
-        const getSystemTheme = () => 
-          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        var saved = function () { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+        var preferred = function () { return saved() || (mq.matches ? 'dark' : 'light'); };
 
-        const getSavedTheme = () => {
-          try { return localStorage.getItem(STORAGE_KEY); } 
-          catch (e) { return null; }
-        };
-
-        const getInitialTheme = () => getSavedTheme() || getSystemTheme();
-
-        const TRANSITION_CSS_ID = '__theme-transition-disable';
-        const TRANSITION_CSS = '*,*::before,*::after{transition:none!important;}';
-        let transitionStyle = null;
-
-        const ensureTransitionStyle = () => {
-          if (!transitionStyle) {
-            transitionStyle = document.createElement('style');
-            transitionStyle.id = TRANSITION_CSS_ID;
-            transitionStyle.textContent = TRANSITION_CSS;
-            document.head.appendChild(transitionStyle);
-          }
-        };
-
-        const removeTransitionStyle = () => {
-          if (transitionStyle) {
-            transitionStyle.remove();
-            transitionStyle = null;
-          }
-        };
-
-        let applyTheme = (theme, shouldPersist = true) => {
-          ensureTransitionStyle();
+        var sync = function (theme) {
           html.setAttribute('data-theme', theme);
-          const btn = document.getElementById('theme-toggle');
-          if (btn) {
-            btn.setAttribute('aria-pressed', String(theme === 'dark'));
-            btn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-          }
-          if (shouldPersist) try { localStorage.setItem(STORAGE_KEY, theme); } catch {}
-          requestAnimationFrame(removeTransitionStyle);
+          var btns = document.querySelectorAll('.theme-toggle');
+          for (var i = 0; i < btns.length; i++) btns[i].setAttribute('aria-pressed', String(theme === 'dark'));
         };
 
-        const toggle = () => {
-          const current = html.getAttribute('data-theme') || getSavedTheme() || getSystemTheme();
-          applyTheme(current === 'dark' ? 'light' : 'dark', true);
+        var setTheme = function (theme, persist) {
+          var freeze = document.createElement('style');
+          freeze.textContent = FREEZE;
+          document.head.appendChild(freeze);
+          sync(theme);
+          if (persist) try { localStorage.setItem(KEY, theme); } catch (e) {}
+          window.getComputedStyle(html).color; // flush styles while transitions are frozen
+          requestAnimationFrame(function () { freeze.remove(); });
+          document.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: theme } }));
         };
 
-        // Apply theme immediately
-        const initialSaved = getSavedTheme();
-        applyTheme(initialSaved || getSystemTheme(), !!initialSaved);
+        sync(preferred());
 
-        // Event delegation for the toggle button
-        document.addEventListener('click', (e) => {
-          const target = e.target;
-          const toggleBtn = target && target.closest ? target.closest('#theme-toggle') : null;
-          if (toggleBtn) {
-            e.preventDefault();
-            toggle();
-          }
+        document.addEventListener('click', function (e) {
+          if (!e.target.closest || !e.target.closest('.theme-toggle')) return;
+          setTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
         });
 
-        // Follow system preference only when no saved preference exists
-        const mq = window.matchMedia('(prefers-color-scheme: dark)');
-        mq.addEventListener('change', (e) => {
-          if (!getSavedTheme()) {
-            applyTheme(e.matches ? 'dark' : 'light', false);
-          }
+        // Follow the OS only while the visitor has no saved choice.
+        mq.addEventListener('change', function (e) {
+          if (!saved()) setTheme(e.matches ? 'dark' : 'light', false);
         });
 
-        // Re-enforce theme after every Astro view transition
-        document.addEventListener('astro:page-load', () => {
-          const saved = getSavedTheme();
-          applyTheme(saved || getSystemTheme(), !!saved);
-        });
-
-        // Notify widgets that depend on theme (Giscus)
-        const giscusContainer = () => document.querySelector('.giscus');
-        const broadcastThemeChange = () => {
-          const container = giscusContainer();
-          if (container) {
-            container.dispatchEvent(new CustomEvent('theme-changed', {
-              detail: { theme: html.getAttribute('data-theme') || 'dark' },
-              bubbles: true
-            }));
-          }
-        };
-        const originalApply = applyTheme;
-        applyTheme = (theme, shouldPersist = true) => {
-          originalApply(theme, shouldPersist);
-          broadcastThemeChange();
-        };
+        // The router swaps <html> attributes; restore the theme before first paint.
+        document.addEventListener('astro:after-swap', function () { sync(preferred()); });
       })();
     </script>
     <script is:inline>
