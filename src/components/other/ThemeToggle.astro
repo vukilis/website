@@ -1,101 +1,145 @@
 ---
 // Visual state is driven by <html data-theme>, so the switch renders correctly
-// before any JS runs. BaseLayout's theme script keeps aria-pressed in sync.
+// before any JS runs. BaseLayout's theme script keeps aria-pressed in sync,
+// adds `.is-switching` for the click squash, and runs the page transition.
+// Minimal switch: a white knob on a soft track, static at rest.
 ---
 <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="true">
-  <span class="tt-stars" aria-hidden="true"><i></i><i></i><i></i></span>
-  <span class="tt-knob" aria-hidden="true">
-    <svg class="tt-icon tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-      <circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none" />
-      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
-    </svg>
-    <svg class="tt-icon tt-moon" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z" />
-    </svg>
-  </span>
+  <span class="tt-knob" aria-hidden="true"></span>
 </button>
 
 <style>
   .theme-toggle {
-    --tt-w: 3.5rem;
-    --tt-h: 2.2rem;
-    --tt-pad: 0.25rem;
+    --tt-w: 3.25rem;
+    --tt-h: 1.875rem;
+    --tt-pad: 0.1875rem;
     --tt-knob: calc(var(--tt-h) - 2px - 2 * var(--tt-pad)); /* 2px = borders */
-    --tt-ease: cubic-bezier(0.34, 1.4, 0.64, 1);
-    --tt-dur: 0.45s;
+    --tt-travel: calc(var(--tt-w) - var(--tt-knob) - 2 * var(--tt-pad) - 2px);
+    --tt-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
     position: relative;
     flex: none;
     width: var(--tt-w);
     height: var(--tt-h);
     padding: 0;
-    border: 1px solid var(--color-border-hover);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 999px;
-    background: linear-gradient(135deg, #0f1220 0%, #1d2238 100%);
+    background: linear-gradient(180deg, #161925 0%, #22263a 100%);
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
     cursor: pointer;
-    overflow: hidden;
-    isolation: isolate;
     -webkit-tap-highlight-color: transparent;
-    transition: border-color 0.2s ease, box-shadow 0.3s ease, background 0.4s ease;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
   }
   .theme-toggle:hover {
-    border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 3px var(--color-primary-soft);
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(255, 255, 255, 0.06);
   }
   .theme-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 
-  /* Twinkling stars, visible at night only */
-  .tt-stars { position: absolute; inset: 0; z-index: -1; transition: opacity 0.35s ease, transform var(--tt-dur) var(--tt-ease); }
-  .tt-stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: tt-twinkle 2.8s ease-in-out infinite; }
-  .tt-stars i:nth-child(1) { top: 28%; left: 22%; }
-  .tt-stars i:nth-child(2) { top: 60%; left: 38%; width: 1.5px; height: 1.5px; animation-delay: 0.9s; }
-  .tt-stars i:nth-child(3) { top: 36%; left: 50%; width: 1.5px; height: 1.5px; animation-delay: 1.7s; }
-  @keyframes tt-twinkle { 50% { opacity: 0.25; } }
-
-  /* Knob: moon on the right (dark), sun on the left (light) */
+  /* Knob: right in dark, left in light */
   .tt-knob {
     position: absolute;
     top: var(--tt-pad);
     left: var(--tt-pad);
-    display: grid;
-    place-items: center;
     width: var(--tt-knob);
     height: var(--tt-knob);
     border-radius: 50%;
-    color: var(--color-primary);
-    background: radial-gradient(circle at 35% 30%, #2c3250, #151a2c 70%);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 12px color-mix(in srgb, var(--color-primary) 30%, transparent);
-    transform: translateX(calc(var(--tt-w) - var(--tt-knob) - 2 * var(--tt-pad) - 2px));
-    transition: transform var(--tt-dur) var(--tt-ease), background 0.4s ease, box-shadow 0.4s ease, color 0.4s ease;
+    /* Dark: a soft slate knob with a lit top edge, not a glaring white dot */
+    background: linear-gradient(180deg, #4a5068 0%, #33384c 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 1px 2px rgba(0, 0, 0, 0.5),
+      0 3px 8px rgba(0, 0, 0, 0.45);
+    transform: translateX(var(--tt-travel));
+    transition: transform 0.5s var(--tt-spring), translate 0.25s var(--tt-spring),
+      background-color 0.4s ease, box-shadow 0.4s ease;
   }
-  .theme-toggle:active .tt-knob { scale: 1.1 0.92; }
+  /* White face for light theme, cross-faded so the colour change is smooth */
+  .tt-knob::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: #fff;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  :global([data-theme='light']) .tt-knob::before { opacity: 1; }
+  .theme-toggle:hover .tt-knob { translate: -2px 0; }
 
-  .tt-icon { grid-area: 1 / 1; width: 62%; height: 62%; transition: opacity 0.3s ease, transform var(--tt-dur) var(--tt-ease); }
-  .tt-sun { opacity: 0; transform: rotate(-90deg) scale(0.4); }
-  .tt-moon { opacity: 1; transform: rotate(0) scale(1); }
-  .theme-toggle:hover .tt-moon { transform: rotate(-14deg) scale(1.05); }
+  /* Click feedback: the knob stretches in the direction of travel */
+  .theme-toggle.is-switching .tt-knob { animation: tt-squash 0.5s ease; }
+  @keyframes tt-squash {
+    0% { scale: 1; }
+    30% { scale: 1.25 0.88; }
+    65% { scale: 0.96 1.04; }
+    100% { scale: 1; }
+  }
 
   /* Light theme */
   :global([data-theme='light']) .theme-toggle {
-    background: linear-gradient(135deg, #fff4cc 0%, #fde68a 100%);
-    box-shadow: inset 0 1px 3px rgba(120, 80, 0, 0.18);
+    border-color: rgba(0, 0, 0, 0.06);
+    background: linear-gradient(180deg, #e4e1d9 0%, #efece6 100%);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
   }
   :global([data-theme='light']) .theme-toggle:hover {
-    box-shadow: inset 0 1px 3px rgba(120, 80, 0, 0.18), 0 0 0 3px var(--color-primary-soft);
+    border-color: rgba(0, 0, 0, 0.12);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 3px rgba(0, 0, 0, 0.04);
   }
-  :global([data-theme='light']) .tt-stars { opacity: 0; transform: translateX(40%); }
   :global([data-theme='light']) .tt-knob {
     transform: translateX(0);
-    color: #e09400;
-    background: radial-gradient(circle at 35% 30%, #ffffff, #fff8e1 75%);
-    box-shadow: 0 2px 6px rgba(150, 100, 0, 0.28), 0 0 14px rgba(245, 180, 0, 0.45);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 3px 8px rgba(0, 0, 0, 0.12);
   }
-  :global([data-theme='light']) .tt-sun { opacity: 1; transform: rotate(0) scale(1); }
-  :global([data-theme='light']) .tt-moon { opacity: 0; transform: rotate(90deg) scale(0.4); }
-  :global([data-theme='light']) .theme-toggle:hover .tt-sun { transform: rotate(45deg) scale(1.05); }
+  :global([data-theme='light']) .theme-toggle:hover .tt-knob { translate: 2px 0; }
 
   @media (prefers-reduced-motion: reduce) {
     .theme-toggle, .theme-toggle * { transition-duration: 0.01ms !important; animation: none !important; }
+  }
+</style>
+
+<style is:global>
+  /* ---------- Site-wide theme switch (html.tt-vt is set only for theme
+     switches, never for router navigations) ----------
+     The whole page changes at once, like a camera pulling focus:
+     the old theme drifts toward the viewer and blurs out while the new one
+     comes in from a soft blur and settles into place. */
+  html.tt-vt::view-transition-group(root) { animation-duration: 0.8s; }
+  html.tt-vt::view-transition-old(root),
+  html.tt-vt::view-transition-new(root) {
+    mix-blend-mode: normal;
+    transform-origin: 50% 50%;
+  }
+  html.tt-vt::view-transition-old(root) {
+    animation: tt-out 0.8s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  html.tt-vt::view-transition-new(root) {
+    animation: tt-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  html.tt-vt [data-astro-transition-scope] { view-transition-name: none !important; }
+
+  @keyframes tt-out {
+    from { opacity: 1; transform: scale(1); filter: blur(0) saturate(1); }
+    to { opacity: 0; transform: scale(1.03); filter: blur(4px) saturate(0.6); }
+  }
+  @keyframes tt-in {
+    from { opacity: 0; transform: scale(1.02); filter: blur(4px); }
+    to { opacity: 1; transform: scale(1); filter: blur(0); }
+  }
+
+  /* Phones: blurring two full-screen snapshots per frame drops frames, so use
+     only opacity + transform (GPU-composited) — same feel, no filter cost.
+     Mirrors the nav's mobile backdrop-filter opt-out. */
+  @media (max-width: 768px), (pointer: coarse) {
+    html.tt-vt::view-transition-group(root) { animation-duration: 0.5s; }
+    html.tt-vt::view-transition-old(root) { animation: tt-out-lite 0.5s cubic-bezier(0.4, 0, 0.2, 1) both; }
+    html.tt-vt::view-transition-new(root) { animation: tt-in-lite 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  }
+  @keyframes tt-out-lite {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.04); }
+  }
+  @keyframes tt-in-lite {
+    from { opacity: 0; transform: scale(1.02); }
+    to { opacity: 1; transform: scale(1); }
   }
 </style>

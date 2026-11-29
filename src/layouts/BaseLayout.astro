@@ -129,7 +129,9 @@ const {
           for (var i = 0; i < btns.length; i++) btns[i].setAttribute('aria-pressed', String(theme === 'dark'));
         };
 
-        var setTheme = function (theme, persist) {
+        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        var apply = function (theme, persist) {
           var freeze = document.createElement('style');
           freeze.textContent = FREEZE;
           document.head.appendChild(freeze);
@@ -140,11 +142,33 @@ const {
           document.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: theme } }));
         };
 
+        // Blur/zoom the whole page into the new theme when supported (user clicks only).
+        var setTheme = function (theme, persist, animate) {
+          var canAnimate = animate && document.startViewTransition && !reduced.matches &&
+            !html.hasAttribute('data-astro-transition');
+          if (!canAnimate) return apply(theme, persist);
+
+          html.classList.add('tt-vt');
+
+          var vt = document.startViewTransition(function () { apply(theme, persist); });
+          vt.finished.finally(function () { html.classList.remove('tt-vt'); });
+        };
+
+        var squash = function (btn) {
+          btn.classList.remove('is-switching');
+          void btn.offsetWidth; // restart the animation on rapid clicks
+          btn.classList.add('is-switching');
+          clearTimeout(btn.__ttTimer);
+          btn.__ttTimer = setTimeout(function () { btn.classList.remove('is-switching'); }, 750);
+        };
+
         sync(preferred());
 
         document.addEventListener('click', function (e) {
-          if (!e.target.closest || !e.target.closest('.theme-toggle')) return;
-          setTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
+          var btn = e.target.closest && e.target.closest('.theme-toggle');
+          if (!btn) return;
+          squash(btn);
+          setTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true, true);
         });
 
         // Follow the OS only while the visitor has no saved choice.
