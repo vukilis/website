@@ -133,7 +133,7 @@ const ringVars = (i: number) =>
           ))}
         </ul>
 
-        <p class="nms-hint" aria-hidden="true"><span class="nms-hint-dot"></span><span class="nms-hint-fine">Hover a beacon to scan it</span><span class="nms-hint-coarse">Tap a beacon to scan it</span></p>
+        <p class="nms-hint" aria-hidden="true"><span class="nms-hint-dot"></span><span class="nms-hint-fine">Hover a beacon or press <kbd>1</kbd>–<kbd>4</kbd> to scan it</span><span class="nms-hint-coarse">Tap a beacon to scan it</span></p>
       </div>
 
       <svg class="nms-link" aria-hidden="true" focusable="false"><path pathLength="1" /><circle r="3" /></svg>
@@ -458,6 +458,21 @@ const ringVars = (i: number) =>
       close();
       if (fromCard) b.focus({ preventScroll: true });
       schedule(AUTO_IDLE);
+    });
+
+    // ---------- Scan API ----------
+    // Keyboard shortcuts live in KeyboardNav.astro; it asks the scene to
+    // open a beacon through this event so open / pinned state stays here.
+    // detail: { index, toggle } (toggle: close it when it is already pinned).
+    sys.addEventListener('nms:scan', (e) => {
+      const { index, toggle } = (e as CustomEvent<{ index: number; toggle?: boolean }>).detail;
+      const b = beacons[index];
+      if (!b || !mq.matches) return;
+      stopAuto();
+      if (toggle && active === b && pinned) { close(); schedule(AUTO_IDLE); return; }
+      b.focus({ preventScroll: true });
+      open(b);
+      pinned = true;
     });
 
     window.addEventListener('resize', () => {

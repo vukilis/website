@@ -1,0 +1,391 @@
+---
+// Keyboard shortcut legend for the home page: a small key button on the left
+// edge (mirrors the SectionRail on the right) that reveals the shortcuts
+// handled by KeyboardNav.astro on hover, focus, click, or Alt (tap / hold). Large desktop with
+// a fine pointer only; hidden on touch and narrow screens.
+type Row = { keys: string[][]; label: string; sep?: string };
+type Group = { title: string; rows: Row[] };
+
+const groups: Group[] = [
+  {
+    title: 'pages',
+    rows: [
+      { keys: [['←'], ['→']], label: 'previous / next page' },
+      { keys: [['Esc']], label: 'back' },
+      { keys: [['Alt']], label: 'tap: show / hide legend · hold: peek' },
+      { keys: [['Shift', 'T']], label: 'switch light / dark theme' },
+    ],
+  },
+  {
+    title: 'cards',
+    rows: [
+      { keys: [['Ctrl', '←'], ['Ctrl', '→']], label: 'previous / next card' },
+      { keys: [['Ctrl', '↑'], ['Ctrl', '↓']], label: 'card above / below' },
+      { keys: [['Enter']], label: 'open card' },
+    ],
+  },
+  {
+    title: 'filters',
+    rows: [
+      { keys: [['Shift', '←'], ['Shift', '→']], label: 'previous / next category' },
+      { keys: [['Shift', '↑'], ['Shift', '↓']], label: 'change sort' },
+    ],
+  },
+  {
+    title: 'radio',
+    rows: [
+      { keys: [['Shift', 'R']], label: 'play / stop' },
+      { keys: [['Shift', 'P'], ['Shift', 'N']], label: 'previous / next station' },
+      { keys: [['Shift', 'S']], label: 'random station' },
+      { keys: [['Shift', 'M']], label: 'mute / unmute' },
+      { keys: [['Shift', '−'], ['Shift', '+']], label: 'volume down / up' },
+    ],
+  },
+  {
+    title: 'about · universe',
+    rows: [
+      { keys: [['1'], ['4']], label: 'scan beacon 1–4', sep: '–' },
+      { keys: [['Ctrl', '←'], ['Ctrl', '→']], label: 'previous / next beacon' },
+      { keys: [['Shift', '←'], ['Shift', '→']], label: 'previous / next planet' },
+    ],
+  },
+];
+---
+
+<div class="kbd-legend" id="kbd-legend" data-kl-pending>
+  <button
+    type="button"
+    class="kbd-legend-btn"
+    aria-expanded="false"
+    aria-controls="kbd-legend-panel"
+    aria-label="Keyboard shortcuts"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8 14h8" />
+    </svg>
+    <span class="kl-pulse" aria-hidden="true"></span>
+  </button>
+
+  <!-- First-visit nudge; decorative (the button is labelled). -->
+  <p class="kl-hint" aria-hidden="true">
+    <span class="kl-hint-dot"></span>
+    <span>Shortcuts: hover or tap <kbd>Alt</kbd></span>
+  </p>
+
+  <div class="kbd-legend-panel" id="kbd-legend-panel" role="region" aria-label="Keyboard shortcuts">
+    <p class="kl-head"><span class="kl-ps" aria-hidden="true">$</span> man shortcuts</p>
+    {groups.map((g) => (
+      <section class="kl-group">
+        <p class="kl-title"># {g.title}</p>
+        <dl class="kl-rows">
+          {g.rows.map((r) => (
+            <div class="kl-row">
+              <dt class="kl-keys">
+                {r.keys.map((combo, i) => (
+                  <>
+                    {i > 0 && <span class="kl-sep" aria-hidden="true">{r.sep ?? '/'}</span>}
+                    <span class="kl-combo">
+                      {combo.map((k, j) => (
+                        <>
+                          {j > 0 && <span class="kl-plus" aria-hidden="true">+</span>}
+                          <kbd>{k}</kbd>
+                        </>
+                      ))}
+                    </span>
+                  </>
+                ))}
+              </dt>
+              <dd class="kl-label">{r.label}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))}
+  </div>
+</div>
+
+<script>
+  // Click pins the legend open (hover / focus reveal it through CSS).
+  // Esc closing is handled in KeyboardNav.astro with the other keys.
+  document.addEventListener('click', (e) => {
+    const legend = document.getElementById('kbd-legend');
+    if (!legend || !(e.target instanceof Element)) return;
+    const btn = legend.querySelector('.kbd-legend-btn');
+    const open = e.target.closest('.kbd-legend-btn') === btn
+      ? !legend.classList.contains('is-open')
+      : legend.contains(e.target) && legend.classList.contains('is-open');
+    legend.classList.toggle('is-open', open);
+    btn?.setAttribute('aria-expanded', String(open));
+  });
+
+  // ---------- Reveal + nudge ----------
+  // Every time the home page opens: once the page (and the first-visit boot
+  // screen) is ready, the button slides in, then a small pill points at it
+  // and the button pulses twice. The pill leaves on its own, on any click /
+  // key, or when the legend opens.
+  const REVEAL_DELAY = 500;
+  const HINT_DELAY = 900; // after the reveal
+  const HINT_FOR = 6500;
+
+  let cleanup: (() => void) | null = null;
+
+  const initHint = () => {
+    cleanup?.();
+    cleanup = null;
+    const legend = document.getElementById('kbd-legend');
+    if (!legend) return;
+
+    const timers: number[] = [];
+    const ac = new AbortController();
+    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+    const hide = () => { if (legend.classList.contains('hint-on')) legend.classList.remove('hint-on'); };
+
+    // Every way the legend opens is one of these (hover, focus, click, any key
+    // incl. Alt), so they drop the pill. No MutationObserver on `class`: the
+    // pill's own classList change would re-trigger it and loop forever.
+    legend.addEventListener('mouseenter', hide, { signal: ac.signal });
+    legend.addEventListener('focusin', hide, { signal: ac.signal });
+    document.addEventListener('pointerdown', hide, { signal: ac.signal, passive: true });
+    document.addEventListener('keydown', hide, { signal: ac.signal });
+
+    const start = () => later(() => {
+      legend.classList.add('is-in');
+      // Small screens / touch: button hidden, so no pill.
+      if (!legend.getClientRects().length) return;
+      later(() => {
+        if (document.hidden || legend.matches(':hover, :focus-within, .is-open, .is-peek')) return;
+        legend.classList.add('hint-on');
+        later(hide, HINT_FOR);
+      }, HINT_DELAY);
+    }, REVEAL_DELAY);
+
+    // Wait for the first-visit boot screen to finish.
+    if (document.getElementById('app-loader') && !document.documentElement.classList.contains('app-ready')) {
+      document.addEventListener('app:ready', start, { once: true, signal: ac.signal });
+    } else start();
+
+    cleanup = () => {
+      timers.forEach(clearTimeout);
+      ac.abort();
+      hide();
+    };
+  };
+
+  document.addEventListener('astro:page-load', initHint);
+  document.addEventListener('astro:before-swap', () => { cleanup?.(); cleanup = null; });
+</script>
+
+<style>
+  .kbd-legend {
+    --kl-font: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    --kl-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    position: fixed;
+    left: 1.5rem;
+    top: 50%;
+    z-index: 900;
+    display: none;
+    translate: 0 -50%;
+  }
+
+  /* Reveal: waits hidden until the script adds .is-in (after the boot screen). */
+  .kbd-legend[data-kl-pending]:not(.is-in) .kbd-legend-btn {
+    opacity: 0;
+    translate: -14px 0;
+    scale: 0.85;
+    filter: blur(4px);
+  }
+  .kbd-legend.is-in .kbd-legend-btn {
+    animation: kl-reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @keyframes kl-reveal {
+    0% { opacity: 0; translate: -14px 0; scale: 0.85; filter: blur(4px); }
+    60% { opacity: 1; filter: blur(0); }
+    100% { opacity: 1; translate: 0 0; scale: 1; filter: blur(0); }
+  }
+
+  /* Big desktop with a mouse only. */
+  @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
+    .kbd-legend { display: block; }
+  }
+
+  .kbd-legend-btn {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-bg-darker) 85%, transparent);
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
+  }
+  .kbd-legend-btn svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .kbd-legend:is(:hover, :focus-within, .is-open, .is-peek) .kbd-legend-btn {
+    color: var(--color-primary);
+    border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+    box-shadow: 0 0 0 3px var(--color-primary-soft);
+  }
+  .kbd-legend-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+
+  /* Panel: opens to the right. padding-left bridges the gap so the pointer
+     can travel from the button into the panel without it closing. */
+  .kbd-legend-panel {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    width: max-content;
+    max-width: min(26rem, calc(100vw - 6rem));
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-left: 0.75rem;
+    padding: 0.9rem 1.1rem 1rem;
+    border: 1px solid var(--color-border-hover);
+    border-radius: 12px;
+    background: var(--color-bg-darker);
+    color: var(--color-text);
+    font-family: var(--kl-font);
+    font-size: 0.78rem;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    visibility: hidden;
+    translate: -6px -50%;
+    transition: opacity 0.2s ease, translate 0.3s var(--kl-ease), visibility 0s linear 0.2s;
+  }
+  .kbd-legend-panel::before {
+    content: '';
+    position: absolute;
+    right: 100%;
+    top: 0;
+    bottom: 0;
+    width: 0.85rem;
+  }
+  .kbd-legend:is(:hover, :focus-within, .is-open, .is-peek) .kbd-legend-panel {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 -50%;
+    transition: opacity 0.2s ease, translate 0.3s var(--kl-ease), visibility 0s;
+  }
+
+  .kl-head { margin: 0 0 0.6rem; color: var(--color-text-muted); }
+  .kl-ps { color: var(--color-primary); }
+
+  .kl-group + .kl-group {
+    margin-top: 0.7rem;
+    padding-top: 0.7rem;
+    border-top: 1px dashed var(--color-border);
+  }
+  .kl-title {
+    margin: 0 0 0.4rem;
+    font: inherit;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .kl-rows { display: grid; gap: 0.35rem; margin: 0; }
+  .kl-row {
+    display: grid;
+    grid-template-columns: 11.5rem 1fr;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .kl-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin: 0; }
+  .kl-combo { display: inline-flex; align-items: center; gap: 0.2rem; }
+  .kl-plus, .kl-sep { color: var(--color-text-muted); }
+  .kl-label { margin: 0; color: var(--color-text-secondary); }
+
+  .kbd-legend kbd {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: 0.1em 0.4em;
+    border: 1px solid var(--color-border-hover);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--color-bg-card);
+    font: inherit;
+    font-size: 0.74rem;
+    text-align: center;
+    color: var(--color-text);
+  }
+
+  /* ---------- First-visit nudge ---------- */
+  .kbd-legend-btn { position: relative; }
+
+  /* Two soft rings out of the button, then stillness. */
+  .kl-pulse {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border: 1px solid var(--color-primary);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .kbd-legend.hint-on .kl-pulse { animation: kl-pulse 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.2s 2; }
+  @keyframes kl-pulse {
+    0% { opacity: 0.55; scale: 1; }
+    100% { opacity: 0; scale: 1.55; }
+  }
+  .kbd-legend.hint-on .kbd-legend-btn {
+    color: var(--color-primary);
+    border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  }
+
+  .kl-hint {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0 0 0 0.75rem;
+    padding: 0.45rem 0.85rem 0.45rem 0.7rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-bg-darker) 78%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: var(--color-text-secondary);
+    font-family: var(--kl-font);
+    font-size: 0.74rem;
+    white-space: nowrap;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+    opacity: 0;
+    translate: -8px -50%;
+    transition: opacity 0.45s ease, translate 0.6s var(--kl-ease);
+  }
+  .kbd-legend.hint-on .kl-hint { opacity: 1; translate: 0 -50%; }
+  /* The panel takes over the same spot. */
+  .kbd-legend:is(:hover, :focus-within, .is-open, .is-peek) .kl-hint { opacity: 0; transition-duration: 0.15s; }
+  .kl-hint kbd { font-size: 0.7rem; }
+
+  .kl-hint-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    box-shadow: 0 0 0 3px var(--color-primary-soft);
+  }
+
+  @keyframes kl-fade { from { opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kbd-legend[data-kl-pending]:not(.is-in) .kbd-legend-btn { translate: none; scale: none; filter: none; }
+    .kbd-legend-btn, .kbd-legend-panel, .kl-hint { transition: none; }
+    .kbd-legend.hint-on .kl-pulse { animation: none; }
+    .kbd-legend.is-in .kbd-legend-btn { animation: kl-fade 0.3s ease both; }
+  }
+</style>

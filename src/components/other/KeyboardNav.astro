@@ -1,0 +1,719 @@
+---
+// Global keyboard navigation, rendered once from BaseLayout.
+//   ← / →          step through the top-level sections (main nav order)
+//   Ctrl + ← / →   previous / next card on pages with card grids
+//   Ctrl + ↑ / ↓   card above / below (grid-aware)
+//   Shift + ← / →  previous / next category filter (wraps)
+//   Shift + ↓ / ↑  step through sort states: off → A ↑ → A ↓ → B ↑ → … → off
+//   1 – 4          About universe: scan beacon N (again = close)
+//   Ctrl + ← / →   …on the About universe: previous / next beacon
+//   Shift + ← / →  …on the About universe: previous / next planet
+//   Shift + T      switch light / dark theme
+//   Shift + R      radio play / stop      Shift + N / P   next / previous station
+//   Shift + S      random station         Shift + M       mute / unmute
+//   Shift + = / −  radio volume up / down
+//   Alt            home page: tap = toggle the shortcut legend, hold = peek
+//   Enter          opens the focused card (native link/button behaviour)
+//   Esc            leaves card mode; otherwise goes back (the page's back
+//                  link, else browser history within the site). Never when
+//                  Esc is closing a modal/menu or leaving a text field.
+// At the first/last card, Ctrl + ← / → continues to the paginated
+// previous/next page and lands on its last/first card.
+const base = import.meta.env.BASE_URL;
+const sections = ['', 'blog/', 'projects/', 'colab/', 'homelab/', 'yerbamate/', 'about/'].map((p) => `${base}${p}`);
+---
+
+<div id="kbd-nav" data-sections={JSON.stringify(sections)} hidden></div>
+
+<script>
+  import { navigate } from 'astro:transitions/client';
+  import { getRadio } from './radio/engine';
+
+  type Dir = 'next' | 'prev';
+
+  const html = document.documentElement;
+  const ATTR = 'data-kbd-nav';
+  const CARD_LANDING = 'kbd-card-landing';
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let busyFlag = false;
+  let busyTimer = 0;
+  let pending: Dir | null = null;
+  // Locks keys during a navigation; self-releases in case one never completes
+  // (aborted fetch, hash-only history step).
+  const lock = {
+    get on() { return busyFlag; },
+    set on(v: boolean) {
+      busyFlag = v;
+      clearTimeout(busyTimer);
+      if (v) busyTimer = window.setTimeout(() => { busyFlag = false; pending = null; html.removeAttribute(ATTR); }, 4000);
+    },
+  };
+
+  /* ---------------- shared ---------------- */
+
+  // Navigate with the directional slide.
+  const go = (href: string, dir: Dir) => {
+    lock.on = true;
+    pending = dir;
+    html.setAttribute(ATTR, dir);
+    navigate(href);
+  };
+
+  // Keys belong to whatever widget owns focus or is open on top of the page.
+  // Tab widgets that implement arrow keys call preventDefault, which is
+  // honoured below, so role="tab" itself is not excluded (the design/music
+  // filter tabs keep focus after a click and have no arrow handling).
+  const OWNS_ARROWS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"], [role="listbox"], [role="menu"], [role="menubar"], [role="radiogroup"], [role="grid"], [role="tree"], pre, audio, video, [data-kbd-nav-ignore]';
+  // Open states only: the site's modals keep aria-modal="true" in the DOM even
+  // when closed (and lightGallery adds one to every page it runs on), so that
+  // attribute alone must not count as "open".
+  const OVERLAY_OPEN = 'dialog[open], #mediaModal.open, #lightbox.is-active, .lg-container.lg-show, #mobile-menu.open, #nav-more.open, .mini-radio.is-open';
+
+  const blocked = (e: KeyboardEvent) => {
+    if (lock.on || e.defaultPrevented || e.altKey || e.metaKey || (e.ctrlKey && e.shiftKey)) return true;
+    const target = e.target instanceof Element ? e.target : null;
+    if (target?.closest(OWNS_ARROWS)) return true;
+    if (document.querySelector(OVERLAY_OPEN)) return true;
+    // A focused horizontally scrollable region (wide tables, code) keeps its arrows.
+    for (let el = target; el && el !== document.body; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) return true;
+    }
+    return false;
+  };
+
+  /* ---------------- sections (plain ← / →) ---------------- */
+
+  const sections = (): string[] => {
+    try { return JSON.parse(document.getElementById('kbd-nav')?.dataset.sections || '[]'); }
+    catch { return []; }
+  };
+
+  // Section of the current URL: deepest matching prefix, so /blog/2024/post/ is "blog".
+  const sectionIndex = (list: string[]) => {
+    const path = location.pathname;
+    let best = -1;
+    list.forEach((href, i) => {
+      if (i === 0 ? path === href : path.startsWith(href)) {
+        if (best === -1 || href.length > (list[best] ?? '').length) best = i;
+      }
+    });
+    return best;
+  };
+
+  const stepSection = (dir: Dir) => {
+    const list = sections();
+    if (!list.length) return false;
+    const from = sectionIndex(list);
+    const to = from === -1
+      ? (dir === 'next' ? 0 : list.length - 1)
+      : (from + (dir === 'next' ? 1 : -1) + list.length) % list.length;
+    go(list[to] ?? list[0]!, dir);
+    return true;
+  };
+
+  /* ---------------- cards (Ctrl + arrows) ---------------- */
+
+  // Listing cards across the site; new grids can opt in with data-kbd-card.
+  const CARD = '[data-kbd-card], .project-card, .art-card, .music-card, .blog-card, .mate-card, .category-card, ' +
+    // home page: stats, skills, explore links, radio
+    '.stats-grid > .stat, .skill-card, .feature-card, .radio-card';
+  // Cards without a link of their own: the card itself takes focus (not a
+  // secondary control such as a "more tags" button).
+  const SELF = '[data-kbd-card="self"], .stats-grid > .stat, .skill-card';
+  const FOCUSABLE = 'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
+  let active: HTMLElement | null = null;
+
+  const isVisible = (el: HTMLElement) =>
+    el.getClientRects().length > 0 && !el.closest('[hidden], [inert], [aria-hidden="true"]') &&
+    getComputedStyle(el).visibility !== 'hidden';
+
+  // Visible cards in reading order (rows top→bottom, then left→right).
+  const cards = (): HTMLElement[] => {
+    const all = [...document.querySelectorAll<HTMLElement>(CARD)]
+      .filter((el) => isVisible(el) && !el.parentElement?.closest(CARD)); // outermost only
+    const rects = new Map(all.map((el) => [el, el.getBoundingClientRect()]));
+    return all.sort((a, b) => {
+      const ra = rects.get(a)!, rb = rects.get(b)!;
+      const sameRow = Math.abs(ra.top - rb.top) < Math.min(ra.height, rb.height) / 2;
+      return sameRow ? ra.left - rb.left : ra.top - rb.top;
+    });
+  };
+
+  // What actually takes focus: the card itself when interactive, else its primary link/button.
+  // Primary link first (so Enter opens the post, not a category chip):
+  // explicit opt-in, the link matching the card's data-href, the heading link,
+  // then the first focusable control.
+  const PRIMARY = '[data-kbd-primary], h1 a[href], h2 a[href], h3 a[href], h4 a[href], .radio-play';
+  const focusTarget = (card: HTMLElement): HTMLElement => {
+    if (card.matches(FOCUSABLE)) return card;
+    if (card.matches(SELF)) { card.tabIndex = -1; return card; }
+    const href = card.dataset.href;
+    const byHref = href
+      ? [...card.querySelectorAll<HTMLAnchorElement>('a[href]:not([tabindex="-1"])')].find((a) => a.getAttribute('href') === href)
+      : null;
+    const inner = byHref ?? card.querySelector<HTMLElement>(PRIMARY) ?? card.querySelector<HTMLElement>(FOCUSABLE);
+    if (inner) return inner;
+    card.tabIndex = -1;
+    return card;
+  };
+
+  const navHeight = () => document.getElementById('site-nav')?.getBoundingClientRect().bottom ?? 0;
+
+  const setActive = (card: HTMLElement) => {
+    active?.classList.remove('kbd-card-active');
+    active = card;
+    card.classList.add('kbd-card-active');
+    focusTarget(card).focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+    const r = card.getBoundingClientRect();
+    const top = navHeight() + 16;
+    if (r.top < top || r.bottom > window.innerHeight - 16) {
+      const tall = r.height > window.innerHeight - top - 32;
+      const y = window.scrollY + r.top - (tall ? top : (window.innerHeight + top - r.height) / 2);
+      window.scrollTo({ top: Math.max(0, y), behavior: reduced.matches ? 'auto' : 'smooth' });
+    }
+  };
+
+  const clearActive = () => {
+    active?.classList.remove('kbd-card-active');
+    active = null;
+  };
+
+  // Nudge the card when there is nowhere further to go.
+  const bump = (card: HTMLElement, dir: Dir | 'up' | 'down') => {
+    if (reduced.matches) return;
+    card.classList.remove('kbd-card-edge');
+    void card.offsetWidth;
+    card.style.setProperty('--kbd-edge', dir === 'next' ? '6px 0' : dir === 'prev' ? '-6px 0' : dir === 'down' ? '0 6px' : '0 -6px');
+    card.classList.add('kbd-card-edge');
+    card.addEventListener('animationend', () => card.classList.remove('kbd-card-edge'), { once: true });
+  };
+
+  // Card that owns focus, else the remembered one, else none.
+  const currentCard = (list: HTMLElement[]) => {
+    const focused = document.activeElement instanceof Element ? document.activeElement.closest<HTMLElement>(CARD) : null;
+    if (focused && list.includes(focused)) return focused;
+    if (active && list.includes(active)) return active;
+    return null;
+  };
+
+  // Entry point when no card is selected yet: first/last card on screen.
+  const entryCard = (list: HTMLElement[], fromEnd: boolean) => {
+    const top = navHeight();
+    const onScreen = list.filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.bottom > top && r.top < window.innerHeight;
+    });
+    const pool = onScreen.length ? onScreen : list;
+    return fromEnd ? pool[pool.length - 1]! : pool[0]!;
+  };
+
+  const pageLink = (dir: Dir) =>
+    document.querySelector<HTMLAnchorElement>(`.pagination-nav a[rel="${dir}"]`);
+
+  const stepCard = (key: string) => {
+    const list = cards();
+    if (!list.length) return false;
+    const horizontal = key === 'ArrowRight' || key === 'ArrowLeft';
+    const forward = key === 'ArrowRight' || key === 'ArrowDown';
+    const cur = currentCard(list);
+
+    if (!cur) { setActive(entryCard(list, !forward)); return true; }
+
+    if (horizontal) {
+      const i = list.indexOf(cur) + (forward ? 1 : -1);
+      const next = list[i];
+      if (next) { setActive(next); return true; }
+      const dir: Dir = forward ? 'next' : 'prev';
+      const link = pageLink(dir);
+      if (link) {
+        try { sessionStorage.setItem(CARD_LANDING, forward ? 'first' : 'last'); } catch {}
+        go(link.href, dir);
+      } else bump(cur, dir);
+      return true;
+    }
+
+    // Vertical: nearest card in the closest row above/below, by horizontal distance.
+    const r = cur.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const candidates = list
+      .filter((el) => el !== cur)
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter(({ r: o }) => (forward ? o.top + o.height / 2 > cy + 1 : o.top + o.height / 2 < cy - 1));
+    if (!candidates.length) { bump(cur, forward ? 'down' : 'up'); return true; }
+    const rowEdge = forward
+      ? Math.min(...candidates.map((c) => c.r.top))
+      : Math.max(...candidates.map((c) => c.r.bottom));
+    const row = candidates.filter(({ r: o }) =>
+      forward ? o.top - rowEdge < o.height / 2 : rowEdge - o.bottom < o.height / 2);
+    row.sort((a, b) =>
+      Math.abs(a.r.left + a.r.width / 2 - cx) - Math.abs(b.r.left + b.r.width / 2 - cx));
+    setActive(row[0]!.el);
+    return true;
+  };
+
+  /* ---------------- Esc = back ---------------- */
+
+  // Things Esc closes first. Their handlers run before ours and close them,
+  // so the state is recorded in the capture phase, before anything reacts.
+  const ESC_OWNERS = `${OVERLAY_OPEN}, .nms-card.is-open, .toc[data-mobile][data-expanded="true"]`; // desktop TOC is always "expanded"
+  const BACK_LINK = '[data-kbd-back], .back-link, .colab-back-link, .info-back';
+  let escClaimed = false;
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const t = e.target instanceof Element ? e.target : null;
+    escClaimed = Boolean(active) || Boolean(document.querySelector(ESC_OWNERS)) ||
+      Boolean(t?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
+  }, { capture: true });
+
+  const goBack = () => {
+    // 1. The page's own back link (keeps its logic, e.g. returning to the right blog page).
+    const link = [...document.querySelectorAll<HTMLAnchorElement>(BACK_LINK)]
+      .find((a) => a.href && isVisible(a));
+    if (link) { go(link.href, 'prev'); return true; }
+    // 2. Otherwise browser history, but only while it stays on this site.
+    const index = (history.state as { index?: number } | null)?.index ?? 0;
+    let sameSiteReferrer = false;
+    try { sameSiteReferrer = new URL(document.referrer).origin === location.origin; } catch {}
+    if (index > 0 || sameSiteReferrer) {
+      lock.on = true;
+      pending = 'prev';
+      html.setAttribute(ATTR, 'prev');
+      history.back();
+      return true;
+    }
+    return false;
+  };
+
+  /* ---------------- toast ---------------- */
+
+  const TOAST_KEY = 'kbd-toast';
+  let toastTimer = 0;
+
+  // Small status pill so the change is visible even when the bar is off-screen.
+  const toast = (text: string) => {
+    let el = document.getElementById('kbd-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'kbd-toast';
+      el.className = 'kbd-toast';
+      el.setAttribute('role', 'status');
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.classList.remove('is-on');
+    void el.offsetWidth;
+    el.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => el?.classList.remove('is-on'), 1600);
+  };
+
+  // Label without counts or icons: "DevOps 12" → "DevOps".
+  const labelOf = (el: Element) => {
+    const copy = el.cloneNode(true) as Element;
+    copy.querySelectorAll('.filter-pill-count, svg, [aria-hidden="true"]').forEach((n) => n.remove());
+    return (copy.textContent || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+  };
+
+  /* ---------------- filters (Shift + ← / →) ---------------- */
+
+  const FILTER_GROUP = '[data-kbd-filters], .filter-pills';
+  const IS_ON = '.active, [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]';
+
+  const stepFilter = (dir: Dir) => {
+    const group = [...document.querySelectorAll<HTMLElement>(FILTER_GROUP)].find(isVisible);
+    if (!group) return false;
+    const items = [...group.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')].filter(isVisible);
+    if (!items.length) return false;
+    const cur = items.findIndex((el) => el.matches(IS_ON));
+    const i = cur === -1
+      ? (dir === 'next' ? 0 : items.length - 1)
+      : (cur + (dir === 'next' ? 1 : -1) + items.length) % items.length;
+    const item = items[i]!;
+    const message = `Category: ${labelOf(item)}`;
+
+    if (item instanceof HTMLAnchorElement) {
+      // Server-rendered filter (blog, IT projects): its own page.
+      try { sessionStorage.setItem(TOAST_KEY, message); } catch {}
+      go(item.href, dir);
+      return true;
+    }
+    item.click();
+    // Keep the chosen pill visible inside a horizontally scrolling bar.
+    const g = group.getBoundingClientRect(), r = item.getBoundingClientRect();
+    if (r.left < g.left || r.right > g.right) group.scrollBy({ left: r.left - g.left - (g.width - r.width) / 2, behavior: reduced.matches ? 'auto' : 'smooth' });
+    toast(message);
+    return true;
+  };
+
+  /* ---------------- sorting (Shift + ↑ / ↓) ---------------- */
+
+  // Each sort button has two states once active, entered in a fixed order on
+  // first click (blog: ascending first; music/yerbamate: descending first).
+  const firstDir = new WeakMap<HTMLElement, 'asc' | 'desc'>();
+
+  const dirOf = (btn: HTMLElement): 'asc' | 'desc' | null => {
+    if (!btn.classList.contains('active')) return null;
+    const d = btn.dataset.sortDirection;
+    if (d === 'asc' || d === 'desc') return d;
+    const down = btn.querySelector<HTMLElement>('.sort-icon--down');
+    return down && down.style.display !== 'none' ? 'desc' : 'asc';
+  };
+  const firstOf = (btn: HTMLElement) =>
+    firstDir.get(btn) ?? (btn.dataset.sort?.endsWith('-asc') ? 'asc' : 'desc');
+
+  const press = (btn: HTMLElement) => {
+    const wasActive = btn.classList.contains('active');
+    btn.click();
+    const d = dirOf(btn);
+    if (!wasActive && d) firstDir.set(btn, d); // learn the button's entry direction
+  };
+
+  const stepSort = (forward: boolean) => {
+    const buttons = [...document.querySelectorAll<HTMLElement>('[data-kbd-sort], .sort-btn')].filter(isVisible);
+    if (!buttons.length) return false;
+    const scope = buttons[0]!.closest('.sort-controls, .blog-sort, [data-kbd-sort-scope]') ?? document;
+    const clear = scope.querySelector<HTMLElement>('.clear-sort-btn, [data-kbd-sort-clear]');
+    const cur = buttons.findIndex((b) => b.classList.contains('active'));
+    const btn = cur === -1 ? null : buttons[cur]!;
+    const inFirst = btn ? dirOf(btn) === firstOf(btn) : false;
+
+    if (forward) {
+      if (!btn) press(buttons[0]!);
+      else if (inFirst) press(btn);
+      else if (buttons[cur + 1]) press(buttons[cur + 1]!);
+      else clear?.click();
+    } else {
+      if (!btn) { const last = buttons[buttons.length - 1]!; press(last); press(last); }
+      else if (!inFirst) press(btn);
+      else if (buttons[cur - 1]) { const prev = buttons[cur - 1]!; press(prev); press(prev); }
+      else clear?.click();
+    }
+
+    const now = buttons.find((b) => b.classList.contains('active'));
+    const d = now ? dirOf(now) : null;
+    toast(now ? `Sort: ${labelOf(now)} ${d === 'desc' ? '↓' : '↑'}` : 'Sort: default');
+    return true;
+  };
+
+  /* ---------------- universe scene (About) ---------------- */
+
+  // Desktop-only solar system in NomansskySection. Plain arrows are never
+  // used here, so page navigation keeps working while a beacon has focus.
+  //   1–4            scan beacon N (again = close)
+  //   Ctrl + ← / →   previous / next beacon
+  //   Shift + ← / →  previous / next orbiting planet (focus; Enter opens)
+  const NMS_DESKTOP = window.matchMedia('(min-width: 1025px)');
+
+  // The scene, when it is usable and at least a third of it is on screen.
+  const universe = () => {
+    const sys = document.querySelector<HTMLElement>('[data-nms-system].is-live');
+    if (!sys || !NMS_DESKTOP.matches) return null;
+    const r = sys.getBoundingClientRect();
+    const seen = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, navHeight());
+    return seen > Math.min(r.height, window.innerHeight) / 3 ? sys : null;
+  };
+
+  const scanBeacon = (sys: HTMLElement, index: number, toggle: boolean) =>
+    sys.dispatchEvent(new CustomEvent('nms:scan', { detail: { index, toggle } }));
+
+  const stepBeacon = (dir: Dir) => {
+    const sys = universe();
+    if (!sys) return false;
+    const beacons = [...sys.querySelectorAll<HTMLElement>('[data-nms-beacon]')];
+    if (!beacons.length) return false;
+    const cur = beacons.findIndex((b) => b.classList.contains('is-active') || b === document.activeElement);
+    const i = cur === -1
+      ? (dir === 'next' ? 0 : beacons.length - 1)
+      : (cur + (dir === 'next' ? 1 : -1) + beacons.length) % beacons.length;
+    scanBeacon(sys, i, false);
+    return true;
+  };
+
+  const stepPlanet = (dir: Dir) => {
+    const sys = universe();
+    if (!sys) return false;
+    const planets = [...sys.querySelectorAll<HTMLAnchorElement>('.nms-orbiter')];
+    if (!planets.length) return false;
+    const cur = planets.indexOf(document.activeElement as HTMLAnchorElement);
+    const i = cur === -1
+      ? (dir === 'next' ? 0 : planets.length - 1)
+      : (cur + (dir === 'next' ? 1 : -1) + planets.length) % planets.length;
+    planets[i]!.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+    return true;
+  };
+
+  /* ---------------- shortcut legend (Alt) ---------------- */
+
+  // Home page legend (KeyboardLegend.astro; big desktop only).
+  //   hold Alt  → shown while held, like hover (.is-peek)
+  //   tap Alt   → toggles it pinned open (.is-open)
+  const ALT_TAP_MS = 300;
+  let altAt = 0;
+
+  const legendEl = () => {
+    const el = document.getElementById('kbd-legend');
+    return el && el.getClientRects().length ? el : null; // not on this page / screen
+  };
+
+  const setLegendOpen = (legend: HTMLElement, open: boolean) => {
+    legend.classList.toggle('is-open', open);
+    legend.querySelector('.kbd-legend-btn')?.setAttribute('aria-expanded', String(open));
+    if (!open && legend.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+  };
+
+  const altCancel = () => {
+    altAt = 0;
+    document.getElementById('kbd-legend')?.classList.remove('is-peek');
+  };
+
+  const altDown = (e: KeyboardEvent) => {
+    if (e.repeat) return;
+    // AltGr reports Ctrl + Alt on some layouts; other modifiers mean a combo.
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const t = e.target instanceof Element ? e.target : null;
+    if (t?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+    const legend = legendEl();
+    if (!legend) return;
+    altAt = performance.now();
+    legend.classList.add('is-peek');
+    e.preventDefault(); // keep Firefox from focusing its menu bar
+  };
+
+  window.addEventListener('keyup', (e) => {
+    if (e.key !== 'Alt' || !altAt) return;
+    const tapped = performance.now() - altAt < ALT_TAP_MS;
+    altCancel();
+    const legend = legendEl();
+    if (!legend) return;
+    e.preventDefault();
+    if (tapped) setLegendOpen(legend, !legend.classList.contains('is-open'));
+  });
+
+  // Alt + Tab away, or the mouse took over: drop the peek.
+  window.addEventListener('blur', altCancel);
+  document.addEventListener('pointerdown', () => { if (altAt) altCancel(); }, { passive: true });
+  document.addEventListener('astro:before-swap', altCancel);
+
+  /* ---------------- theme + radio (Shift + letter) ---------------- */
+
+  // Physical keys (e.code) so they work on any keyboard layout. Each returns
+  // true when it handled the key.
+  const VOLUME_STEP = 0.1;
+
+  const radioToast = () => {
+    const r = getRadio();
+    const s = r.station();
+    const on = r.state.status === 'playing' || r.state.status === 'connecting';
+    toast(on ? `Radio ▶ ${s.host} · ${s.name}` : 'Radio ■ stopped');
+  };
+
+  const volume = (delta: number) => {
+    const r = getRadio();
+    const v = Math.round(Math.min(1, Math.max(0, r.state.volume + delta)) * 100) / 100;
+    if (r.state.muted && delta > 0) r.toggleMute();
+    r.setVolume(v);
+    toast(`Radio volume ${Math.round(v * 100)}%`);
+    return true;
+  };
+
+  const SHIFT_KEYS: Record<string, () => boolean> = {
+    // Theme through the nav toggle (same animation, saved choice).
+    KeyT: () => {
+      const toggle = document.querySelector<HTMLButtonElement>('.theme-toggle');
+      toggle?.click();
+      return Boolean(toggle);
+    },
+    KeyR: () => {
+      const r = getRadio();
+      const on = r.state.status === 'playing' || r.state.status === 'connecting';
+      if (on) {
+        // Stop through the mini player's "Stop & close" so it closes too
+        // (it reappears by itself on the next play).
+        const close = document.querySelector<HTMLButtonElement>('[data-mini-radio] [data-mini-action="close"]');
+        if (close) close.click();
+        else r.stop();
+      } else r.play();
+      radioToast();
+      return true;
+    },
+    KeyN: () => { getRadio().next(); radioToast(); return true; },
+    KeyP: () => { getRadio().prev(); radioToast(); return true; },
+    KeyS: () => { getRadio().random(); radioToast(); return true; },
+    KeyM: () => {
+      const r = getRadio();
+      r.toggleMute();
+      toast(r.state.muted ? 'Radio muted' : `Radio unmuted · ${Math.round(r.state.volume * 100)}%`);
+      return true;
+    },
+    Equal: () => volume(VOLUME_STEP),
+    NumpadAdd: () => volume(VOLUME_STEP),
+    Minus: () => volume(-VOLUME_STEP),
+    NumpadSubtract: () => volume(-VOLUME_STEP),
+  };
+
+  /* ---------------- input ---------------- */
+
+  // Listen on window so component handlers on document run first and can claim the key.
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Alt') { altDown(e); return; }
+    if (altAt) altCancel(); // Alt used as a modifier (Alt + ←, Alt + Tab…): not a legend gesture
+    // Shift + letter: theme and radio (see SHIFT_KEYS).
+    if (e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && SHIFT_KEYS[e.code]) {
+      if (e.defaultPrevented || e.repeat) return;
+      const t = e.target instanceof Element ? e.target : null;
+      if (t?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+      if (SHIFT_KEYS[e.code]!()) e.preventDefault();
+      return;
+    }
+    if (/^[1-9]$/.test(e.key)) {
+      // defaultPrevented: the About README terminal uses number keys while focused.
+      if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const t = e.target instanceof Element ? e.target : null;
+      if (t?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+      const sys = universe();
+      const count = sys?.querySelectorAll('[data-nms-beacon]').length ?? 0;
+      const index = Number(e.key) - 1;
+      if (!sys || index >= count) return;
+      e.preventDefault();
+      clearActive();
+      scanBeacon(sys, index, true);
+      return;
+    }
+    if (e.key === 'Escape') {
+      // Home shortcut legend (KeyboardLegend.astro): Esc closes it, never goes back.
+      const legend = document.getElementById('kbd-legend');
+      if (legend?.matches(':hover, :focus-within, .is-open, .is-peek')) {
+        legend.classList.remove('is-open');
+        legend.querySelector('.kbd-legend-btn')?.setAttribute('aria-expanded', 'false');
+        if (legend.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+        escClaimed = false;
+        e.preventDefault();
+        return;
+      }
+      if (active) clearActive();
+      else if (!escClaimed && !e.defaultPrevented && !e.repeat && !lock.on &&
+        !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && goBack()) e.preventDefault();
+      escClaimed = false;
+      return;
+    }
+    if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key) || blocked(e)) return;
+
+    const horizontal = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+    const dir: Dir = e.key === 'ArrowRight' ? 'next' : 'prev';
+
+    if (e.ctrlKey) {
+      // Universe on screen: Ctrl + ← / → walks its beacons; otherwise cards.
+      if ((horizontal && stepBeacon(dir)) || stepCard(e.key)) e.preventDefault();
+      return;
+    }
+    if (e.shiftKey) {
+      if (e.repeat) return;
+      const handled = horizontal
+        ? stepFilter(dir) || stepPlanet(dir)
+        : stepSort(e.key === 'ArrowDown');
+      if (handled) { clearActive(); e.preventDefault(); }
+      return;
+    }
+    if (e.repeat || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    if (stepSection(e.key === 'ArrowRight' ? 'next' : 'prev')) e.preventDefault();
+  });
+
+  // A mouse click ends card mode.
+  document.addEventListener('pointerdown', () => clearActive(), { passive: true });
+
+  /* ---------------- transitions ---------------- */
+
+  // The router replaces <html> attributes on swap; restore the direction so
+  // the new snapshot animates in, then clear it once the transition ends.
+  document.addEventListener('astro:before-swap', (e) => {
+    active = null;
+    if (!pending) return;
+    const dir = pending;
+    pending = null;
+    e.viewTransition?.finished.finally(() => html.removeAttribute(ATTR));
+    document.addEventListener('astro:after-swap', () => html.setAttribute(ATTR, dir), { once: true });
+  });
+
+  document.addEventListener('astro:page-load', () => {
+    lock.on = false;
+    // No view transition (old browser / reduced motion): nothing else clears it.
+    if (!document.startViewTransition) html.removeAttribute(ATTR);
+
+    // Arrived from a card-mode page turn: select the first/last card. Waits a
+    // moment so the layout's scroll restoration has run first.
+    try {
+      const msg = sessionStorage.getItem(TOAST_KEY);
+      if (msg) { sessionStorage.removeItem(TOAST_KEY); toast(msg); }
+    } catch {}
+
+    let landing: string | null = null;
+    try { landing = sessionStorage.getItem(CARD_LANDING); sessionStorage.removeItem(CARD_LANDING); } catch {}
+    if (!landing) return;
+    setTimeout(() => {
+      const list = cards();
+      const card = landing === 'last' ? list[list.length - 1] : list[0];
+      if (card) setActive(card);
+    }, 150);
+  });
+</script>
+
+<style is:global>
+  /* ---------- Filter / sort status pill ---------- */
+  .kbd-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    z-index: 1100;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--color-border-hover);
+    border-radius: 999px;
+    background: var(--color-bg-darker);
+    color: var(--color-text);
+    font: 500 0.85rem/1.2 'JetBrains Mono', ui-monospace, monospace;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .kbd-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Card mode ---------- */
+  .kbd-card-active {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 4px;
+    border-radius: var(--kbd-card-radius, 16px);
+    scroll-margin-top: calc(var(--nav-height, 4rem) + 1rem);
+  }
+  /* The card outline already marks focus; skip a second ring on the inner link. */
+  .kbd-card-active :focus-visible { outline: none; }
+  .kbd-card-edge { animation: kbd-edge 0.32s ease; }
+  @keyframes kbd-edge { 40% { translate: var(--kbd-edge, 6px 0); } }
+
+  /* ---------- Page slide (keyboard navigation only; link clicks keep the default fade) ---------- */
+  html[data-kbd-nav]::view-transition-group(root) { animation-duration: 0.55s; }
+  html[data-kbd-nav]::view-transition-old(root),
+  html[data-kbd-nav]::view-transition-new(root) { mix-blend-mode: normal; }
+
+  html[data-kbd-nav='next']::view-transition-old(root) { animation: kbd-out-left 0.42s cubic-bezier(0.4, 0, 0.2, 1) both; }
+  html[data-kbd-nav='next']::view-transition-new(root) { animation: kbd-in-right 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both; }
+  html[data-kbd-nav='prev']::view-transition-old(root) { animation: kbd-out-right 0.42s cubic-bezier(0.4, 0, 0.2, 1) both; }
+  html[data-kbd-nav='prev']::view-transition-new(root) { animation: kbd-in-left 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both; }
+
+  /* The fixed nav bar stays put and cross-fades instead of sliding with the page. */
+  html[data-kbd-nav] #site-nav { view-transition-name: kbd-site-nav; }
+  html[data-kbd-nav]::view-transition-group(kbd-site-nav) { animation-duration: 0.3s; }
+
+  @keyframes kbd-out-left { to { opacity: 0; transform: translateX(-6%) scale(0.985); } }
+  @keyframes kbd-out-right { to { opacity: 0; transform: translateX(6%) scale(0.985); } }
+  @keyframes kbd-in-right { from { opacity: 0; transform: translateX(8%) scale(0.985); } }
+  @keyframes kbd-in-left { from { opacity: 0; transform: translateX(-8%) scale(0.985); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    html[data-kbd-nav]::view-transition-old(root),
+    html[data-kbd-nav]::view-transition-new(root) { animation: none; }
+    .kbd-card-edge { animation: none; }
+  }
+</style>

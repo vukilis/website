@@ -8,6 +8,7 @@ import BlogCard from '../components/blog/BlogCard.astro';
 import { fromPost } from '../components/blog/ReadingTime.astro';
 import RadioPlayer from '../components/other/RadioPlayer.astro';
 import SectionRail from '../components/home/SectionRail.astro';
+import KeyboardLegend from '../components/home/KeyboardLegend.astro';
 
 const base = import.meta.env.BASE_URL;
 const allBlogPosts = await getCollection('blog', ({ data }) => !data.draft);
@@ -104,6 +105,7 @@ const accentStart = manifestoWords.findIndex((word) => word === 'all');
 
   <Navigation />
   <SectionRail />
+  <KeyboardLegend />
   <div class="scroll-progress" aria-hidden="true"></div>
   <Hero />
 
