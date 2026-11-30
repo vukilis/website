@@ -1,7 +1,7 @@
 ---
 title: "How I Deploy My Astro Website"
 pubDate: 2026-08-20T00:00:54+02:00
-lastmod: 2026-08-20T00:00:54+02:00
+lastmod: 2026-11-30T22:18:01+01:00
 share:
   enable: true
   link: true
@@ -37,6 +37,23 @@ The website theme was inspired by [astro-darkness](https://github.com/kpab/astro
 
 ```bash
 git clone https://github.com/vukilis/website.git
+```
+
+## Install Nix
+
+Nix runs on Linux, macOS, and Windows (WSL). Follow the official [Install Nix](https://nix.dev/install-nix.html) guide for your system; it covers the installer and the recommended multi-user setup.
+
+Flakes and `nix develop` are still marked experimental, so enable them once after installing:
+
+```bash
+mkdir -p ~/.config/nix
+echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
+```
+
+Open a new terminal and verify the install:
+
+```bash
+nix --version
 ```
 
 ## The Nix Flake
