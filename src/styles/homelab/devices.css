@@ -37,61 +37,63 @@
 }
 
 /* ═══════════════════════════════════════════════
-   BACK LINK
+   BACK LINK — pill (same shape as the diagram
+   page's HomelabHeader link, in the gold accent)
    ═══════════════════════════════════════════════ */
 
 .back-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0;
-  color: var(--color-accent-purple);
+  gap: 0.45rem;
+  padding: 0.45rem 0.95rem 0.45rem 0.75rem;
+  border: 1px solid rgba(var(--ar), 0.2);
+  border-radius: 999px;
+  background: rgba(var(--ar), 0.05);
+  color: var(--a);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   text-decoration: none;
-  font-size: 0.85rem;
-  font-weight: 500;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
+  transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
 }
 
-.back-link::before {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 1.5px;
-  background: linear-gradient(90deg, var(--color-accent-purple), var(--color-primary));
-  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  border-radius: 1px;
+.back-link-icon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  transition: translate 0.4s cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 
 .back-link:hover {
-  color: var(--color-primary);
-  transform: translateX(-4px);
+  color: var(--color-text);
+  border-color: rgba(var(--ar), 0.45);
+  background: rgba(var(--ar), 0.1);
 }
 
-.back-link:hover::before {
-  width: 100%;
+.back-link:hover .back-link-icon {
+  translate: -3px 0;
 }
 
-.back-link i {
-  transition: transform 0.2s ease;
+.back-link:focus-visible {
+  outline: 2px solid var(--a);
+  outline-offset: 3px;
 }
 
-.back-link:hover i {
-  transform: translateX(-3px);
-}
-
+/* Gold text is too faint on the light page; keep the label dark and let the
+   border, tint and arrow carry the accent. */
 [data-theme="light"] .back-link {
   color: var(--color-text);
+  border-color: rgba(var(--ar), 0.4);
+  background: rgba(var(--ar), 0.08);
 }
 
-[data-theme="light"] .back-link::before {
-  background: linear-gradient(90deg, var(--color-text), var(--color-accent-purple));
+[data-theme="light"] .back-link-icon {
+  color: var(--a);
 }
 
 [data-theme="light"] .back-link:hover {
-  color: var(--color-accent-purple);
+  border-color: rgba(var(--ar), 0.7);
+  background: rgba(var(--ar), 0.16);
 }
 
 /* ═══════════════════════════════════════════════
@@ -839,6 +841,7 @@
   .sub-item-name,
   .sub-item-accent,
   .back-link,
+  .back-link-icon,
   .sys-icon-ring,
   .corner,
   .sys-codename {
