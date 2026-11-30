@@ -25,13 +25,29 @@
 .yerba-review-page::before {
   content: '';
   position: absolute;
-  inset: 0 0 auto;
-  height: 60rem;
+  /* Whole page plus overscan, so the drift never reveals an edge
+     (the page clips the overflow). Glows are placed in rem from the top
+     and bottom, so they keep their shape however long the page is. */
+  inset: -4rem;
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(50rem 30rem at 15% 0%, color-mix(in srgb, var(--mate-green) 14%, transparent), transparent 70%),
-    radial-gradient(40rem 26rem at 95% 15%, color-mix(in srgb, var(--color-primary) 8%, transparent), transparent 70%);
+    radial-gradient(50rem 30rem at 15% 4rem, color-mix(in srgb, var(--mate-green) 14%, transparent), transparent 70%),
+    radial-gradient(40rem 26rem at 95% 13rem, color-mix(in srgb, var(--color-primary) 8%, transparent), transparent 70%),
+    radial-gradient(36rem 24rem at 60% 55rem, color-mix(in srgb, var(--mate-green) 7%, transparent), transparent 70%),
+    radial-gradient(60rem 36rem at 30% calc(100% - 4rem), color-mix(in srgb, var(--mate-green) 9%, transparent), transparent 70%);
+}
+
+/* The glow drifts very slowly, like light through leaves */
+@media (prefers-reduced-motion: no-preference) {
+  .yerba-review-page::before {
+    animation: mateAmbience 28s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes mateAmbience {
+  from { translate: -2% 0; opacity: 0.85; }
+  to { translate: 2% 1.5rem; opacity: 1; }
 }
 
 .yerba-review-page > .container {
@@ -41,6 +57,8 @@
   margin: 0 auto;
 }
 
+/* Page-tall layer; the canvas inside is viewport-sized and sticks to the top,
+   so drawing cost does not depend on how long the page is. */
 .yerba-particles {
   position: absolute;
   inset: 0;
@@ -49,9 +67,25 @@
 }
 
 .yerba-particles canvas {
+  position: sticky;
+  top: 0;
   display: block;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100lvh;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+  /* Thin the leaves out behind the reading column, keep them full at the edges */
+  -webkit-mask-image: radial-gradient(ellipse 55% 70% at 50% 55%, rgb(0 0 0 / 0.4), #000 100%);
+  mask-image: radial-gradient(ellipse 55% 70% at 50% 55%, rgb(0 0 0 / 0.4), #000 100%);
+}
+
+.yerba-particles.is-live canvas {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yerba-particles canvas { transition: none; }
 }
 
 .reviews-list {

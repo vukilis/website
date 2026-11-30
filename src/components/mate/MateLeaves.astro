@@ -1,7 +1,17 @@
 ---
-// Drifting yerba leaves behind the yerbamate pages. Decorative only: skipped
-// with reduced motion, paused while the tab is hidden, and lighter on touch.
+// Falling yerba leaves behind the yerbamate pages. Decorative only.
+// - The canvas is viewport-sized and sticky inside a page-tall layer, so its
+//   cost does not grow with the page length.
+// - Leaves are pre-rendered sprites (top side + paler underside per color),
+//   drawn with one setTransform each. Three depth layers: near leaves are
+//   bigger, brighter, faster and move more with scroll (parallax).
+// - Motion is time-based (same speed at 60 / 120 / 144 Hz). The cursor
+//   pushes a gust through nearby leaves instead of a hard repel.
+// - Skipped with reduced motion (also when it is switched on live), paused
+//   while the tab is hidden or the page layer is off screen, lighter on
+//   touch and small screens, rebuilt on a theme change.
 interface Props {
+  /** Relative leaf density; 110 for the index, lower for detail pages. */
   density?: number;
 }
 
@@ -14,21 +24,72 @@ const { density = 110 } = Astro.props;
 
 <script>
   type Leaf = {
-    x: number; y: number; vx: number; vy: number; size: number;
-    color: string; rotation: number; rotSpeed: number;
-    wobblePhase: number; wobbleSpeed: number; wobbleAmp: number; opacity: number;
+    x: number; y: number; z: number; len: number; alpha: number;
+    fall: number; sway: number; swayPhase: number; swaySpeed: number;
+    spin: number; rot: number; flipPhase: number; flipSpeed: number;
+    gx: number; gy: number; sprite: number;
   };
 
-  const PALETTE = [
-    { h: 100, s: 48, l: 38 },
-    { h: 105, s: 44, l: 44 },
-    { h: 95, s: 42, l: 34 },
-    { h: 110, s: 40, l: 50 },
-    { h: 85, s: 46, l: 40 },
-    { h: 115, s: 36, l: 56 },
-  ];
+  type Hsl = [h: number, s: number, l: number];
+
+  const DARK: Hsl[] = [[100, 48, 38], [105, 44, 44], [95, 42, 34], [110, 40, 50], [85, 46, 40], [115, 36, 56]];
+  const LIGHT: Hsl[] = [[100, 58, 30], [105, 52, 36], [92, 50, 28], [112, 46, 40], [84, 56, 32], [118, 40, 44]];
+
+  const SPRITE_W = 64;
+  const SPRITE_H = 28;
+  const BASE_AREA = 1440 * 900;
+  const GUST_RADIUS = 140;
 
   const rand = (min: number, max: number) => Math.random() * (max - min) + min;
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const hsl = ([h, s, l]: Hsl, dl = 0, ds = 0) => `hsl(${h} ${s + ds}% ${l + dl}%)`;
+
+  // One leaf: pointed tip, short stem, light midrib and a few side veins.
+  function drawLeafSprite(color: Hsl, underside: boolean, scale: number) {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(SPRITE_W * scale);
+    c.height = Math.ceil(SPRITE_H * scale);
+    const g = c.getContext('2d');
+    if (!g) return c;
+    g.scale(scale, scale);
+    const mid = SPRITE_H / 2;
+    const dl = underside ? 12 : 0;
+    const ds = underside ? -10 : 0;
+
+    const body = new Path2D();
+    body.moveTo(7, mid);
+    body.bezierCurveTo(18, 1.5, 44, 1, 62, mid);
+    body.bezierCurveTo(44, SPRITE_H - 1, 18, SPRITE_H - 1.5, 7, mid);
+
+    const fill = g.createLinearGradient(0, 0, 0, SPRITE_H);
+    fill.addColorStop(0, hsl(color, dl + 8, ds));
+    fill.addColorStop(0.55, hsl(color, dl, ds));
+    fill.addColorStop(1, hsl(color, dl - 8, ds));
+    g.fillStyle = fill;
+    g.fill(body);
+
+    g.strokeStyle = hsl(color, dl + 20, ds - 8);
+    g.lineCap = 'round';
+    g.globalAlpha = 0.7;
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(1, mid);
+    g.lineTo(58, mid);
+    g.stroke();
+
+    g.globalAlpha = 0.4;
+    g.lineWidth = 0.9;
+    g.beginPath();
+    for (let x = 18; x <= 48; x += 10) {
+      const reach = 8 - (x - 18) * 0.12;
+      g.moveTo(x, mid);
+      g.lineTo(x + 6, mid - reach);
+      g.moveTo(x, mid);
+      g.lineTo(x + 6, mid + reach);
+    }
+    g.stroke();
+    return c;
+  }
 
   let stop: (() => void) | null = null;
 
@@ -37,120 +98,216 @@ const { density = 110 } = Astro.props;
     stop = null;
 
     const canvas = document.querySelector<HTMLCanvasElement>('.mate-leaf-canvas');
-    const container = canvas?.parentElement;
+    const layer = canvas?.parentElement;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !container || !ctx) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!canvas || !layer || !ctx) return;
+
+    const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onReducedChange = () => (reducedMq.matches ? stop?.() : start());
+    reducedMq.addEventListener('change', onReducedChange, { once: true });
+    if (reducedMq.matches) {
+      stop = () => reducedMq.removeEventListener('change', onReducedChange);
+      return;
+    }
 
     const touch = window.matchMedia('(hover: none)').matches;
-    const density = Math.round(Number(canvas.dataset.density || 110) * (touch ? 0.45 : 1));
+    const density = Number(canvas.dataset.density || 110);
 
     let width = 0;
     let height = 0;
+    let dpr = 1;
+    let sprites: HTMLCanvasElement[] = [];
+    let leaves: Leaf[] = [];
     let frame = 0;
-    let running = true;
-    const mouse = { x: -9999, y: -9999, active: false };
-    const leaves: Leaf[] = [];
+    let last = 0;
+    let visible = true;
+    let onScreen = true;
+    let scrollY = window.scrollY;
+    let lastScrollY = scrollY;
+    const pointer = { x: 0, y: 0, vx: 0, vy: 0, t: 0, active: false };
 
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = container.getBoundingClientRect();
-      width = rect.width;
-      height = rect.height;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const buildSprites = () => {
+      const palette = document.documentElement.dataset.theme === 'light' ? LIGHT : DARK;
+      // Near leaves are ~30px long; render sprites a bit above that at the device ratio.
+      const scale = Math.max(0.6, (34 / SPRITE_W) * dpr);
+      sprites = palette.flatMap((color) => [drawLeafSprite(color, false, scale), drawLeafSprite(color, true, scale)]);
     };
 
-    const reset = (leaf: Partial<Leaf>, initial: boolean) => {
-      const base = PALETTE[Math.floor(Math.random() * PALETTE.length)] ?? PALETTE[0]!;
-      leaf.x = rand(0, width);
-      leaf.y = initial ? rand(-20, height + 20) : height + rand(10, 80);
-      leaf.vx = rand(-0.25, 0.25);
-      leaf.vy = rand(-0.4, -1.2) * 0.7;
-      leaf.size = rand(2.5, 5.5) * 1.5;
-      leaf.color = `hsl(${base.h + Math.round(rand(-5, 5))} ${base.s}% ${base.l}%)`;
-      leaf.rotation = rand(0, Math.PI * 2);
-      leaf.rotSpeed = rand(-0.006, 0.006);
-      leaf.wobblePhase = rand(0, Math.PI * 2);
-      leaf.wobbleSpeed = rand(0.006, 0.02);
-      leaf.wobbleAmp = rand(0.3, 1);
-      leaf.opacity = rand(0.3, 0.6);
+    const spawn = (leaf: Partial<Leaf>, initial: boolean): Leaf => {
+      const z = Math.pow(Math.random(), 1.6); // more far leaves than near ones
+      leaf.z = z;
+      leaf.len = lerp(9, 30, z) * rand(0.85, 1.15);
+      leaf.alpha = lerp(0.16, 0.55, z);
+      leaf.fall = lerp(12, 46, z) * rand(0.8, 1.2);
+      leaf.sway = lerp(8, 30, z) * rand(0.7, 1.3);
+      leaf.swayPhase = rand(0, Math.PI * 2);
+      leaf.swaySpeed = rand(0.5, 1.3);
+      leaf.spin = rand(-0.35, 0.35);
+      leaf.rot = rand(0, Math.PI * 2);
+      leaf.flipPhase = rand(0, Math.PI * 2);
+      leaf.flipSpeed = rand(0.6, 2.2) * (Math.random() < 0.5 ? -1 : 1);
+      leaf.gx = 0;
+      leaf.gy = 0;
+      leaf.sprite = Math.floor(Math.random() * (sprites.length / 2)) * 2;
+      leaf.x = rand(-20, width + 20);
+      leaf.y = initial ? rand(-40, height + 20) : rand(-80, -30);
       return leaf as Leaf;
     };
 
-    resize();
-    for (let i = 0; i < density; i++) leaves.push(reset({}, true));
+    const populate = () => {
+      const area = Math.min(width * height, BASE_AREA * 1.6) / BASE_AREA;
+      const count = Math.round(density * 0.42 * area * (touch ? 0.5 : 1));
+      while (leaves.length < count) leaves.push(spawn({}, true));
+      leaves.length = Math.max(count, 0);
+      leaves.sort((a, b) => a.z - b.z); // far first, near on top
+    };
 
-    const tick = () => {
-      ctx.clearRect(0, 0, width, height);
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dprChanged = nextDpr !== dpr || !sprites.length;
+      width = rect.width;
+      height = rect.height;
+      dpr = nextDpr;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      if (dprChanged) buildSprites();
+      populate();
+    };
+
+    const tick = (now: number) => {
+      frame = 0;
+      const dt = Math.min((now - (last || now)) / 1000, 0.05);
+      last = now;
+
+      // Scroll parallax: near leaves travel further than far ones.
+      const scrolled = scrollY - lastScrollY;
+      lastScrollY = scrollY;
+
+      // Slow, shifting breeze shared by every leaf.
+      const t = now / 1000;
+      const wind = Math.sin(t * 0.13) * 10 + Math.sin(t * 0.37 + 1.7) * 5;
+
+      const gustDecay = Math.exp(-dt * 2.2);
+      const pointerFresh = pointer.active && now - pointer.t < 120;
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
       for (const l of leaves) {
-        l.wobblePhase += l.wobbleSpeed;
-        l.x += l.vx + Math.sin(l.wobblePhase) * l.wobbleAmp * 0.25;
-        l.y += l.vy;
-        l.rotation += l.rotSpeed;
+        l.swayPhase += l.swaySpeed * dt;
+        l.flipPhase += l.flipSpeed * dt;
+        l.rot += l.spin * dt;
 
-        if (mouse.active) {
-          const dx = l.x - mouse.x;
-          const dy = l.y - mouse.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 80 && dist > 0.1) {
-            const force = (1 - dist / 80) * 1.2;
-            l.x += (dx / dist) * force;
-            l.y += (dy / dist) * force;
+        if (pointerFresh) {
+          const dx = l.x - pointer.x;
+          const dy = l.y - pointer.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < GUST_RADIUS * GUST_RADIUS) {
+            const f = (1 - Math.sqrt(d2) / GUST_RADIUS) * (0.4 + l.z) * dt * 6;
+            l.gx += pointer.vx * f;
+            l.gy += pointer.vy * f;
           }
         }
-        if (l.y < -40 || l.x < -50 || l.x > width + 50) reset(l, false);
+        l.gx *= gustDecay;
+        l.gy *= gustDecay;
 
-        const s = l.size;
-        ctx.save();
-        ctx.translate(l.x, l.y);
-        ctx.rotate(l.rotation);
-        ctx.globalAlpha = l.opacity;
-        ctx.fillStyle = l.color;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, s * 1.5, s * 0.65, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = l.color;
-        ctx.lineWidth = 0.6;
-        ctx.globalAlpha = l.opacity * 0.55;
-        ctx.beginPath();
-        ctx.moveTo(-s, 0);
-        ctx.lineTo(s, 0);
-        ctx.stroke();
-        ctx.restore();
+        const swing = Math.sin(l.swayPhase);
+        l.x += (swing * l.sway + wind * (0.4 + l.z) + l.gx) * dt;
+        l.y += (l.fall * (0.75 + 0.25 * Math.abs(swing)) + l.gy) * dt - scrolled * l.z * 0.35;
+
+        if (l.y > height + 40 || l.y < -120 || l.x < -60 || l.x > width + 60) {
+          spawn(l, false);
+          if (scrolled < 0) l.y = height + rand(20, 60); // scrolling up: enter from below
+          if (l.x < 0 || l.x > width) l.x = rand(0, width);
+        }
+
+        // Pendulum tilt while swaying + slow spin; flip fakes a 3D tumble.
+        const angle = l.rot + swing * 0.5;
+        const flip = Math.cos(l.flipPhase);
+        const sy = Math.sign(flip || 1) * Math.max(Math.abs(flip), 0.12);
+        const cos = Math.cos(angle) * dpr;
+        const sin = Math.sin(angle) * dpr;
+        const h = (l.len * SPRITE_H) / SPRITE_W;
+        const sprite = sprites[l.sprite + (flip < 0 ? 1 : 0)];
+        if (!sprite) continue;
+
+        ctx.globalAlpha = l.alpha * (0.7 + 0.3 * Math.abs(flip));
+        ctx.setTransform(cos, sin, -sin * sy, cos * sy, l.x * dpr, l.y * dpr);
+        ctx.drawImage(sprite, -l.len / 2, -h / 2, l.len, h);
       }
-      frame = running ? requestAnimationFrame(tick) : 0;
+
+      if (visible && onScreen) frame = requestAnimationFrame(tick);
     };
 
-    const onMove = (e: MouseEvent) => {
-      const rect = container.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
-      mouse.active = true;
+    const resume = () => {
+      if (!frame && visible && onScreen) {
+        last = 0;
+        lastScrollY = scrollY;
+        frame = requestAnimationFrame(tick);
+      }
     };
-    const onLeave = () => { mouse.active = false; };
+
+    const onScroll = () => { scrollY = window.scrollY; };
+    const onPointer = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const now = performance.now();
+      const span = Math.max(now - pointer.t, 8) / 1000;
+      if (pointer.active && span < 0.2) {
+        // Smoothed cursor velocity (px/s), capped so a flick is a gust, not a blast.
+        pointer.vx = lerp(pointer.vx, Math.max(-900, Math.min(900, (x - pointer.x) / span)), 0.5);
+        pointer.vy = lerp(pointer.vy, Math.max(-900, Math.min(900, (y - pointer.y) / span)), 0.5);
+      } else {
+        pointer.vx = 0;
+        pointer.vy = 0;
+      }
+      pointer.x = x;
+      pointer.y = y;
+      pointer.t = now;
+      pointer.active = true;
+    };
+    const onPointerLeave = () => { pointer.active = false; };
     const onVisibility = () => {
-      running = !document.hidden;
-      if (running && !frame) frame = requestAnimationFrame(tick);
+      visible = !document.hidden;
+      resume();
     };
-    const ro = new ResizeObserver(resize);
 
-    // The canvas sits under the content, so listen on the page itself.
-    const page = container.parentElement ?? container;
-    page.addEventListener('mousemove', onMove);
-    page.addEventListener('mouseleave', onLeave);
+    const ro = new ResizeObserver(resize);
+    const io = new IntersectionObserver(([entry]) => {
+      onScreen = !!entry?.isIntersecting;
+      resume();
+    });
+    const mo = new MutationObserver(buildSprites);
+
+    resize();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
-    ro.observe(container);
+    ro.observe(canvas);
+    io.observe(layer);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     frame = requestAnimationFrame(tick);
+    layer.classList.add('is-live');
 
     stop = () => {
       cancelAnimationFrame(frame);
-      running = false;
-      page.removeEventListener('mousemove', onMove);
-      page.removeEventListener('mouseleave', onLeave);
+      frame = 0;
+      visible = false;
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pointermove', onPointer);
+      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
+      reducedMq.removeEventListener('change', onReducedChange);
       ro.disconnect();
+      io.disconnect();
+      mo.disconnect();
+      layer.classList.remove('is-live');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
     };
   }
 
