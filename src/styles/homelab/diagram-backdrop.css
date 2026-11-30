@@ -1,0 +1,138 @@
+/* ============================================================
+   DIAGRAM BACKDROP (DiagramBackdrop.astro)
+   Blueprint topology. Static layers (glows, blueprint grid, canvas
+   schematic) are painted once; the moving parts are WAAPI transform /
+   opacity animations on tiny elements.
+   ============================================================ */
+
+.db-backdrop {
+  --db-rgb: 0, 212, 170;
+  --db-rgb-2: 96, 165, 250;
+  --db-glow-a: rgba(0, 212, 170, 0.08);
+  --db-glow-b: rgba(59, 130, 246, 0.07);
+  --db-minor: rgba(0, 212, 170, 0.07);
+  --db-major: rgba(0, 212, 170, 0.045);
+  position: fixed;
+  inset: 0 0 auto 0;
+  /* Large viewport: the mobile URL bar never resizes the canvas. */
+  height: 100vh;
+  height: 100lvh;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background:
+    radial-gradient(55% 45% at 8% 6%, var(--db-glow-a), transparent 70%),
+    radial-gradient(50% 45% at 96% 94%, var(--db-glow-b), transparent 70%);
+}
+
+/* Blueprint grid: dots on every 48px node, a faint line every 192px.
+   Fades out at the edges so it never frames the page. */
+.db-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, var(--db-minor) 1px, transparent 1.5px),
+    linear-gradient(var(--db-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--db-major) 1px, transparent 1px);
+  background-size: 48px 48px, 192px 192px, 192px 192px;
+  background-position: -24px -24px, -1px -1px, -1px -1px;
+  -webkit-mask-image: radial-gradient(ellipse 95% 85% at 50% 40%, #000 35%, transparent 90%);
+  mask-image: radial-gradient(ellipse 95% 85% at 50% 40%, #000 35%, transparent 90%);
+}
+
+.db-canvas,
+.db-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.db-fx { transition-delay: 0.3s; }
+
+.db-backdrop.is-ready .db-canvas { opacity: 0.85; }
+.db-backdrop.is-ready .db-fx { opacity: 1; }
+
+/* Light theme */
+[data-theme="light"] .db-backdrop {
+  --db-rgb: 8, 145, 178;
+  --db-rgb-2: 37, 99, 235;
+  --db-glow-a: rgba(8, 145, 178, 0.08);
+  --db-glow-b: rgba(37, 99, 235, 0.05);
+  --db-minor: rgba(8, 145, 178, 0.16);
+  --db-major: rgba(8, 145, 178, 0.07);
+}
+
+/* ---------- Motion ---------- */
+.db-packet,
+.db-ping,
+.db-led {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  --c: var(--db-rgb);
+}
+
+.db-alt { --c: var(--db-rgb-2); }
+
+/* Packet: head at the origin, a gradient tail trailing behind it.
+   transform-origin sits on the head so rotation turns it in place. */
+.db-packet {
+  width: 26px;
+  height: 2px;
+  margin: -1px 0 0 -26px;
+  transform-origin: 100% 50%;
+  border-radius: 2px;
+  opacity: 0;
+  background: linear-gradient(90deg, rgba(var(--c), 0), rgba(var(--c), 0.55) 70%, rgba(var(--c), 1));
+}
+
+/* Head glow baked into a gradient (no box-shadow / filter) */
+.db-packet::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--c), 1) 0%, rgba(var(--c), 0.5) 30%, rgba(var(--c), 0) 70%);
+}
+
+/* Arrival ping on the destination node */
+.db-ping {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 1px solid rgba(var(--c), 0.9);
+  border-radius: 6px;
+  opacity: 0;
+}
+
+/* Hub status LED */
+.db-led {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(var(--c), 1);
+  opacity: 0.25;
+}
+
+/* Diagram panning: hide the moving layers (DiagramBackdrop also pauses them) */
+.is-dragging .db-fx {
+  opacity: 0 !important;
+  transition: opacity 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-canvas,
+  .db-fx { transition: none; }
+  .db-fx { display: none; }
+}

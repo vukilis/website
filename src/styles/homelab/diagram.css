@@ -1,10 +1,34 @@
+/* ============================================================
+   HOMELAB DIAGRAM (/homelab/diagram/)
+   Backdrop: diagram-backdrop.css. Entrance motion: motion.css.
+   ============================================================ */
+
 .homelab-page {
+  --dg-rgb: 0, 212, 170;
+  --dg-accent: #00d4aa;
+  --dg-panel: rgba(10, 15, 20, 0.45);
+  --dg-loader-bg: #0a0f14;
+  --dg-dock-bg: rgba(10, 15, 20, 0.8);
+  --dg-dock-border: rgba(255, 255, 255, 0.1);
+  --dg-btn-bg: rgba(255, 255, 255, 0.08);
+  --dg-btn-fg: #fff;
   min-height: 100vh;
   color: var(--color-text);
   padding: calc(var(--nav-height) + 5rem) 2rem 5rem;
   position: relative;
   overflow: hidden;
   animation: fadeInUp 0.8s ease-out;
+}
+
+[data-theme="light"] .homelab-page {
+  --dg-rgb: 8, 145, 178;
+  --dg-accent: #0891b2;
+  --dg-panel: rgba(255, 255, 255, 0.55);
+  --dg-loader-bg: #f5f0e5;
+  --dg-dock-bg: rgba(255, 255, 255, 0.85);
+  --dg-dock-border: rgba(0, 0, 0, 0.08);
+  --dg-btn-bg: rgba(0, 0, 0, 0.05);
+  --dg-btn-fg: #0891b2;
 }
 
 @media (max-width: 768px) {
@@ -14,8 +38,10 @@
   .homelab-page { padding-top: calc(var(--nav-height) + 1rem); }
 }
 
-.homelab-page > *:not(.hl-backdrop, .hl-progress) { position: relative; z-index: 1; }
+.homelab-page > *:not(.hl-backdrop, .db-backdrop, .hl-progress) { position: relative; z-index: 1; }
+
 .h-page-diagram { max-width: 1100px; margin: 0 auto; width: 100%; }
+@media (max-width: 768px) { .h-page-diagram { max-width: 100%; } }
 
 /* Corner brackets locking onto the diagram frame */
 .dg-corner {
@@ -24,13 +50,12 @@
   width: 22px;
   height: 22px;
   pointer-events: none;
-  border: 0 solid rgba(0, 212, 170, 0.55);
+  border: 0 solid rgba(var(--dg-rgb), 0.55);
 }
 .dg-tl { top: -7px; left: -7px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 6px; }
 .dg-tr { top: -7px; right: -7px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 6px; }
 .dg-bl { bottom: -7px; left: -7px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 6px; }
 .dg-br { bottom: -7px; right: -7px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 6px; }
-[data-theme="light"] .dg-corner { border-color: rgba(8, 145, 178, 0.55); }
 
 /* One scan sweep over the drawing on reveal (HomelabMotion) */
 .dg-scan {
@@ -39,52 +64,28 @@
   z-index: 5;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(to bottom, transparent 0%, rgba(0, 212, 170, 0.08) 85%, rgba(0, 212, 170, 0.5) 99%, transparent 100%);
+  background: linear-gradient(to bottom, transparent 0%, rgba(var(--dg-rgb), 0.08) 85%, rgba(var(--dg-rgb), 0.5) 99%, transparent 100%);
 }
-[data-theme="light"] .dg-scan {
-  background: linear-gradient(to bottom, transparent 0%, rgba(8, 145, 178, 0.08) 85%, rgba(8, 145, 178, 0.45) 99%, transparent 100%);
-}
-@media (max-width: 768px) { .h-page-diagram { max-width: 100%; } }
 
-[data-theme="light"] .loader-text { color: #0891b2; }
-[data-theme="light"] .loader-spinner { border-top-color: #0891b2; }
-
-.diagram-loader {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  display: flex; align-items: center; justify-content: center;
-  background: #0a0f14;
-  backdrop-filter: blur(4px);
-  opacity: 0; visibility: hidden;
-  transition: opacity 0.3s ease, visibility 0.3s ease;
-  border-radius: 8px;
-  pointer-events: none;
-}
-.diagram-loader.is-visible { opacity: 1; visibility: visible; pointer-events: auto; }
-.loader-content { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
-.loader-spinner {
-  width: 40px; height: 40px;
-  border: 3px solid rgba(0, 212, 170, 0.2);
-  border-top-color: #00d4aa;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-.loader-text { color: #00d4aa; font-size: 0.875rem; font-weight: 500; margin: 0; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-#diagram-container {
+/* ---------- Viewer ---------- */
+.diagram-container {
   position: relative;
-  background: rgba(10, 15, 20, 0.4);
-  border: 1px solid rgba(0, 212, 170, 0.15);
-  border-radius: 8px;
-  contain: layout paint style;
   width: 100%;
-  overflow: hidden;
   min-height: 600px;
+  overflow: hidden;
+  contain: layout paint style;
+  background: var(--dg-panel);
+  border: 1px solid rgba(var(--dg-rgb), 0.15);
+  border-radius: 8px;
+  transition: border-color 0.2s ease;
 }
 
-/* Wrapper for Panzoom */
+.diagram-container:focus { outline: none; }
+.diagram-container:focus-visible {
+  border-color: rgba(var(--dg-rgb), 0.6);
+  box-shadow: 0 0 0 3px rgba(var(--dg-rgb), 0.25);
+}
+
 .pan-wrapper {
   display: flex;
   align-items: center;
@@ -94,57 +95,125 @@
   cursor: grab;
   touch-action: none;
 }
-.pan-wrapper:active { cursor: grabbing; }
+.pan-wrapper.is-grabbing { cursor: grabbing; }
 
-/* Native SVG Image */
 #diagram-svg {
-  max-width: 100%;
+  display: block;
   width: 100%;
+  max-width: 100%;
   height: auto;
   min-height: 600px;
-  border: none;
-  overflow: hidden;
-  pointer-events: none; 
+  object-fit: contain;
+  pointer-events: none;
   user-select: none;
-  -webkit-user-drag: none; 
+  -webkit-user-drag: none;
 }
 
-/* Modern Floating Controls */
+/* ---------- Loader / error ---------- */
+.diagram-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--dg-loader-bg);
+  border-radius: 8px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+.diagram-loader.is-visible { opacity: 1; visibility: visible; pointer-events: auto; }
+
+.loader-content { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.loader-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(var(--dg-rgb), 0.2);
+  border-top-color: var(--dg-accent);
+  border-radius: 50%;
+  animation: dgSpin 0.8s linear infinite;
+}
+.loader-text { color: var(--dg-accent); font-size: 0.875rem; font-weight: 500; margin: 0; }
+@keyframes dgSpin { to { transform: rotate(360deg); } }
+
+.diagram-error {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--color-text-dim);
+}
+.diagram-error[hidden] { display: none; }
+.diagram-error p { margin: 0; }
+.diagram-error a { color: var(--dg-accent); text-underline-offset: 3px; }
+.diagram-container.has-error :is(.pan-wrapper, .zoom-controls) { display: none; }
+
+/* ---------- Zoom dock ---------- */
 .zoom-controls {
   position: absolute;
-  bottom: 1rem;
   right: 1rem;
-  z-index: 999;
-  pointer-events: auto;
-  display: flex; flex-direction: column; gap: 0.5rem;
-  background: rgba(10, 15, 20, 0.8);
-  backdrop-filter: blur(8px);
+  bottom: 1rem;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   padding: 0.5rem;
+  background: var(--dg-dock-bg);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--dg-dock-border);
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .zoom-controls button {
-  width: 36px; height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
   border: none;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
   border-radius: 6px;
+  background: var(--dg-btn-bg);
+  color: var(--dg-btn-fg);
   font-size: 1.2rem;
+  line-height: 1;
   cursor: pointer;
-  pointer-events: auto;
-  display: flex; align-items: center; justify-content: center;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, opacity 0.2s ease;
 }
-.zoom-controls button:hover { background: rgba(0, 212, 170, 0.3); }
+.zoom-controls button:hover:not(:disabled) { background: rgba(var(--dg-rgb), 0.3); }
+.zoom-controls button:focus-visible { outline: 2px solid var(--dg-accent); outline-offset: 2px; }
+.zoom-controls button:disabled { opacity: 0.4; cursor: default; }
 
-[data-theme="light"] .zoom-controls button { background: rgba(0, 0, 0, 0.05); color: #0891b2; }
-[data-theme="light"] .zoom-controls button:hover { background: rgba(8, 145, 178, 0.2); }
+/* ---------- Help line ---------- */
+.diagram-help {
+  max-width: 1100px;
+  margin: 1.1rem auto 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--color-text-dim);
+}
+.diagram-help kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.35em;
+  border: 1px solid rgba(var(--dg-rgb), 0.3);
+  border-radius: 4px;
+  font: 500 0.75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--dg-accent);
+  text-align: center;
+}
+/* Touch: the keyboard / mouse hints do not apply. */
+@media (pointer: coarse) {
+  .diagram-help { display: none; }
+}
 
-/* PERFORMANCE MODE: the backdrop canvas stops drawing and hides while
-   dragging (HomelabBackdrop + backdrop.css). */
-.homelab-page.is-dragging #diagram-svg { image-rendering: optimizeSpeed; }
-.homelab-page:not(.is-dragging) #diagram-svg { image-rendering: auto; transition: opacity 0.3s ease, image-rendering 0s ease 0.3s; }
-
-@media (max-width: 768px) { #diagram-container, #diagram-svg { min-height: 400px; } }
-@media (max-width: 480px) { #diagram-container, #diagram-svg { min-height: 320px; } }
+@media (max-width: 768px) { .diagram-container, #diagram-svg { min-height: 400px; } }
+@media (max-width: 480px) { .diagram-container, #diagram-svg { min-height: 320px; } }

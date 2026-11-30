@@ -1,0 +1,381 @@
+---
+// Fixed, decorative "blueprint topology" backdrop for /homelab/diagram/.
+//
+// A schematic of a network routed on a grid: hubs joined by orthogonal
+// backbone traces (some dashed, like tunnels), leaf nodes hanging off them,
+// and packets that run the traces and ping the node they reach.
+//
+// Cost model (same rules as HomelabBackdrop):
+// - every trace, node and label is painted ONCE into a <canvas>, and again
+//   only on a real resize or a theme change
+// - motion is a handful of tiny elements animated through the Web Animations
+//   API with transform / opacity only, so it runs on the compositor; WAAPI
+//   lets each packet hold a constant speed through its corners
+// - sized to the large viewport (100lvh) so the mobile URL bar never redraws
+// - fewer packets on touch / small screens, no motion for reduced motion,
+//   paused and hidden while the diagram is dragged (`.is-dragging` on <main>)
+// Colors come from CSS (`--db-rgb`, `--db-rgb-2`, per theme).
+import '../../styles/homelab/diagram-backdrop.css';
+---
+
+<div class="db-backdrop" aria-hidden="true">
+  <canvas class="db-canvas"></canvas>
+  <div class="db-fx"></div>
+</div>
+
+<script>
+  type P = { x: number; y: number };
+  type Hub = P & { label: string };
+  type Route = { pts: P[]; len: number; kind: 'backbone' | 'tunnel' | 'leaf' };
+
+  const GRID = 48;
+  const LABELS = [
+    'edge-gw', 'core-sw', 'pve-01', 'pve-02', 'nas', 'k3s', 'dns', 'wg0',
+    'ap-01', 'backup', 'grafana', 'proxy', 'vlan20', 'docker', 'ci', 'vault',
+  ];
+
+  let stop: (() => void) | null = null;
+
+  const rand = (a: number, b: number) => a + Math.random() * (b - a);
+  const randInt = (a: number, b: number) => Math.floor(rand(a, b + 1));
+  const shuffle = <T,>(list: T[]) => {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j]!, list[i]!];
+    }
+    return list;
+  };
+
+  const routeOf = (pts: P[], kind: Route['kind']): Route => {
+    // Drop zero-length and collinear points so corners are real corners.
+    const clean: P[] = [];
+    for (const p of pts) {
+      const last = clean[clean.length - 1];
+      if (last && last.x === p.x && last.y === p.y) continue;
+      const prev = clean[clean.length - 2];
+      if (prev && last && ((prev.x === last.x && last.x === p.x) || (prev.y === last.y && last.y === p.y))) clean.pop();
+      clean.push(p);
+    }
+    let len = 0;
+    for (let i = 1; i < clean.length; i++) len += Math.abs(clean[i]!.x - clean[i - 1]!.x) + Math.abs(clean[i]!.y - clean[i - 1]!.y);
+    return { pts: clean, len, kind };
+  };
+
+  const init = () => {
+    stop?.();
+    stop = null;
+
+    const host = document.querySelector<HTMLElement>('.db-backdrop');
+    const canvas = host?.querySelector<HTMLCanvasElement>('.db-canvas');
+    const fx = host?.querySelector<HTMLElement>('.db-fx');
+    const ctx = canvas?.getContext('2d');
+    if (!host || !canvas || !fx || !ctx) return;
+
+    const page = host.closest('main');
+    const small = window.matchMedia('(pointer: coarse), (max-width: 768px)').matches;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    let w = 0;
+    let h = 0;
+    let hubs: Hub[] = [];
+    let routes: Route[] = [];
+    let animations: Animation[] = [];
+
+    const snap = (v: number, max: number) => Math.min(Math.max(Math.round(v / GRID) * GRID, GRID), max - GRID);
+
+    // ---------- layout: jittered grid of hubs, orthogonal routing ----------
+    const build = () => {
+      const cols = small ? 2 : w > 1400 ? 5 : 4;
+      const rows = small ? 4 : 3;
+      const cw = w / cols;
+      const ch = h / rows;
+      const labels = shuffle([...LABELS]);
+      const grid: (Hub | null)[][] = [];
+
+      hubs = [];
+      for (let r = 0; r < rows; r++) {
+        grid[r] = [];
+        for (let c = 0; c < cols; c++) {
+          // Leave a few cells empty so it reads as a network, not a lattice.
+          if (Math.random() < 0.18 && hubs.length > 2) { grid[r]![c] = null; continue; }
+          const hub: Hub = {
+            x: snap(cw * c + rand(cw * 0.2, cw * 0.8), w),
+            y: snap(ch * r + rand(ch * 0.2, ch * 0.8), h),
+            label: labels[hubs.length % labels.length]!,
+          };
+          grid[r]![c] = hub;
+          hubs.push(hub);
+        }
+      }
+
+      routes = [];
+      const add = (route: Route) => { if (route.len > 0 && route.pts.length > 1) routes.push(route); };
+      const link = (a: Hub, b: Hub) => {
+        // Z-route: out horizontally, turn at a grid-snapped midpoint, arrive horizontally
+        // (or the vertical equivalent), so traces look hand-routed.
+        const horizontal = Math.abs(a.x - b.x) >= Math.abs(a.y - b.y);
+        const pts = horizontal
+          ? (() => { const mx = snap((a.x + b.x) / 2 + rand(-1, 1) * GRID, w); return [a, { x: mx, y: a.y }, { x: mx, y: b.y }, b]; })()
+          : (() => { const my = snap((a.y + b.y) / 2 + rand(-1, 1) * GRID, h); return [a, { x: a.x, y: my }, { x: b.x, y: my }, b]; })();
+        add(routeOf(pts, Math.random() < 0.2 ? 'tunnel' : 'backbone'));
+      };
+      // Each hub links to its right and lower neighbour (skipping gaps), which
+      // keeps the backbone connected without crossing everything.
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const a = grid[r]![c];
+          if (!a) continue;
+          const right = grid[r]!.slice(c + 1).find(Boolean);
+          const down = grid.slice(r + 1).map((row) => row[c]).find(Boolean);
+          if (right) link(a, right);
+          if (down && (Math.random() < 0.65 || !right)) link(a, down);
+        }
+      }
+
+      // Leaves: short L-shaped stubs off each hub.
+      for (const hub of hubs) {
+        const count = randInt(small ? 1 : 2, small ? 2 : 4);
+        for (let i = 0; i < count; i++) {
+          const leaf = {
+            x: snap(hub.x + randInt(-3, 3) * GRID, w),
+            y: snap(hub.y + randInt(-2, 2) * GRID, h),
+          };
+          if (leaf.x === hub.x && leaf.y === hub.y) continue;
+          const pts = Math.random() < 0.5 ? [hub, { x: leaf.x, y: hub.y }, leaf] : [hub, { x: hub.x, y: leaf.y }, leaf];
+          add(routeOf(pts, 'leaf'));
+        }
+      }
+    };
+
+    // ---------- static layer ----------
+    const trace = (pts: P[], radius = 8) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0]!.x, pts[0]!.y);
+      for (let i = 1; i < pts.length - 1; i++) ctx.arcTo(pts[i]!.x, pts[i]!.y, pts[i + 1]!.x, pts[i + 1]!.y, radius);
+      const end = pts[pts.length - 1]!;
+      ctx.lineTo(end.x, end.y);
+      ctx.stroke();
+    };
+
+    const paint = () => {
+      const css = getComputedStyle(host);
+      const rgb = css.getPropertyValue('--db-rgb').trim() || '0, 212, 170';
+      const ink = (a: number) => `rgba(${rgb}, ${a})`;
+
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      for (const r of routes) {
+        if (r.kind === 'leaf') {
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = ink(0.1);
+          ctx.setLineDash([]);
+        } else {
+          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = ink(r.kind === 'tunnel' ? 0.2 : 0.16);
+          ctx.setLineDash(r.kind === 'tunnel' ? [3, 6] : []);
+        }
+        trace(r.pts);
+      }
+      ctx.setLineDash([]);
+
+      // Vias on backbone corners, pads on leaf ends.
+      for (const r of routes) {
+        if (r.kind === 'leaf') {
+          const end = r.pts[r.pts.length - 1]!;
+          ctx.strokeStyle = ink(0.3);
+          ctx.strokeRect(end.x - 3, end.y - 3, 6, 6);
+        } else {
+          ctx.fillStyle = ink(0.22);
+          for (const p of r.pts.slice(1, -1)) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.textBaseline = 'middle';
+      for (const hub of hubs) {
+        const halo = ctx.createRadialGradient(hub.x, hub.y, 0, hub.x, hub.y, 34);
+        halo.addColorStop(0, ink(0.12));
+        halo.addColorStop(1, ink(0));
+        ctx.fillStyle = halo;
+        ctx.fillRect(hub.x - 34, hub.y - 34, 68, 68);
+
+        ctx.fillStyle = ink(0.07);
+        ctx.strokeStyle = ink(0.45);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(hub.x - 8, hub.y - 8, 16, 16, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = ink(0.7);
+        ctx.fillRect(hub.x - 2, hub.y - 2, 4, 4);
+
+        if (!small) {
+          ctx.fillStyle = ink(0.28);
+          ctx.fillText(hub.label, hub.x + 14, hub.y + 14);
+        }
+      }
+    };
+
+    // ---------- motion layer (compositor-only) ----------
+    const clearFx = () => {
+      for (const a of animations) a.cancel();
+      animations = [];
+      fx.replaceChildren();
+    };
+
+    const angleOf = (a: P, b: P) => Math.atan2(b.y - a.y, b.x - a.x) * (180 / Math.PI);
+    const at = (p: P, deg: number) => `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${deg}deg)`;
+
+    const launch = (route: Route, alt: boolean) => {
+      const pts = Math.random() < 0.5 ? route.pts : [...route.pts].reverse();
+      const speed = rand(110, 170); // px / s, constant through corners
+      const travel = (route.len / speed) * 1000;
+      const gap = rand(1200, 5200);
+      const duration = travel + gap;
+      const t = travel / duration; // share of the cycle spent moving
+
+      const keys: Keyframe[] = [];
+      let walked = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i]!;
+        const b = pts[i + 1]!;
+        const deg = angleOf(a, b);
+        const offset = (walked / route.len) * t;
+        // Turn on the spot at each corner, then run the segment.
+        keys.push({ transform: at(a, deg), offset: i === 0 ? 0 : Math.min(offset + 0.0001, 1) });
+        walked += Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+        keys.push({ transform: at(b, deg), offset: (walked / route.len) * t });
+      }
+      const endDeg = angleOf(pts[pts.length - 2]!, pts[pts.length - 1]!);
+      keys.push({ transform: at(pts[pts.length - 1]!, endDeg), offset: 1 });
+
+      const packet = document.createElement('i');
+      packet.className = alt ? 'db-packet db-alt' : 'db-packet';
+      const ping = document.createElement('i');
+      ping.className = alt ? 'db-ping db-alt' : 'db-ping';
+      const end = pts[pts.length - 1]!;
+      ping.style.left = `${end.x}px`;
+      ping.style.top = `${end.y}px`;
+      fx.append(packet, ping);
+
+      const timing: KeyframeAnimationOptions = {
+        duration,
+        iterations: Infinity,
+        delay: -rand(0, duration) + rand(0, 2500),
+        easing: 'linear',
+      };
+      const fade = Math.min(0.04, t * 0.15);
+      animations.push(
+        packet.animate(keys, timing),
+        packet.animate(
+          [
+            { opacity: 0, offset: 0 },
+            { opacity: 1, offset: fade },
+            { opacity: 1, offset: Math.max(t - fade, fade) },
+            { opacity: 0, offset: t },
+            { opacity: 0, offset: 1 },
+          ],
+          timing,
+        ),
+        ping.animate(
+          [
+            { opacity: 0, transform: 'scale(0.3)', offset: 0 },
+            { opacity: 0, transform: 'scale(0.3)', offset: Math.max(t - 0.001, 0) },
+            { opacity: 0.85, transform: 'scale(0.5)', offset: t },
+            { opacity: 0, transform: 'scale(2.6)', offset: Math.min(t + 1200 / duration, 1) },
+            { opacity: 0, transform: 'scale(2.6)', offset: 1 },
+          ],
+          { ...timing, easing: 'ease-out' },
+        ),
+      );
+    };
+
+    const buildFx = () => {
+      clearFx();
+      if (reduced) return;
+
+      // Status LEDs on a few hubs, each on its own rhythm.
+      for (const hub of shuffle([...hubs]).slice(0, Math.ceil(hubs.length * 0.6))) {
+        const led = document.createElement('i');
+        led.className = Math.random() < 0.3 ? 'db-led db-alt' : 'db-led';
+        led.style.left = `${hub.x + 8}px`;
+        led.style.top = `${hub.y - 8}px`;
+        fx.append(led);
+        const blink = rand(900, 2600);
+        animations.push(
+          led.animate(
+            [{ opacity: 0.25 }, { opacity: 1, offset: 0.08 }, { opacity: 0.25, offset: 0.3 }, { opacity: 0.25 }],
+            { duration: blink, iterations: Infinity, delay: -rand(0, blink) },
+          ),
+        );
+      }
+
+      const backbone = shuffle(routes.filter((r) => r.kind !== 'leaf'));
+      const leaves = shuffle(routes.filter((r) => r.kind === 'leaf'));
+      const budget = small ? 5 : 12;
+      const picks = [...backbone.slice(0, Math.ceil(budget * 0.7)), ...leaves].slice(0, budget);
+      picks.forEach((route, i) => launch(route, i % 3 === 2));
+
+      if (page?.classList.contains('is-dragging')) for (const a of animations) a.pause();
+    };
+
+    const resize = () => {
+      const rect = host.getBoundingClientRect();
+      const nw = Math.round(rect.width);
+      const nh = Math.round(rect.height);
+      if (!nw || !nh) return;
+      // Ignore tiny changes (scrollbar, sub-pixel); rebuild on real ones.
+      if (hubs.length && Math.abs(nw - w) < 40 && Math.abs(nh - h) < 120) return;
+      w = nw;
+      h = nh;
+      canvas.width = Math.round(w * DPR);
+      canvas.height = Math.round(h * DPR);
+      build();
+      paint();
+      buildFx();
+    };
+
+    let frame = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(resize);
+    });
+    // Theme toggle swaps --db-rgb: repaint the same network (fx reads the vars live).
+    const themeObserver = new MutationObserver(() => {
+      if (hubs.length) paint();
+    });
+    // Diagram drag: freeze the motion so panning gets every frame.
+    const dragObserver = new MutationObserver(() => {
+      const dragging = page?.classList.contains('is-dragging');
+      for (const a of animations) (dragging ? a.pause() : a.play());
+    });
+
+    resize();
+    ro.observe(host);
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    if (page) dragObserver.observe(page, { attributes: true, attributeFilter: ['class'] });
+    host.classList.add('is-ready');
+
+    stop = () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      themeObserver.disconnect();
+      dragObserver.disconnect();
+      clearFx();
+    };
+  };
+
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', () => {
+    stop?.();
+    stop = null;
+  });
+</script>

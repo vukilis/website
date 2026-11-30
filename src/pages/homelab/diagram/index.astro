@@ -3,10 +3,10 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Navigation from '../../../components/Navigation.astro';
 import HomelabHeader from '../../../components/homelab/HomelabHeader.astro';
 import HomelabMotion from '../../../components/homelab/HomelabMotion.astro';
-import HomelabBackdrop from '../../../components/homelab/HomelabBackdrop.astro';
+import DiagramBackdrop from '../../../components/homelab/DiagramBackdrop.astro';
 import '../../../styles/homelab/diagram.css';
 
-const diagramSrc = "https://assets.vukilis.com/it/homelab-diagram.svg";
+const diagramSrc = 'https://assets.vukilis.com/it/homelab-diagram.svg';
 ---
 
 <BaseLayout title="Homelab Diagram | Vuk1lis" description="Live diagram — I run a homelab with over 100 containerized services. I use it to experiment with different tools, improve my skills in containerization and automation, and simulate production-like setups. It is where I usually test new ideas and figure out what actually works in practice." keywords="vukilis, homelab, homelab diagram, network diagram, containerization, docker, kubernetes, automation, self-hosted, home lab, infrastructure, networking, servers, virtualization, self-hosting, home server, tech setup, network topology, homelab services, devops home lab">
@@ -14,7 +14,7 @@ const diagramSrc = "https://assets.vukilis.com/it/homelab-diagram.svg";
 
   <main class="homelab-page" id="main-content">
     <HomelabMotion />
-    <HomelabBackdrop tone="teal" />
+    <DiagramBackdrop />
 
     <HomelabHeader />
 
@@ -23,155 +23,254 @@ const diagramSrc = "https://assets.vukilis.com/it/homelab-diagram.svg";
       <span class="dg-corner dg-tr" aria-hidden="true"></span>
       <span class="dg-corner dg-bl" aria-hidden="true"></span>
       <span class="dg-corner dg-br" aria-hidden="true"></span>
-      <div id="diagram-container" class="diagram-container">
+
+      <div
+        id="diagram-container"
+        class="diagram-container"
+        role="region"
+        aria-label="Homelab diagram viewer"
+        aria-describedby="diagram-help"
+        tabindex="0"
+        data-kbd-nav-ignore
+      >
         <span class="dg-scan" aria-hidden="true"></span>
-        <div id="diagram-loader" class="diagram-loader">
+
+        <div id="diagram-loader" class="diagram-loader" role="status" aria-live="polite">
           <div class="loader-content">
-            <div class="loader-spinner"></div>
+            <div class="loader-spinner" aria-hidden="true"></div>
             <p class="loader-text">Loading diagram…</p>
           </div>
         </div>
 
-        {/* Panzoom Wrapper */}
+        <div id="diagram-error" class="diagram-error" role="alert" hidden>
+          <p>The diagram could not be loaded.</p>
+          <a href={diagramSrc} target="_blank" rel="noopener">Open the SVG directly</a>
+        </div>
+
         <div id="pan-wrapper" class="pan-wrapper">
-          <img 
-            id="diagram-svg" 
-            src={diagramSrc} 
-            alt="Homelab Diagram" 
+          <img
+            id="diagram-svg"
+            src={diagramSrc}
+            alt="Homelab network diagram: servers, network devices and the containerized services running on them, with the connections between them."
             draggable="false"
             fetchpriority="high"
+            decoding="async"
           />
         </div>
 
-        {/* Floating Zoom Controls */}
-        <div class="zoom-controls">
-          <button id="zoom-in" aria-label="Zoom in">+</button>
-          <button id="zoom-out" aria-label="Zoom out">−</button>
-          <button id="zoom-reset" aria-label="Reset zoom">⤢</button>
+        <div class="zoom-controls" role="toolbar" aria-label="Zoom">
+          <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in (+)">
+            <span aria-hidden="true">+</span>
+          </button>
+          <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out (−)" disabled>
+            <span aria-hidden="true">−</span>
+          </button>
+          <button type="button" data-zoom="reset" aria-label="Reset zoom" title="Reset (0)" disabled>
+            <span aria-hidden="true">⤢</span>
+          </button>
         </div>
       </div>
     </div>
+
+    <p id="diagram-help" class="diagram-help">
+      Drag to pan, <kbd>Ctrl</kbd> + scroll or double-click to zoom. With the diagram focused:
+      arrow keys pan, <kbd>+</kbd> / <kbd>−</kbd> zoom, <kbd>0</kbd> resets.
+    </p>
   </main>
 
-  <script type="module">
-    import Panzoom from '@panzoom/panzoom';
+  <script>
+    import Panzoom, { type PanzoomObject } from '@panzoom/panzoom';
 
-    function initHomelab() {
-      const wrapper = document.getElementById('pan-wrapper');
-      
-      if (!wrapper || wrapper.dataset.panzoomReady === 'true') return;
-      wrapper.dataset.panzoomReady = 'true';
+    const LERP = 0.18; // wheel-pan smoothing: higher = snappier
+    const KEY_STEP = 80; // px per arrow press
+    const MAX_SCALE = 5;
 
-      const img = document.getElementById('diagram-svg');
-      const loader = document.getElementById('diagram-loader');
+    let teardown: (() => void) | null = null;
+
+    const init = () => {
+      teardown?.();
+      teardown = null;
+
       const container = document.getElementById('diagram-container');
-      const pageElement = document.querySelector('.homelab-page');
-      
-      let panzoomInstance = null;
-      let rafId = null;
-      let targetX = 0;
-      let targetY = 0;
+      const wrapper = document.getElementById('pan-wrapper');
+      const img = document.getElementById('diagram-svg') as HTMLImageElement | null;
+      const loader = document.getElementById('diagram-loader');
+      const error = document.getElementById('diagram-error');
+      if (!container || !wrapper || !img || !loader || !error) return;
 
-      // Smooth Animation Loop (Lerp)
-      const animatePan = () => {
-        if (!panzoomInstance) return;
-        const currentPan = panzoomInstance.getPan();
-        const lerpFactor = 0.15; // 0.1 = smoother/slower, 0.2 = faster
-        
-        const nextX = currentPan.x + (targetX - currentPan.x) * lerpFactor;
-        const nextY = currentPan.y + (targetY - currentPan.y) * lerpFactor;
-        
-        panzoomInstance.pan(nextX, nextY);
-        
-        // Continue animating until we reach the target
-        if (Math.abs(targetX - nextX) > 0.5 || Math.abs(targetY - nextY) > 0.5) {
-          rafId = requestAnimationFrame(animatePan);
-        } else {
-          rafId = null;
-        }
+      const page = container.closest('main');
+      const zoomOut = container.querySelector<HTMLButtonElement>('[data-zoom="out"]');
+      const zoomReset = container.querySelector<HTMLButtonElement>('[data-zoom="reset"]');
+      const ac = new AbortController();
+      const { signal } = ac;
+
+      let pz: PanzoomObject | null = null;
+      let raf = 0;
+      let target = { x: 0, y: 0 };
+
+      const cancelGlide = () => {
+        cancelAnimationFrame(raf);
+        raf = 0;
       };
 
-      // 1. Initialize Panzoom and Hide Loader
-      const startPan = () => {
+      // Wheel pan glides toward `target`. Panzoom clamps the pan to the
+      // diagram's edges, so the target is re-synced to the clamped position:
+      // otherwise scrolling past an edge would leave the loop running forever.
+      const glide = () => {
+        if (!pz) return;
+        const cur = pz.getPan();
+        pz.pan(cur.x + (target.x - cur.x) * LERP, cur.y + (target.y - cur.y) * LERP);
+        const next = pz.getPan();
+        const stuck = Math.abs(next.x - cur.x) < 0.1 && Math.abs(next.y - cur.y) < 0.1;
+        if (stuck || (Math.abs(target.x - next.x) < 0.5 && Math.abs(target.y - next.y) < 0.5)) {
+          target = next;
+          raf = 0;
+          return;
+        }
+        raf = requestAnimationFrame(glide);
+      };
+
+      const panBy = (dx: number, dy: number) => {
+        if (!pz) return;
+        if (!raf) target = pz.getPan();
+        // Pan values are in unscaled px; divide so a step feels the same at every zoom.
+        const s = pz.getScale();
+        target = { x: target.x - dx / s, y: target.y - dy / s };
+        if (!raf) raf = requestAnimationFrame(glide);
+      };
+
+      const syncButtons = () => {
+        const zoomed = (pz?.getScale() ?? 1) > 1.001;
+        if (zoomOut) zoomOut.disabled = !zoomed;
+        if (zoomReset) zoomReset.disabled = !zoomed;
+        container.classList.toggle('is-zoomed', zoomed);
+      };
+
+      const setDragging = (on: boolean) => {
+        page?.classList.toggle('is-dragging', on);
+        wrapper.classList.toggle('is-grabbing', on);
+      };
+
+      const start = () => {
         loader.classList.remove('is-visible');
-        
-        panzoomInstance = Panzoom(wrapper, {
-          maxScale: 5,
+        pz = Panzoom(wrapper, {
+          maxScale: MAX_SCALE,
           minScale: 1,
           contain: 'outside',
           cursor: 'grab',
-          step: 0.5
+          step: 0.5,
         });
 
-        // Pause the backdrop while dragging (HomelabBackdrop checks .is-dragging)
         wrapper.addEventListener('panzoomstart', () => {
-          if (rafId) cancelAnimationFrame(rafId);
-          rafId = null;
-          wrapper.style.cursor = 'grabbing';
-          if (pageElement) pageElement.classList.add('is-dragging');
-        });
+          cancelGlide();
+          setDragging(true);
+        }, { signal });
+        wrapper.addEventListener('panzoomend', () => setDragging(false), { signal });
+        wrapper.addEventListener('panzoomchange', syncButtons, { signal });
+        // Panzoom fires panzoomstart on any pointerdown, so a click without a
+        // drag can miss panzoomend; clear the state on any release too.
+        window.addEventListener('pointerup', () => setDragging(false), { signal });
+        window.addEventListener('pointercancel', () => setDragging(false), { signal });
 
-        wrapper.addEventListener('panzoomend', () => {
-          wrapper.style.cursor = 'grab';
-          if (pageElement) pageElement.classList.remove('is-dragging');
-        });
+        wrapper.addEventListener('dblclick', (e) => {
+          if (!pz) return;
+          cancelGlide();
+          const scale = pz.getScale();
+          if (scale >= MAX_SCALE - 0.01) pz.reset();
+          else pz.zoomToPoint(Math.min(scale * 2, MAX_SCALE), e, { animate: true });
+        }, { signal });
       };
 
-      if (img.complete && img.naturalWidth > 0) {
-        startPan();
-      } else if (img.complete) {
+      const fail = () => {
         loader.classList.remove('is-visible');
+        error.hidden = false;
+        container.classList.add('has-error');
+      };
+
+      if (img.complete) {
+        img.naturalWidth > 0 ? start() : fail();
       } else {
         loader.classList.add('is-visible');
-        img.addEventListener('load', startPan);
-        img.addEventListener('error', () => loader.classList.remove('is-visible'));
+        img.addEventListener('load', start, { once: true, signal });
+        img.addEventListener('error', fail, { once: true, signal });
       }
 
-      // 2. Zoom Controls
       container.addEventListener('click', (e) => {
-        const btn = e.target.closest('button');
-        if (!btn || !panzoomInstance) return;
-        
-        e.stopPropagation();
+        const btn = (e.target as Element).closest<HTMLButtonElement>('[data-zoom]');
+        if (!btn || !pz) return;
         e.preventDefault();
+        cancelGlide();
+        const action = btn.dataset.zoom;
+        if (action === 'in') pz.zoomIn();
+        else if (action === 'out') pz.zoomOut();
+        else pz.reset();
+      }, { signal });
 
-        if (btn.id === 'zoom-in') panzoomInstance.zoomIn();
-        else if (btn.id === 'zoom-out') panzoomInstance.zoomOut();
-        else if (btn.id === 'zoom-reset') panzoomInstance.reset();
-      });
-
-      // 3. Scroll to Pan (up/down) & Ctrl+Scroll to Zoom
+      // Ctrl + wheel zooms; plain wheel pans only once zoomed in, so the page
+      // still scrolls normally over an unzoomed diagram.
       container.addEventListener('wheel', (e) => {
-        if (!panzoomInstance) return;
-        
-        const scale = panzoomInstance.getScale();
-        if (scale > 1 || e.ctrlKey) {
-          e.preventDefault();
-          
-          if (e.ctrlKey) {
-            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-            panzoomInstance.zoomWithWheel(e);
-          } else {
-            const deltaX = e.shiftKey ? e.deltaY : e.deltaX;
-            const deltaY = e.shiftKey ? 0 : e.deltaY;
-            
-            if (!rafId) {
-              const currentPan = panzoomInstance.getPan();
-              targetX = currentPan.x;
-              targetY = currentPan.y;
-            }
-            
-            targetX -= deltaX;
-            targetY -= deltaY;
-            
-            if (!rafId) {
-              rafId = requestAnimationFrame(animatePan);
-            }
-          }
+        if (!pz || (!e.ctrlKey && pz.getScale() <= 1)) return;
+        e.preventDefault();
+        if (e.ctrlKey) {
+          cancelGlide();
+          pz.zoomWithWheel(e);
+          return;
         }
-      }, { passive: false });
-    }
-    initHomelab();
-    document.addEventListener('astro:page-load', initHomelab);
+        panBy(e.shiftKey ? e.deltaY : e.deltaX, e.shiftKey ? 0 : e.deltaY);
+      }, { passive: false, signal });
+
+      container.addEventListener('keydown', (e) => {
+        if (!pz || e.altKey || e.metaKey || e.ctrlKey) return;
+        if ((e.target as Element).closest('button, a')) {
+          // Buttons keep Enter / Space; arrows still pan.
+          if (!e.key.startsWith('Arrow')) return;
+        }
+        const zoomed = pz.getScale() > 1;
+        switch (e.key) {
+          case '+':
+          case '=':
+            pz.zoomIn();
+            break;
+          case '-':
+          case '_':
+            pz.zoomOut();
+            break;
+          case '0':
+            cancelGlide();
+            pz.reset();
+            break;
+          case 'ArrowLeft':
+          case 'ArrowRight':
+          case 'ArrowUp':
+          case 'ArrowDown': {
+            // Unzoomed there is nothing to pan: let the page scroll.
+            if (!zoomed) return;
+            const step = e.shiftKey ? KEY_STEP * 3 : KEY_STEP;
+            panBy(
+              e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0,
+              e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0,
+            );
+            break;
+          }
+          default:
+            return;
+        }
+        e.preventDefault();
+      }, { signal });
+
+      teardown = () => {
+        ac.abort();
+        cancelGlide();
+        setDragging(false);
+        pz?.destroy();
+        pz = null;
+      };
+    };
+
+    document.addEventListener('astro:page-load', init);
+    document.addEventListener('astro:before-swap', () => {
+      teardown?.();
+      teardown = null;
+    });
   </script>
 </BaseLayout>
