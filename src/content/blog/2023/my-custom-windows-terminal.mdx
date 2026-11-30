@@ -1,7 +1,8 @@
 ---
 title: "My Custom Windows Terminal"
+url: /my-custom-windows-terminal
 pubDate: 2023-07-07T01:01:26+02:00
-lastmod: 2023-07-07T01:01:26+02:00
+lastmod: 2026-11-30T21:53:13+01:00
 share:
   enable: true
   link: true
@@ -13,108 +14,219 @@ share:
 draft: false
 license: "MIT"
 
-tags: [terminal, customization]
+tags: [terminal, customization, windows-terminal, powershell, oh-my-posh, nerd-fonts]
 categories: [Windows]
-description: "I will show how I made my windows terminal look better and how made me more productive..."
+description: "My Windows Terminal setup: PowerShell 7, an Oh My Posh prompt in Powerlevel10k style, a Nerd Font, history suggestions, file icons and quick directory jumps."
 ---
 
 import { Image } from 'astro:assets';
+import coverImg from '../../../assets/images/2023/my_custom_windows_terminal/my_custom_windows_terminal.png';
 import fontSettingsImg from '../../../assets/images/2023/my_custom_windows_terminal/font_settings.png';
 import terminalImg from '../../../assets/images/2023/my_custom_windows_terminal/terminal.png';
 
-## Font Settings
+<Image src={coverImg} alt="Windows terminal but better" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
 
-We need one of the [**Nerd Fonts**](https://www.nerdfonts.com/font-downloads), I'm going to use a Meslo. Download and install the font.
+I keep my Windows shell setup in one repo: [**oh-my-windows-terminal**](https://github.com/vukilis/oh-my-windows-terminal). It holds my PowerShell profile, my Oh My Posh theme, my Windows Terminal `settings.json` and the font they expect, so every Windows machine I use looks and behaves the same. On Linux, [vukiterm](/blog/2023/my-custom-linux-terminal/) does the same job.
 
-Open your Windows Terminal, go to settings and choose "Default" tab from left menu and click "Appearance". You will see "Font face" option and then choose your font you are previously downloaded. Save changes!  
+> **Note:** I updated this post in November 2026. Everything now installs with `winget`, and the theme lives next to the PowerShell profile instead of in Oh My Posh's themes folder. If you followed the first version, see [Coming From the 2023 Version](#coming-from-the-2023-version).
 
-If somehow you don't have installed windows terminal install it via [**Microsoft Store**](https://apps.microsoft.com/store/detail/windows-terminal/9N0DX20HK701) or run next command:
-```powershell
-winget install -e -i --id=9N0DX20HK701 --source=msstore
+## What You Get
+
+<Image src={terminalImg} alt="Windows Terminal running PowerShell 7 with my Oh My Posh prompt: Windows icon, hostname, path and git branch on the left, admin icon, exit status and clock on the right, and PSReadLine suggestions from history listed under the command" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
+
+- **PowerShell 7** (`pwsh`) as the default shell instead of Windows PowerShell 5.1
+- **Oh My Posh** with my `powerlevel10k_vuk1lis` theme: a two-line prompt with the OS icon, hostname, path and git status on the left, and language versions, AWS profile, admin indicator, command duration, exit status and clock on the right
+- **PSReadLine** suggestions from your command history, shown as a list under the cursor
+- **Terminal-Icons** for file and folder icons in `ls`
+- **z** to jump to directories you've visited before
+- **Windows Terminal** with the MesloLGS NF font, a translucent acrylic background and a few key bindings
+
+## Requirements
+
+- Windows 10 or 11
+- `winget`, which comes with App Installer. Windows 11 already has it, along with Windows Terminal.
+
+## Install the Apps
+
+Open PowerShell and install Windows Terminal, PowerShell 7, Oh My Posh and Git:
+
+```powershell frame="terminal" title="Install the apps"
+winget install --id Microsoft.WindowsTerminal --source winget   # already on Windows 11
+winget install --id Microsoft.PowerShell --source winget
+winget install --id JanDeDobbeleer.OhMyPosh --source winget
+winget install --id Git.Git --source winget
 ```
 
-<Image src={fontSettingsImg} alt="Font" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
+PowerShell 7 installs next to Windows PowerShell 5.1, which ships with Windows and no longer gets new features. Everything below targets PowerShell 7.
 
-## Install PowerShell
+Close every Windows Terminal window, then open it again and start a **PowerShell** tab (not **Windows PowerShell**) from the dropdown. The new window picks up the updated `PATH`, so `oh-my-posh` and `git` work. Run the rest of the steps in that tab.
 
-We will using PowerShell app from MS Store as new, better and active develop PowerShell. At this moment as I write this article, version of PowerShell from MS Store is 7.3.5 while default Windows PowerShell is 5.1.
+## Get My Config
 
-We have two ways to install PowerShell, via MS Store and powershell command.
-
-1. Install PowerShell via MS Store [**here**](https://apps.microsoft.com/store/detail/windows-terminal/9N0DX20HK701)
-2. Install PowerShell via terminal with next command:
-```powershell  
-winget install -e -i --id=9MZ1SNWT0N5D --source=msstore
-```
-
-## Install Oh-My-Posh
-
-This amazing tool will give us exactly what we want, **BEAUTIFUL** terminal. We can use many themes included out-of-the-box.
-Check [**official site**](https://apps.microsoft.com/store/detail/windows-terminal/9N0DX20HK701) and choose theme you like.
-
-We have two ways to install Oh-My-Posh, via MS Store and powershell command.
-
-1. Install Oh-My-Posh via MS Store [**here**](https://apps.microsoft.com/store/detail/ohmyposh/XP8K0HKJFRXGCK)
-2. Install Oh-My-Posh via terminal with next command:
-```powershell  
-winget install -e -i --id=XP8K0HKJFRXGCK --source=msstore
-```
-
-## Final Setup
-
-My configuration files: https://github.com/vukilis/oh-my-windows-terminal
-
-```powershell
+```powershell frame="terminal" title="Clone the config repo"
 git clone https://github.com/vukilis/oh-my-windows-terminal
+cd oh-my-windows-terminal
 ```
 
-- Steps:  
+| File                               | What it is                                                     |
+|------------------------------------|----------------------------------------------------------------|
+| `Microsoft.PowerShell_profile.ps1` | PowerShell profile: starts Oh My Posh, loads Terminal-Icons and PSReadLine |
+| `powerlevel10k_vuk1lis.omp.json`   | My Oh My Posh theme                                            |
+| `settings.json`                    | My Windows Terminal settings                                   |
+| `font/`                            | MesloLGS NF, the Nerd Font the theme and settings expect       |
+| `delete_history.ps1`               | Clears the saved command history                               |
 
-    - Copy **powerlevel10k_vuk1lis.omp.json** to ```oh-my-posh\themes``` directory  
+## Install the Font
 
-        > location of ```oh-my-posh\themes``` depends how you install app. With next command you can check **env** of oh-my-posh with full path
+The prompt icons need a [Nerd Font](https://www.nerdfonts.com/). I use **MesloLGS NF**, and the repo ships it: open the `font` folder, right-click the `.ttf` file and choose **Install**.
 
-        ```powershell
-        ls env: | Where-Object name -like posh_theme*
-        ```
+> **Note:** Use the font from the repo rather than a fresh Nerd Fonts download. My theme still uses two icons from Nerd Fonts 2 (Node.js and git stash) that Nerd Fonts 3 removed, so a newer font shows them as empty boxes.
 
-    - Make default Microsoft.PowerShell_profile.ps1 script with next command:
+My `settings.json` sets the font for you in a later step. To set it by hand, open **Settings → Defaults → Appearance** in Windows Terminal and pick **MesloLGS NF** under **Font face**.
 
-        ```powershell
-        New-Item -Path $PROFILE -Type File -Force
-        ```
+<Image src={fontSettingsImg} alt="Windows Terminal settings, Defaults > Appearance page, with Font face set to MesloLGS NF" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
 
-    - Copy my **Microsoft.PowerShell_profile.ps1** to ```%user%\Documents\PowerShell```
+## Install the Modules
 
-    - Copy my **settings.json** to ```%LocalAppData%\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState```
+My profile loads PSReadLine and Terminal-Icons, and I use `z` for jumping between directories. PSReadLine already ships with PowerShell 7; installing it from the PowerShell Gallery gets the newest version.
 
-    - Now We are installing following powershell modules to make us more productive:
-        - PSReadLine
-        - Terminal-Icons
-        - AllowClobber
+```powershell frame="terminal" title="Install PowerShell modules"
+Install-Module -Name PSReadLine -Force
+Install-Module -Name Terminal-Icons
+Install-Module -Name z -AllowClobber
+```
 
-        Run next commands to install modules:
+The first time, PowerShell asks whether you trust the PSGallery repository. Answer `Y`.
 
-        ```powershell
-        Install-Module -Name PSReadLine -Force
-        Install-Module -Name Terminal-Icons
-        Install-Module -Name z -AllowClobber
-        ``` 
+## Set Up the PowerShell Profile
 
-    - Now we need to active our customised powershell profile with next command:
+PowerShell runs the script at `$PROFILE` every time it starts. Copy my profile and theme into that folder:
 
-        ```powershell
-        . $PROFILE
-        ```
+```powershell frame="terminal" title="Copy the profile and theme"
+$profileDir = Split-Path $PROFILE
+New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+Copy-Item .\Microsoft.PowerShell_profile.ps1, .\powerlevel10k_vuk1lis.omp.json -Destination $profileDir
+```
 
-        <Image src={terminalImg} alt="Terminal" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
+> **Warning:** This overwrites your current profile. If you already have one you care about, back it up first with `Copy-Item $PROFILE "$PROFILE.bak"`.
 
-- If you want to delete history of stored input lines run ```delete_history.ps1``` script
+This is the whole profile:
+
+```powershell frame="code" title="Microsoft.PowerShell_profile.ps1"
+& ([ScriptBlock]::Create((oh-my-posh init pwsh --config "$HOME\Documents\PowerShell\powerlevel10k_vuk1lis.omp.json")))
+
+Import-Module -Name Terminal-Icons
+Import-Module -Name PSReadLine
+
+Set-PSReadLineOption -PredictionSource History
+Set-PSReadLineOption -PredictionViewStyle ListView
+Set-PSReadLineOption -EditMode Windows
+```
+
+- The first line starts Oh My Posh with my theme.
+- `PredictionSource History` suggests commands from your history as you type, and `ListView` shows them as a list you move through with `↑`/`↓`. Press `F2` to switch to grey inline suggestions and back.
+- `EditMode Windows` keeps the usual Windows editing keys instead of Emacs or Vi bindings.
+
+`z` only records the directories you visit once it's imported, so add it to the profile:
+
+```powershell frame="terminal" title="Load z on startup"
+Add-Content -Path $PROFILE -Value 'Import-Module -Name z'
+```
+
+After a few `cd`s, `z proj` jumps to the most-used directory matching `proj`.
+
+> **Note:** The theme path in the first line assumes your Documents folder is `$HOME\Documents`. If OneDrive backs up Documents, your profile lives under `$HOME\OneDrive\Documents\PowerShell` instead. Run `Split-Path $PROFILE` to see the real folder and change the path in the profile to match.
+
+## Apply the Windows Terminal Settings
+
+My `settings.json`:
+
+- makes **PowerShell** (PowerShell 7) the default profile
+- sets **MesloLGS NF** as the font for every profile
+- gives every profile a translucent acrylic background (`"opacity": 60`, `"useAcrylic": true`)
+- runs every profile as administrator (`"elevate": true`); the wrench icon in my prompt is the theme's admin indicator
+- adds these key bindings:
+
+| Keys           | Action                                                                  |
+|----------------|-------------------------------------------------------------------------|
+| `Ctrl+C`       | Copy the selection. With nothing selected, it still stops the running command. |
+| `Ctrl+V`       | Paste                                                                   |
+| `Ctrl+Shift+F` | Find                                                                    |
+| `Alt+Shift+D`  | Split the pane with a copy of the current profile                       |
+
+> **Warning:** With `"elevate": true`, every new tab asks for admin rights through UAC. Delete both `"elevate": true` lines if you don't want that.
+
+The file replaces all your Windows Terminal settings, including your own profiles and colour schemes, so back up the current one first:
+
+```powershell frame="terminal" title="Back up and replace Windows Terminal settings"
+$wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState"
+Copy-Item "$wt\settings.json" "$wt\settings.json.bak"
+Copy-Item .\settings.json "$wt\settings.json"
+```
+
+That path is for Windows Terminal installed from the Microsoft Store or `winget`. If yours lives somewhere else, open **Settings → Open JSON file** in Windows Terminal and paste the contents of my file instead. Windows Terminal applies the change as soon as the file is saved.
+
+## Load the Profile
+
+Open a new tab, or reload the profile in the current one:
+
+```powershell frame="terminal" title="Reload the profile"
+. $PROFILE
+```
+
+The prompt should now look like the screenshot at the top.
+
+## Clear the Command History
+
+PSReadLine saves every command you type to a history file, and that file feeds the suggestions. To wipe it, run `delete_history.ps1` from the repo, or:
+
+```powershell frame="terminal" title="Clear PSReadLine history"
+Clear-Content (Get-PSReadLineOption).HistorySavePath
+```
+
+The current tab keeps its in-memory history until you close it, so open a new one afterwards.
+
+## Troubleshooting
+
+| Problem                                                     | Fix                                                                                                    |
+|-------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| Boxes or question marks instead of icons                    | Install **MesloLGS NF** from the repo's `font` folder, check that **Font face** is set to it, and restart Windows Terminal. |
+| `oh-my-posh` or `git` is not recognized                     | Close every Windows Terminal window and open it again so it picks up the new `PATH`.                   |
+| `The term 'z' is not recognized`, or `Import-Module` errors | Run the `Install-Module` commands from [Install the Modules](#install-the-modules).                    |
+| Profile `is not digitally signed`                           | The files were downloaded as a ZIP and Windows marked them as coming from the internet. Run `Unblock-File $PROFILE`, or clone the repo with `git` instead. |
+| `running scripts is disabled on this system`                | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.                                             |
+| Prompt doesn't use my theme                                 | The theme path in the profile is wrong. See the OneDrive note in [Set Up the PowerShell Profile](#set-up-the-powershell-profile). |
+| Nothing changes in **Windows PowerShell**                   | The profile is for PowerShell 7. Windows PowerShell 5.1 reads a different profile in `Documents\WindowsPowerShell`. |
+
+## Updating
+
+Update the apps with `winget` and the modules with `Update-Module`:
+
+```powershell frame="terminal" title="Update everything"
+winget upgrade --id Microsoft.PowerShell --source winget
+winget upgrade --id JanDeDobbeleer.OhMyPosh --source winget
+Update-Module -Name PSReadLine, Terminal-Icons, z
+```
+
+To pull my latest config, run `git pull` in the repo and copy the files again.
+
+### Coming From the 2023 Version
+
+The first version of this post put the theme in Oh My Posh's themes folder, and the profile read it from `$env:POSH_THEMES_PATH`. The profile now reads the theme from your PowerShell folder, so pull the repo and copy both files again:
+
+```powershell frame="terminal" title="Move to the current layout"
+cd oh-my-windows-terminal
+git pull
+Copy-Item .\Microsoft.PowerShell_profile.ps1, .\powerlevel10k_vuk1lis.omp.json -Destination (Split-Path $PROFILE)
+Add-Content -Path $PROFILE -Value 'Import-Module -Name z'
+```
+
+If you installed Oh My Posh from the Microsoft Store, I'd switch to the `winget` package from [Install the Apps](#install-the-apps). The Oh My Posh docs only list `winget`, Chocolatey and a manual script for Windows now.
 
 ---
 
 ## Conclusion
 
-With Oh-My-Posh, PowerShell 7, and a custom profile setup, the Windows Terminal becomes a powerful, beautiful daily driver.
+Windows Terminal, PowerShell 7 and Oh My Posh make my Windows shell work like my Linux ones: a Powerlevel10k-style prompt, suggestions from history and quick directory jumps. Clone the repo, install the font and modules, copy the config files, and any Windows machine gets the same setup.
 
-Happy customizing! 🚀
+**Happy Ricing!**
