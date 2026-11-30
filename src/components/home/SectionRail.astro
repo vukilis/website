@@ -131,7 +131,7 @@ const sections = [
   .rail-cursor.is-ready {
     opacity: 1;
     transition:
-      transform 0.7s cubic-bezier(0.65, 0, 0.2, 1),
+      transform 0.38s cubic-bezier(0.65, 0, 0.2, 1),
       opacity 0.35s ease;
   }
 
@@ -423,6 +423,22 @@ const sections = [
       let cursorReady = false;
       let moveTimer = 0;
       let spineHeight = spine?.offsetHeight ?? 0;
+      // Dot centers measured along the spine, so the fill tip and the cursor share one coordinate system
+      let dotOffsets: number[] = [];
+
+      const measure = () => {
+        spineHeight = spine?.offsetHeight ?? 0;
+        if (!spine) return;
+        // Measure from the rail, not the spine: the spine's entrance animation scales it
+        const railTop = rail.getBoundingClientRect().top + spine.offsetTop;
+        dotOffsets = links.map((link) => {
+          const dot = link.querySelector<HTMLElement>('.rail-dot');
+          if (!dot) return 0;
+          const r = dot.getBoundingClientRect();
+          return r.top + r.height / 2 - railTop;
+        });
+      };
+      measure();
 
       if (!reducedMotion()) {
         rail.classList.add('is-entering');
@@ -431,13 +447,9 @@ const sections = [
 
       const moveCursor = (id: string, direction: 'up' | 'down') => {
         if (!cursor || !spine) return;
-        const link = links.find((l) => l.dataset.section === id);
-        const dot = link?.querySelector<HTMLElement>('.rail-dot');
-        if (!link || !dot) return;
-
-        const dotRect = dot.getBoundingClientRect();
-        const spineRect = spine.getBoundingClientRect();
-        const offset = dotRect.top + dotRect.height / 2 - spineRect.top;
+        const index = links.findIndex((l) => l.dataset.section === id);
+        if (index < 0) return;
+        const offset = dotOffsets[index] ?? 0;
 
         // First activation: snap into position without transition,
         // then enable the transition on the next frame.
@@ -453,14 +465,14 @@ const sections = [
         cursor.dataset.dir = direction;
         cursor.classList.add('is-moving');
         window.clearTimeout(moveTimer);
-        moveTimer = window.setTimeout(() => cursor.classList.remove('is-moving'), 520);
+        moveTimer = window.setTimeout(() => cursor.classList.remove('is-moving'), 300);
 
         ping?.animate(
           [
             { transform: 'scale(0.6)', opacity: 0.9 },
             { transform: 'scale(2.8)', opacity: 0 },
           ],
-          { duration: 800, delay: 380, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }
+          { duration: 800, delay: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }
         );
       };
 
@@ -487,37 +499,55 @@ const sections = [
         moveCursor(id, direction);
       };
 
+      // One continuous scroll position drives both the fill line and the cursor:
+      // section i becomes active at exactly the scroll where the line tip reaches dot i.
+      const sectionTriggers = (reference: number, maxScroll: number) => {
+        const raw = sections.map((section) =>
+          Math.max(0, section.getBoundingClientRect().top + window.scrollY - reference)
+        );
+        // Sections near the page end may never cross the reference line;
+        // spread those evenly over the remaining scroll so every dot is reachable.
+        const firstUnreachable = raw.findIndex((t) => t >= maxScroll);
+        if (firstUnreachable > 0) {
+          const base = raw[firstUnreachable - 1]!;
+          const steps = raw.length - firstUnreachable;
+          for (let i = firstUnreachable; i < raw.length; i++) {
+            raw[i] = base + ((maxScroll - base) * (i - firstUnreachable + 1)) / steps;
+          }
+        }
+        for (let i = 1; i < raw.length; i++) raw[i] = Math.max(raw[i]!, raw[i - 1]!);
+        return raw;
+      };
+
       const update = () => {
         const reference = window.innerHeight * 0.4;
-        let current: HTMLElement = sections[0]!;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const scroll = Math.min(maxScroll, Math.max(0, window.scrollY));
+        const triggers = sectionTriggers(reference, maxScroll);
+        const last = triggers.length - 1;
 
-        sections.forEach((section) => {
-          if (section.getBoundingClientRect().top <= reference) {
-            current = section;
-          }
-        });
-
-        const atBottom =
-          window.innerHeight + window.scrollY >=
-          document.documentElement.scrollHeight - 2;
-        if (atBottom) current = sections[sections.length - 1] ?? current;
-
-        setActive(current.id);
-
-        // Progress through the active section drives the cursor's ring
-        if (cursor) {
-          const rect = current.getBoundingClientRect();
-          const within = atBottom ? 1 : (reference - rect.top) / Math.max(rect.height, 1);
-          cursor.style.setProperty('--p', Math.min(1, Math.max(0, within)).toFixed(3));
+        let index = 0;
+        for (let i = 0; i <= last; i++) {
+          if (scroll >= triggers[i]! - 0.5) index = i;
         }
 
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        const segStart = triggers[index]!;
+        const segEnd = index < last ? triggers[index + 1]! : maxScroll;
+        const within =
+          segEnd - segStart > 0.5 ? Math.min(1, Math.max(0, (scroll - segStart) / (segEnd - segStart))) : 1;
+
+        setActive(sections[index]!.id);
+        cursor?.style.setProperty('--p', within.toFixed(3));
+
+        const from = dotOffsets[index] ?? 0;
+        const to = dotOffsets[index + 1] ?? spineHeight;
+        const tip = Math.min(spineHeight, Math.max(0, from + (to - from) * within));
+        const pct = spineHeight > 0 ? tip / spineHeight : 0;
         if (progress) progress.style.transform = `scaleY(${pct})`;
         if (spark) {
           // `translate` (not `transform`) so the flicker's `scale` doesn't scale the offset
-          spark.style.translate = `0 ${pct * spineHeight}px`;
-          spark.classList.toggle('is-on', pct > 0.004 && pct < 0.996);
+          spark.style.translate = `0 ${tip}px`;
+          spark.classList.toggle('is-on', within > 0.004 && pct < 0.996);
         }
       };
 
@@ -530,10 +560,17 @@ const sections = [
           update();
         });
       };
-      const onResize = () => {
-        spineHeight = spine?.offsetHeight ?? 0;
+      const remeasure = () => {
+        measure();
+        const index = activeIndex;
+        if (cursor && index >= 0) cursor.style.transform = `translateY(${dotOffsets[index] ?? 0}px)`;
         onScroll();
       };
+      const onResize = remeasure;
+      // Label font swaps can shift row heights after first paint
+      document.fonts?.ready.then(() => {
+        if (teardown) remeasure();
+      });
 
       update();
       window.addEventListener('scroll', onScroll, { passive: true });
