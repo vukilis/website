@@ -264,6 +264,23 @@
 
 .showcase .intro-card:hover .intro-card-icon { transform: rotate(-8deg) scale(1.08); }
 
+/* Thin top highlight that draws in from the center on hover (matches the footer blocks) */
+.showcase .intro-card::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 1.1rem;
+  right: 1.1rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--sc-gold), transparent);
+  opacity: 0.8;
+  transform: scaleX(0);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.showcase .intro-card:is(:hover, :focus-within)::after { transform: scaleX(1); }
+
 [data-theme="light"] .showcase .intro-card-icon { color: var(--color-accent-purple); }
 
 .showcase .intro-card-content {
@@ -483,7 +500,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .showcase .intro-card,
-  .showcase .intro-card-icon { transition: none; }
+  .showcase .intro-card-icon,
+  .showcase .intro-card::after { transition: none; }
   .showcase .intro-card:hover,
   .showcase .intro-card:hover .intro-card-icon { transform: none; }
 }
