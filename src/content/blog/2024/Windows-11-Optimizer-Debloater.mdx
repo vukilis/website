@@ -1,7 +1,7 @@
 ---
 title: "Windows 11 Optimizer & Debloater"
 pubDate: 2024-05-07T23:54:16+02:00
-lastmod: 2026-11-25T21:38:00+02:00
+lastmod: 2026-12-05T02:30:00+01:00
 share:
   enable: true
   link: true
@@ -37,9 +37,9 @@ import configImg from '../../../assets/images/2024/Windows_11_Optimizer_Debloate
   <img src="https://img.shields.io/badge/Windows-11-0078D6?style=flat&logo=windows&logoColor=white" alt="Windows 11" />
 </div>
 
-I built [Windows11-Optimizer-Debloater](https://github.com/vukilis/Windows11-Optimizer-Debloater) because I got really tired of setting up a fresh Windows install, only to spend the next couple of hours uninstalling bloatware, hunting down drivers, and tweaking settings that should just be sensible by default. So I made a tool that handles all of that in one place.
+I built [Windows11-Optimizer-Debloater](https://github.com/vukilis/Windows11-Optimizer-Debloater) because I got really tired of setting up a fresh Windows install, only to spend the next couple of hours uninstalling bloatware, hunting down drivers and tweaking settings that should just be sensible by default. So I made a tool that handles all of that in one place.
 
-This script gives you a clean dashboard to view your system info, install the apps you actually want, strip out the junk Windows ships with, apply a handful of useful performance tweaks, and take back control of Windows Update. Everything runs from a single menu, and you can even save your exact setup to a config file so you can replay it on future machines.
+This script gives you a clean dashboard to view your system info, install the apps you actually want, strip out the junk Windows ships with, apply a handful of useful performance tweaks and take back control of Windows Update. Everything runs from a single menu and you can even save your exact setup to a config file so you can replay it on future machines.
 
 ## One Command - Download and Usage
 
@@ -65,11 +65,25 @@ If you want to apply your setup without clicking through the GUI, you can export
 & ([ScriptBlock]::Create((irm https://vukilis.com/win11deb))) -Config .\config.json
 ```
 
+## What's New in Release 2026.12.05
+
+This release is the biggest update the tool has had so far. Releases are now named by date (`Release 2026.12.05`) instead of a version number and you can see the name in the title bar, on the About page and in the console banner.
+
+- **Windows 11 look** - the whole window was rebuilt with a Windows 11 style palette and shared styles for cards, buttons, checkboxes and switches.
+- **Dark and light theme** - the window follows your Windows app mode (Settings > Personalization > Colors). Dark mode shows the gold logo, light mode a white and blue palette with the blue logo. The moon button in the title bar switches the mode and the window updates while it is open.
+- **Text size** - the `Aa` button in the title bar opens a slider that scales all text from 80 to 150 %.
+- **Fits any screen** - the window shrinks to fit the screen it opens on. On narrow windows the sidebar collapses to icons and the Install and Config tabs show as many columns as fit.
+- **Responsive while working** - slow actions (installs, debloat, tweaks, updates, features) run in the background, so the window never freezes. A status bar at the bottom shows the running task, its progress (for example "Installing Git (2 of 5)") and the elapsed time. Press **Cancel** to stop after the current step, or **Stop now** to stop right away.
+- **Faster start** - the window opens 2.5 to 5 seconds sooner, because the system info panel now runs targeted CIM queries instead of `Get-ComputerInfo`.
+- **Debloat list for Windows 11 26H2** - the list now holds exactly the 32 removable apps of 26H2 (84 before), with retired apps removed and new ones like Copilot and Bing Search added.
+
+The full list of changes is in the [CHANGELOG](https://github.com/vukilis/Windows11-Optimizer-Debloater/blob/main/CHANGELOG.md).
+
 ## Architecture
 
-This project uses a **compile-time concatenation** architecture. Source files are organized by function and compiled into a single artifact containing `10,782` lines of code.
+This project uses a **compile-time concatenation** architecture. Source files are organized by function and compiled into a single artifact containing `12,346` lines of code.
 
-Even rolling everything into one neat artifact, the script runs within 5,542 ms (5s).
+Even with everything rolled into one artifact, the window opens in a `2984` ms.
 
 ```mermaid
 graph LR
@@ -86,126 +100,160 @@ graph LR
 
 ## Parts of Utility
 
-This utility shows basic system information, installs programs, debloats and optimizes Windows with tweaks, troubleshoots with config, and fixes Windows updates.
+This utility shows basic system information, installs programs, debloats and optimizes Windows with tweaks, troubleshoots with config and fixes Windows updates.
 
 ### **INFO**
 
-Right when you launch the tool, it shows you a clean snapshot of your system - OS version, CPU, GPU, RAM, Motherboard, and storage - so you know exactly what you are working with before making any changes.
+Right when you launch the tool, it greets you with your PC name and shows a clean snapshot of your system, so you know exactly what you are working with before making any changes. The page is split into four cards:
 
-<Image src={infoImg} alt="info" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
+- **Hardware** - processor, graphics card (a dropdown when you have more than one GPU), memory and motherboard.
+- **Windows** - edition, version and build, install date and activation status.
+- **Disk health** - pick a disk to see its health status and partition style (GPT or MBR).
+- **Disk space** - pick a drive to see its size and free space.
+
+<Image src={infoImg} alt="Info tab showing the Hardware, Windows, Disk health and Disk space cards" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
 
 
 ### **INSTALL**
 
-This is where the tool really shines. Instead of hopping between Winget, Chocolatey, and random download pages, you get a single, searchable list of common apps organized by category.
+This is where the tool really shines. Instead of hopping between Winget, Chocolatey and random download pages, you get a single, searchable list of common apps organized by category.
 
-<Image src={installImg} alt="install" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
+<Image src={installImg} alt="Install tab with the Actions panel, package manager choice, presets and the Development app list" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
 
 #### How it works
 
-First, pick your package manager - `Winget` (default) or `Chocolatey` - at the top of the tab. When you switch to Chocolatey, apps that are not available there are automatically grayed out, so you never accidentally pick something that will fail.
+First, pick your package manager - `Winget` (default) or `Chocolatey` - in the **Package manager** panel on the left. When you switch to Chocolatey, apps that are not available there are automatically grayed out, so you never accidentally pick something that will fail.
 
-Next, browse the categories on the left: **Development**, **Microsoft Tools**, **Browsers**, **Communications**, **Gaming Launchers**, **Document**, **Multimedia Tools**, **Utilities**, **Pro Tools**, and **Selfhosted Tools**. Each category has a list of apps with checkboxes.
+Next, browse the apps. The category chips at the top filter the list: **All**, **Development**, **Microsoft Tools**, **Browsers**, **Communications**, **Gaming Launchers**, **Pro Tools**, **Document**, **Multimedia Tools**, **Selfhosted Tools** and **Utilities**. Each category is a collapsible section with checkboxes and the **Search apps** box filters the whole list by name. The **Selected apps** counter in the top-right corner shows how many apps you have checked.
 
 #### Presets
 
 If you are not sure where to start, there are three presets you can toggle:
-- **Lite Preset** - covers the everyday essentials like Git, VS Code, 7-zip, VLC, Notepad++, Discord, Steam, and a handful of utilities most people reach for.
-- **Dev Preset** - builds on Lite and adds Visual Studio 2022, GitHub Desktop, Node.js tools, .NET runtimes, Slack, Teams, and Zoom.
-- **Gaming Preset** - adds launchers like Steam, Epic Games, Ubisoft Connect, EA App, and OBS for streaming.
+- **Lite** - covers the everyday essentials like Git, VS Code, 7-zip, VLC, Notepad++, Discord, Steam and a handful of utilities most people reach for.
+- **Developer** - builds on Lite and adds Visual Studio 2022, GitHub Desktop, Node.js tools, .NET runtimes, Slack, Teams and Zoom.
+- **Gaming** - adds launchers like Steam, Epic Games, Ubisoft Connect, EA App and OBS for streaming.
 
-**What each button does:**
+**What each action does:**
 
-- **Install** - installs every app you have checked using your selected package manager. For example, checking VS Code, Git, and Docker Desktop and hitting Install will silently pull down all three in sequence.
-- **Installed** - scans your machine for apps already installed via **winget** or **chocolatey*** and automatically checks their boxes. It is a quick way to see what you already have without opening Settings or Programs and Features.
+- **Install / Upgrade** - installs every app you have checked using your selected package manager. For example, checking VS Code, Git and Docker Desktop and hitting Install / Upgrade silently pulls down all three in sequence and the status bar shows which one is running.
 - **Uninstall** - removes every checked app from your system. This is handy if you want to strip out a few things you tried and did not like, or clean up before a fresh reinstall.
 - **Upgrade** - updates every checked app to its latest version. If you have not touched your apps in a while, this is the fastest way to bring everything up to date in one click.
-- **Clear Selection** - unchecks every app and disables any active presets. Use this when you want to start your app list from scratch.
+- **Show installed** - scans your machine for apps already installed via **winget** or **Chocolatey** and automatically checks their boxes. It is a quick way to see what you already have without opening Settings or Programs and Features.
+- **Clear selection** - unchecks every app and disables any active presets. Use this when you want to start your app list from scratch.
+
+The bar above the app list manages the package managers themselves:
+
+- **Chocolatey: Install / Upgrade / Uninstall** - installs, upgrades, or removes Chocolatey.
+- **Microsoft Store: Repair** - repairs the Microsoft Store.
+- **Winget: Repair** - fixes a broken winget with the help of Chocolatey.
 
 Under the hood, the tool talks to winget with flags like `--accept-source-agreements --accept-package-agreements --silent`, so installs do not pop up extra windows asking for permission. For Chocolatey, it runs `choco install`, `choco uninstall`, or `choco upgrade` with the `-y` flag.
 
 ### **DEBLOAT**
 
-<Image src={debloatImg} alt="debloat" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
+<Image src={debloatImg} alt="Debloat tab with installed apps on the left, actions in the middle and the removal list on the right" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
 
-Windows 11 ships with a ton of pre-installed apps most people never asked for - things like Clipchamp, Bing apps, Weather, News, and various Microsoft Store games. The Debloat tab lets you remove them in bulk.
+Windows 11 ships with a ton of pre-installed apps most people never asked for - things like Clipchamp, Bing News, Copilot, Solitaire, Power Automate and the new Outlook. The Debloat tab lets you remove them in bulk.
 
-On the left side, you see a searchable list of bloatware apps. You can use `Select All` to grab everything, or cherry-pick the ones that annoy you. When you click `Select`, the chosen apps move into a preview panel on the right so you can confirm exactly what will be removed. Hit `Uninstall`, and the tool removes those APPX packages for you.
+The list matches the removable apps of Windows 11 26H2 (build 26300), so you only see packages that actually ship with current Windows - 32 of them, instead of the 84 the old list carried around, most of which were long gone (Mail and Calendar, Skype, Candy Crush and friends). Anything Windows or the tool itself needs stays out of the list: the Microsoft Store, App Installer (winget), Windows Security, Edge and the media codecs.
 
-There is also an `Xbox Preset` that selects every bloatware app except the essential Xbox and gaming services, in case you actually use Game Bar or Game DVR.
+It works in three steps:
 
-Special handling is built in for **Microsoft Teams** - it stops running processes, removes the old Win32 version, deletes leftover APPX packages, and cleans up the AppData folder and registry keys so it does not come back after a reboot.
+1. **Installed apps** (left) - tick the Microsoft Store apps found on this PC that you want gone.
+2. **Update removal list** - copies your ticked apps into the **Removal list** (right), so you can confirm exactly what will be removed. The counter shows how many you picked, for example `Selected: 25 of 32`.
+3. **Uninstall selected** - removes those APPX packages for you.
+
+`Select all apps` grabs everything in the list. Use it with caution: it also selects everyday apps like Calculator, Notepad, Paint, Photos, Camera, Snipping Tool and Terminal. `Clear selection` unticks everything.
+
+There is also an `Xbox preset` that selects every app in the list except the Xbox app, the Xbox services, Weather and Media Player, in case you actually use the Xbox app, Game Bar, or Game DVR. Games installed from the Microsoft Store are never in the list.
+
+Special handling is built in for **Microsoft Teams** - every debloat run removes it, so it is not in the list. The tool stops running processes, removes the old Win32 version, deletes leftover APPX packages and cleans up the AppData folder and registry keys so it does not come back after a reboot.
 
 ### **OPTIMIZATION**
 
 This tab is where you turn off the noisy background stuff and push Windows toward behaving like a desktop OS instead of a data collection service.
 
-<Image src={optimizationImg} alt="optimization" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
+<Image src={optimizationImg} alt="Optimization tab split diagonally between the dark and light themes, showing tweaks, Windows settings switches and DNS" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
 
-At the top, you have two preset buttons:
-- **Mega Preset** - applies a broad set of tweaks including disabling telemetry, delivery optimization, activity history, search indexing, background apps, hibernation, storage sense, GameDVR, autoplay volume adjustments, and more. It also enables the Ultimate Performance power plan, removes OneDrive, and applies a classic right-click menu.
-- **Fast Preset** - a lighter touch that focuses on the most impactful changes: disable telemetry, disable background apps, disable GameDVR, enable Game Mode, disable Windows sounds, set the power plan for performance, and a few other quality-of-life fixes.
+The workflow is simple: tick the tweaks you want and click **Run tweaks**. The bar at the top holds everything you need around that:
 
-Below the presets, everything is broken into checkboxes and toggles so you can build your own combination. Some examples of individual tweaks you can apply:
+- **Detect applied** - ticks the tweaks that are already applied on this PC, so you can see where you stand before changing anything.
+- **Undo tweaks** - reverts the ticked tweaks.
+- **Clear** - unticks every tweak.
+- **System Restore Point** - creates a restore point before the tweaks run, so you can roll back to a known good state if anything goes wrong.
+- **Restart Computer** - restarts Windows after the tweaks are applied, so every change takes effect.
+
+There are also two presets:
+- **Mega preset** - applies a broad set of tweaks including disabling telemetry, delivery optimization, activity history, search indexing, background apps, hibernation, storage sense, GameDVR, autoplay volume adjustments and more. It also enables the Ultimate Performance power plan, removes OneDrive and applies a classic right-click menu.
+- **Fast preset** - a lighter touch that focuses on the most impactful changes: disable telemetry, disable background apps, disable GameDVR, enable Game Mode, disable Windows sounds, set the power plan for performance and a few other quality-of-life fixes.
+
+Below the presets, the tweaks are grouped into cards so you can build your own combination:
+
+- **Essential tweaks** - the safe, high-impact ones most people want.
+- **Advanced tweaks** - only change these if you know what they do (IPv6, Teredo, UTC time for dual boot, removing OneDrive and so on).
+- **Misc tweaks** - power throttling, UAC, Core Isolation, Game Mode, Game Bar, the modern cursors and more.
+- **Power plan** - enables the Ultimate Performance power plan.
+
+Some examples of individual tweaks you can apply:
 
 - **Disable Telemetry** - stops Windows from sending usage data back to Microsoft.
 - **Disable BitLocker** - turns off BitLocker drive encryption if you do not need it.
 - **Disable Delivery Optimization** - stops Windows from using your PC to distribute updates to other devices on your network.
 - **Disable Recall** - removes the Recall feature that snapshots your screen activity.
-- **Disable Intel MM / vPro LMS** - turns off Intel Manageability services if you are on a consumer CPU.
+- **Disable & Remove WindowsAI** - removes and disables all Windows AI features and packages.
+- **Disable Intel MM (vPro LMS)** - turns off Intel Manageability services if you are on a consumer CPU.
 - **Disable Razer Software Auto-Install** - blocks Razer Synapse from silently installing extras.
 - **Disable Microsoft Copilot** - removes the Copilot sidebar and button from the taskbar.
-- **Remove Cortana** - fully removes the Cortana app and search integration.
 - **Classic Right-Click Menu** - restores the old Windows 10 right-click menu instead of the cluttered Windows 11 one.
-- **Show File Extensions** - always shows `.exe`, `.msi`, `.txt`, and so on in File Explorer.
-- **Dark Theme For Windows** - applies dark mode system-wide.
+- **Set Display for Performance** - matches "Adjust for best performance" in Performance Options (no window contents while dragging, no Peek, no animations), but keeps smooth fonts and thumbnails. It now applies to the running session right away, without a sign-out.
 
-There is also a **Services** section where you can apply service-level changes like **Smart Startup**, **Set to Manual**, or **Restore to Default** - useful if you want to stop unnecessary background services from eating RAM.
+#### Windows settings
 
-And if anything goes wrong, the **System Restore Point** button is right there to roll back all changes to a known good state.
+The middle column holds switches for everyday Windows settings. Unlike the tweaks, these apply as soon as you flip them, no **Run tweaks** needed:
+
+- **Start menu and taskbar** - Bing search and recommendations in Start, the Search, Task View and Widgets buttons, centered taskbar items, battery percentage and End Task in the taskbar menu.
+- **File Explorer** - show file extensions (`.exe`, `.msi`, `.txt`) and hidden files.
+- **Snap and windows** - Snap and its flyout, suggestions and bar, plus always-visible scrollbars.
+- **Input and sign-in** - NumLock on startup, mouse acceleration, Sticky Keys, the password reveal button, the logon screen blur and verbose logon messages.
+- **System** - the Settings home page, the new Outlook, detailed BSoD, Multiplane Overlay, sleep options, Cross-Device Resume and clipboard history.
+
+#### DNS and services
+
+The **DNS** card switches every network adapter to the provider you pick: your router's default (DHCP), Google, Cloudflare, OpenDNS, Quad9, AdGuard, Mullvad and their filtered variants that also block malware, trackers, or adult content.
+
+The **Services** card applies service-level changes like **Smart Startup**, **Set to Manual**, or **Default** - useful if you want to stop unnecessary background services from eating RAM.
 
 ### **UPDATES**
 
-Windows Update is famously aggressive about restarting at the worst possible time. This tab gives you real control over it:
+Windows Update is famously aggressive about restarting at the worst possible time. This tab gives you real control over it, with each profile on its own card:
 
-<Image src={updatesImg} alt="updates" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
+<Image src={updatesImg} alt="Windows Update tab with the Windows defaults, Pause updates, Security only, Disable updates and Fix Windows Update cards" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
 
-- **Set Updates To Default** - puts everything back the way Microsoft intended.
-- **Pause Updates** - pauses all updates for 35 days.
-- **Security Updates Only** - configures Windows to download only security patches, defers feature updates for 365 days, quality updates for 4 days, and blocks driver updates automatically.
-- **Disable Updates** - turns Windows Update off entirely. Not recommended for daily machines, but useful on isolated test systems or if you want to manage updates manually.
-- **Reset Windows Update** - a deep clean that stops all update services, clears the download cache, re-registers update DLLs, and resets the update policies. This is the button to press when Windows Update gets stuck and refuses to download anything.
+- **Windows defaults** (`Restore defaults`) - puts everything back the way Microsoft intended: removes the update policies set by the tool, restores the update service startup settings and re-enables the update scheduled tasks.
+- **Pause updates** (`Pause for 5 weeks`) - stops updates from downloading and installing for 5 weeks, if you are not ready for the recommended settings yet.
+- **Security only** (`Apply recommended`) - the setting I use on all my computers. It defers feature updates for 365 days and quality updates for 4 days, excludes drivers from quality updates and prevents automatic restarts while you are signed in. It needs Windows Pro, Enterprise, or Education.
+- **Disable updates** - for advanced use only. Disables the automatic update policy, stops the update services and scheduled tasks and clears downloaded update files. Security updates are not installed while this profile is active, so only use it on isolated test systems or if you manage updates manually.
+- **Fix Windows Update** - a deep clean that stops the update services, clears the download cache and BITS jobs, re-registers the update DLLs, resets networking and removes the update policies. This is the button to press when Windows Update gets stuck and refuses to download anything.
+
+> **Note:** These changes apply system-wide. Restart Windows after switching profiles and use `Restore defaults` to undo the tool's update policies.
 
 ### **CONFIG**
 
-This tab is for advanced users who want to tweak Windows Optional Features, access legacy Control Panel tools, or apply a handful of useful system tweaks.
+This tab is for advanced users who want to open classic Windows tools, run quick fixes, or turn on Windows optional features.
 
-<Image src={configImg} alt="config" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
+<Image src={configImg} alt="Config tab with Classic tools, Shortcut, Fixes and backups, Apps, Activate Windows and Windows features" widths={[640, 960, 1280, 1600]} sizes="(max-width: 768px) 100vw, 900px" formats={['avif', 'webp']} quality={80} loading="lazy" />
 
-#### FEATURES
-
-This tab handles Windows Optional Features - the ones you would normally find in "Turn Windows features on or off." You can enable:
-
-- **All .Net Framework (2, 3, 4)** - enables legacy and modern .NET frameworks in one click.
-- **HyperV Virtualization** - turns on Hyper-V and sets the hypervisor scheduler to classic mode.
-- **Legacy Media (WMP, DirectPlay)** - brings back Windows Media Player, DirectPlay, and legacy media components for older games and apps.
-- **Windows Subsystem for Linux** - enables WSL and the Virtual Machine Platform.
-- **Windows Sandbox** - spins up a lightweight disposable VM for testing untrusted software.
-- **NFS - Network File System** - enables the NFS client and applies standard NFS settings.
-
-There are also smaller quality-of-life toggles, like enabling the legacy F8 boot recovery menu, creating a daily registry backup at 12:30 AM, and toggling search box web suggestions on or off.
-
-#### Legacy Control Panel Shortcuts
+#### Classic Tools
 
 Think of this as a shortcut menu to every Windows settings tool you normally have to hunt for in the Start Menu or run dialog. Clicking any of these opens the corresponding tool instantly:
 
 - **Control Panel** - opens `control.exe`
-- **Programs-Features** - opens `appwiz.cpl` to uninstall or modify programs.
-- **Network Connections** - opens `ncpa.cpl` to manage adapters, VPNs, and DNS.
+- **Programs and Features** - opens `appwiz.cpl` to uninstall or modify programs.
+- **Network Connections** - opens `ncpa.cpl` to manage adapters, VPNs and DNS.
 - **Power Plan** - opens `powercfg.cpl` to switch between balanced, high performance, or power saver.
-- **Region** - opens `intl.cpl` to change format, location, and language settings.
+- **Region** - opens `intl.cpl` to change format, location and language settings.
 - **Sound Settings** - opens `mmsys.cpl` to manage audio devices and levels.
-- **System Properties** - opens `sysdm.cpl` to edit environment variables, computer name, and remote settings.
+- **System Properties** - opens `sysdm.cpl` to edit environment variables, computer name and remote settings.
 - **User Accounts** - opens `control userpasswords2` for managing local accounts and auto-logon.
 - **Windows Firewall** - opens `firewall.cpl`.
 - **Time and Date** - opens `timedate.cpl`.
@@ -213,38 +261,56 @@ Think of this as a shortcut menu to every Windows settings tool you normally hav
 - **File Explorer Options** - opens `control folders`.
 - **Registry Editor** - opens `regedit`.
 - **Task Scheduler** - opens `taskschd.msc`.
-- **Resource Monitor** - opens `resmon` to see exactly what is using your CPU, memory, disk, and network.
+- **Resource Monitor** - opens `resmon` to see exactly what is using your CPU, memory, disk and network.
 - **System Configuration** - opens `msconfig` to manage boot options and services.
 - **Event Viewer** - opens `eventvwr.msc` to inspect system logs.
 - **System Info** - opens `msinfo32` for a full hardware and software dump.
 - **Disk Management** - opens `diskmgmt.msc` to partition and format drives.
-- **Computer Management** - opens `compmgmt.msc` to access Device Manager, Disk Management, Event Viewer, and more from one window.
+- **Computer Management** - opens `compmgmt.msc` to access Device Manager, Disk Management, Event Viewer and more from one window.
 
 
-#### Configs
+#### Shortcut, Fixes and Apps
 
-On top of the shortcuts, there are a few actionable tools:
+Below the classic tools, there are a few actionable tools, grouped by what they do:
 
-- **Set Up Autologin** - downloads and runs Sysinternals Autologon.exe to configure automatic sign-in for a local or domain account.
-- **Set Winget Settings** - configures winget to use a rainbow progress bar, English locale, portable package paths, disables telemetry, and enables error logging.
-- **Set ADB Environment** - adds the Android Debug Bridge platform-tools folder to your user PATH so you can use `adb` from any terminal.
-- **Add / Remove VSCode Context Menu** - adds or removes the "Open with Code" entry from your right-click menu in File Explorer.
-- **Run Microsoft Activation Scripts (MAS)** - launches a helper to activate Windows via HWID, Ohook, KMS38, or Online KMS methods.
-- **Create Win11Deb Shortcut** - drops a desktop shortcut that launches the tool as Administrator.
-- **Reset Network** - runs `netsh winsock reset`, `netsh winhttp reset proxy`, and `netsh int ip reset` to fix broken network stacks.
-- **Reset Sound** - restarts the Windows Audio service when audio glitches out.
-- **Create Registry Backup** - exports `HKCU`, `HKLM`, and `HKCC` to a `.reg` file so you can roll back bad tweaks.
-- **Apply DNS** - a dropdown to switch between your router's default DNS, Google DNS, Cloudflare DNS, OpenDNS, Quad9, AdGuard, Mullvad, and several other providers.
+- **Shortcut**
+  - **Create Win11Deb shortcut** - drops a desktop shortcut that launches the tool as Administrator. Pick the **Dark icon** or **Light icon** next to it.
+- **Fixes and backups**
+  - **Reset network** - runs `netsh winsock reset`, `netsh winhttp reset proxy` and `netsh int ip reset` to fix broken network stacks.
+  - **Reset sound** - restarts the Windows Audio service when audio glitches out.
+  - **Create registry backup** - exports `HKCU`, `HKLM` and `HKCC` to a `.reg` file so you can roll back bad tweaks.
+  - **Set up autologin** - downloads and runs Sysinternals Autologon.exe to configure automatic sign-in for a local or domain account.
+- **Apps**
+  - **Set winget settings** - configures winget to use a rainbow progress bar, English locale, portable package paths, disables telemetry and enables error logging.
+  - **Set ADB environment** - adds the Android Debug Bridge platform-tools folder to your user PATH so you can use `adb` from any terminal.
+  - **Add / Remove VS Code context menu** - adds or removes the "Open with Code" entry from your right-click menu in File Explorer.
+- **Activate Windows**
+  - **Run Microsoft Activation Scripts (MAS)** - launches a helper to activate Windows via HWID, Ohook, KMS38, or Online KMS methods.
+
+The DNS picker that used to live here moved to the Optimization tab.
+
+#### Windows Features
+
+This card handles Windows Optional Features - the ones you would normally find in "Turn Windows features on or off." Tick the ones you want and click **Install Features**:
+
+- **All .Net Framework (2, 3, 4)** - enables legacy and modern .NET frameworks in one click.
+- **HyperV Virtualization** - turns on Hyper-V and sets the hypervisor scheduler to classic mode.
+- **Legacy Media (WMP, DirectPlay)** - brings back Windows Media Player, DirectPlay and legacy media components for older games and apps.
+- **Windows Subsystem for Linux** - enables WSL and the Virtual Machine Platform.
+- **Windows Sandbox** - spins up a lightweight disposable VM for testing untrusted software.
+- **NFS - Network File System** - enables the NFS client and applies standard NFS settings.
+
+There are also smaller quality-of-life toggles, like enabling or disabling the legacy F8 boot recovery menu, creating a daily registry backup at 12:30 AM and turning search box web suggestions on or off.
 
 ### Import / Export
 
-If you have spent time carefully choosing apps, tweaks, DNS servers, and debloat choices, you do not have to repeat the process on every new machine. Use **Export Config** to save your exact setup to a JSON file, and **Import Config** to reload it later - or run it headless with the `-Config` flag.
+If you have spent time carefully choosing apps, tweaks, DNS servers and debloat choices, you do not have to repeat the process on every new machine. Use **Export config** at the bottom of the sidebar to save your exact setup to a JSON file and **Import config** to reload it later - or run it headless with the `-Config` flag.
 
 ## Conclusion
 
 Whether you’re setting up Windows from scratch, giving an older PC a fresh start, or simply fed up with Windows Update and all the unnecessary bloat, this tool is here to make things easier.
 
-It handles the whole process in one place: choose the apps you want, get rid of the junk you don’t, tune your system for better performance, take control of updates, and export your setup so you can easily reuse it later without starting from scratch.
+It handles the whole process in one place: choose the apps you want, get rid of the junk you don’t, tune your system for better performance, take control of updates and export your setup so you can easily reuse it later without starting from scratch.
 
 ### Development
 
