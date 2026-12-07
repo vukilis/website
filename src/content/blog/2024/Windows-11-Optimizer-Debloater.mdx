@@ -1,7 +1,7 @@
 ---
 title: "Windows 11 Optimizer & Debloater"
 pubDate: 2024-05-07T23:54:16+02:00
-lastmod: 2026-12-05T02:30:00+01:00
+lastmod: 2026-12-07T12:00:00+01:00
 share:
   enable: true
   link: true
@@ -65,9 +65,23 @@ If you want to apply your setup without clicking through the GUI, you can export
 & ([ScriptBlock]::Create((irm https://vukilis.com/win11deb))) -Config .\config.json
 ```
 
-## What's New in Release 2026.12.05
+## What's New in Release 2026.12.06
 
-This release is the biggest update the tool has had so far. Releases are now named by date (`Release 2026.12.05`) instead of a version number and you can see the name in the title bar, on the About page and in the console banner.
+This release builds on the big redesign from 2026.12.05 and focuses on finding things faster and on safer presets.
+
+- **Ultra preset** - a new Optimization preset with 37 tweaks: everything in Mega plus Edge and Brave debloat, Copilot, Search Indexer, Store recommendations, device companion apps, IPv6, Teredo, dual-boot UTC, RDP file warnings, tray notifications and Game Bar.
+- **Reworked presets** - Fast (14 tweaks) now also disables Recall and WPBT, runs Disk Cleanup and sets services to manual, and no longer touches UAC. Mega (25 tweaks) is Fast plus PowerShell 7, the classic right-click menu, OneDrive removal and a cleaner Explorer. Presets no longer lock each other: turning one on swaps the ticked tweaks, turning it off unticks only its own. Every preset switch has a tooltip that says what it does, and a note at the bottom of the tab recommends Fast.
+- **Tweak search** - a search box on the Optimization tab filters tweaks by label, tweak name or card title. The app search on the Install tab now works the same way.
+- **App icons** - every app on the Install tab has an icon in front of its name. 280 icons are bundled in the script, and an app without one shows its website's favicon or the first letter of its name.
+- **New tweaks** - Prevent Device Companion Apps, Disable Windows Platform Binary Table (WPBT), Disable Logitech Download Assistant Auto-Install, Debloat Brave Browser, Disable Reserved Storage, Disable svchost.exe Splitting, plus the Disable Lock Screen and Enable Long Paths switches.
+- **Dropdown tweaks** - Multiplane Overlay is now a dropdown (Enabled, Disabled (Compatibility), Fully Disabled), and Game Mode is a switch.
+- **Info tab** - shows the up time next to the PC name, and Disk health and Disk space are merged into one Disks card that opens on the Windows disk.
+- **No more message boxes** - the status bar reports every result. The only dialog left asks before you close the window while a task runs.
+- **Gaming preset on Debloat** - the Xbox preset is now the Gaming preset and also selects Weather and Media Player.
+- **Fixes** - Disable Recall no longer turns off Smart App Control, Services - Set to Manual no longer undoes the telemetry and search tweaks, Undo restores the Windows defaults for more tweaks, and Remove OneDrive keeps your files and user folders.
+- **About page** - shows the latest GitHub release and links to its release page.
+
+Release 2026.12.05 before it was the biggest update the tool has had so far. Releases are now named by date instead of a version number and you can see the name in the title bar, on the About page and in the console banner.
 
 - **Windows 11 look** - the whole window was rebuilt with a Windows 11 style palette and shared styles for cards, buttons, checkboxes and switches.
 - **Dark and light theme** - the window follows your Windows app mode (Settings > Personalization > Colors). Dark mode shows the gold logo, light mode a white and blue palette with the blue logo. The moon button in the title bar switches the mode and the window updates while it is open.
